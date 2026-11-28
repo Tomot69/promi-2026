@@ -131,6 +131,9 @@ export interface Facade {
   tonsPelote(): number[][];
   /** la clé de la palette du Studio (`Toile.getPalette()`) */
   paletteCourante(): string;
+  /** la Toile bouge : sa boucle d'images tourne (une parole qui arrive ou part, la vie au repos, `Toile.vivant.boucle`) — une tâche de fond l'attend
+   *  (le prototype : `_evol()`, v144 : « un travail qui n'est pas le mouvement ne tourne pas pendant le mouvement ») */
+  toileBouge(): boolean;
   /**
    * la CLARTÉ moyenne (luminance 0–255) de la dalle `id` rendue pour tenir dans `tw × th` px (`_rendDalle`, le cache du moteur), telle que le
    * moteur la DÉCLARE (`__dalleInfo.lum`, jamais relue en pixels : redteam_decoupe) — le champ d'une carte d'Index lui cède (Q93, `champCede`)
@@ -487,7 +490,10 @@ export function creerFacade(magasin: Magasin): Facade {
         };
         const cv = document.createElement('canvas') as HTMLCanvasElement & {
           __dalleInfo?: { lab?: number[]; plein?: number };
+          __aura?: number;
         };
+        // l'Aura garde le monde de plantation (v34) : le canevas le DÉCLARE avant d'être peint (le juge de la découpe, famille H, l'exempte nommément)
+        cv.__aura = 1;
         if (!T.dalleTrame(cv, id, 1, monde, { ...(o ?? {}), donnees: true }) || !cv.width) return null;
         return cv;
       } catch {
@@ -498,6 +504,13 @@ export function creerFacade(magasin: Magasin): Facade {
       return ((toile().cols() as number[][] | null) ?? []).map((c) => [c[0]!, c[1]!, c[2]!]);
     },
     paletteCourante: () => toile().getPalette(),
+    toileBouge() {
+      try {
+        return !!(toile() as MoteurToile & { vivant?: { boucle(): boolean } }).vivant?.boucle();
+      } catch {
+        return false;
+      }
+    },
     dalleEntiere(id) {
       const T = toile();
       const a = T.dalleAbs(id) as { minx: number; miny: number; w: number; h: number } | null;

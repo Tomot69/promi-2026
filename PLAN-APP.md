@@ -250,8 +250,16 @@ crème en sombre), la légende et ses deux chiffres, « Ce que tu as tenu », «
 tirée de la palette) ; la Pelote : ses couleurs (`src/metier/pelote-couleurs.ts`, 41 tests contre les fonctions du prototype), sa rotation
 (`src/metier/derive.ts`, la dérive de C-302 rejouée tirage pour tirage), ses préparations, sa respiration, son régulateur de densité ; ses gestes
 (`gestes.ts` : la prise, l'élan, le creux, la trace sous le doigt, l'appui, le double toucher). Juges : `aura.spec.ts` (au repos, au pixel, deux thèmes,
-Pelote comprise — exceptions M1 et G nommées), `aura-gestes.spec.ts` (les gestes, à événements égaux). Pas encore porté : l'aide (« i »), la
-préparation au repos (C-135 : l'app prépare à l'ouverture), le partage de la Pelote (lot 8).
+Pelote comprise — exceptions M1 et G nommées), `aura-gestes.spec.ts` (les gestes, à événements égaux).
+
+**(f) État au 28 nov. 2026, nuit — L6-4.** L'AIDE (le « i » : `src/ecrans/aura/aide.ts`) — une feuille par-dessus l'Aura, son X rend l'Aura (C-193) ;
+le sous-titre, la légende (deux états), les cinq cartes « En gratuit », les deux de Ma Parole ! derrière le mur (4,8 px, 0,6) ; l'ombre de dalle qui
+dérive (le « ghost-ink », immobile sous « Réduire les animations »). Juge : `aura-aide.spec.ts` (au pixel, deux thèmes, en haut et au bout ; exception O,
+l'ombre de dalle, tirée au hasard par le prototype à chaque chargement). La CI de 5776b51 a pris la PRÉPARATION AU REPOS de la Pelote (C-135) sur trois
+juges de la Toile : ses tirages, publiés par le magasin, faisaient resynchroniser la Toile (Ritournelle : une graine en trop) ; elle tournait pendant
+une plantation (un changement d'état ne l'interrompait pas, et une étape rendait toutes les îles d'un coup : 356 à 764 ms) ; ses îles se peignent dans le
+monde de plantation (l'Aura, v34) — désormais déclaré par `facade.dalleIle` et nommé dans le juge de la découpe. Corrigé dans le code de la Pelote et
+du magasin (`noterPelote` écrit sans publier). Reste au lot 8 : le partage de la Pelote.
 
 ---
 

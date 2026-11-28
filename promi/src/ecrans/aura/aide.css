@@ -1,0 +1,252 @@
+/* L'AIDE DE L'AURA (lot 6) — les cotes sont celles du prototype RENDU (relevé du 28 nov. 2026, WebKit, 390 × 844, ×3, clair et sombre : `#auraHelp`,
+   `.tuto-fond`, lot-AURA-PELOTE §6, la légende de v173, le mur de v104). La structure aussi : l'écran défile lui-même (padding 116 / 22 / 64) et
+   porte l'encart, le sous-titre, la légende, la liste, le voile. L'encart et le voile restent en haut pendant le défilement — le prototype les
+   déplace par un script à chaque défilement (une image de retard) ; ici, par la géométrie seule : `position: sticky`, dans une colonne flexible où
+   le voile passe en tête (`order`), leurs marges négatives retirant leur place du flux (v195 : rien de visible ne dépend d'un script pendant le
+   défilement). Dans une colonne flexible les marges ne fusionnent pas : la légende et la liste perdent leur marge du haut (le prototype : 4 et 8,
+   avalées par les 22 d'au-dessus). */
+
+.ecran-liste.ecran-aide {
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 116px 22px 64px;
+  border-radius: 22px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background: var(--c-brun12-2);
+  color: var(--c-creme95-2);
+}
+.ecran-liste.ecran-aide::-webkit-scrollbar {
+  display: none;
+}
+.device.light .ecran-liste.ecran-aide {
+  background: var(--c-creme97);
+  color: var(--c-brun08-2);
+}
+.ecran-aide > * {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+/* l'ombre de dalle (le « ghost-ink ») : 176 % × 76 % à −30 % / −8 %, l'image centrée à 58 % de sa largeur, 0,09 (0,14 en clair) ; elle dérive
+   (`--gx`, `--gy`, `--grot`, posés à chaque image par aide.ts) */
+.ecran-aide::before {
+  content: '';
+  position: absolute;
+  left: -30%;
+  top: -8%;
+  width: 176%;
+  height: 76%;
+  z-index: 0;
+  opacity: 0.09;
+  pointer-events: none;
+  background: var(--ghost-ink) center / 58% auto no-repeat;
+  transform-origin: center;
+  transform: translate(var(--gx, 0px), var(--gy, 0px)) rotate(var(--grot, 0deg)) scale(1.05);
+}
+.device.light .ecran-aide::before {
+  opacity: 0.14;
+}
+/* le voile (0 → 100, sous l'encart) et l'encart (24 / 40, 342 × 60) : collés en haut */
+.ecran-aide > .enh-voile {
+  order: -2;
+  position: sticky;
+  /* WebKit compte le collage depuis le bord intérieur du padding (116) */
+  top: -116px;
+  z-index: 8;
+  height: 100px;
+  margin: -116px -22px -100px;
+  background: var(--c-brun12-2);
+  pointer-events: none;
+}
+.device.light .ecran-aide > .enh-voile {
+  background: var(--c-creme97);
+}
+.ecran-liste.ecran-aide > .enh {
+  order: -1;
+  position: sticky;
+  top: -76px;
+  left: auto;
+  right: auto;
+  margin: 40px 2px 16px;
+  z-index: 9;
+}
+/* le titre de l'aide (`.ah-head`) : −0,01 em de chasse */
+.ecran-aide .enh-t {
+  letter-spacing: -0.01em;
+}
+
+/* le sous-titre : Atkinson 500, 13, capitales, 0,06 em */
+.ah-sub {
+  margin: 0 0 22px;
+  font: 500 13px var(--f-texte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tr-creme952-60);
+}
+.device.light .ah-sub {
+  color: var(--tr-brun09-55);
+}
+/* la légende : les deux états (C-210), des rectangles de la hauteur d'une majuscule (13 × 8,2, rayon 2) */
+.ah-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 22px;
+  font-size: 11px;
+}
+.ah-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px var(--f-texte);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-beige56);
+  opacity: 0.75;
+}
+.device.light .ah-legend span {
+  color: var(--c-beige44);
+}
+.ah-legend i {
+  flex: none;
+  width: 13px;
+  height: 8.2px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--c-creme95);
+}
+.device.light .ah-legend i {
+  box-shadow: none;
+}
+
+/* la liste : une colonne, 12 entre deux */
+.ah-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ah-sect {
+  margin: 8px 2px 2px;
+}
+.ah-sect:first-child {
+  margin-top: 0;
+}
+.ah-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 22px;
+  border: 1px solid var(--c-creme95);
+  background: var(--tr-mauve12-18);
+  font: 700 13px var(--f-libelle);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--c-creme95);
+}
+.device.light .ah-badge {
+  border-color: var(--tr-mauve12-30);
+  background: var(--tr-bleu45-12);
+  color: var(--c-bleu08);
+}
+/* en gratuit (v104) : ni l'étiquette « Avec Ma Parole ! », ni sa porte */
+.ah-badge.prem,
+.ah-cercle-cta {
+  display: none;
+}
+.ah-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid var(--tr-blanc100-8);
+  background: var(--tr-blanc100-5);
+}
+.device.light .ah-card {
+  border-color: var(--tr-noir00-6);
+  background: var(--tr-noir00-3-5);
+}
+.ah-ill {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--tr-blanc100-16);
+}
+.ah-ill svg {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+/* la forme d'un état, cernée de crème sur le fond sombre (le prototype : `_v16Arcs`, `cerneForme`) */
+.device:not(.light) .ah-ill .ah-cerne {
+  stroke: var(--c-creme95);
+  stroke-width: 1;
+}
+/* elles flottent (`ahFloat` : 3 pt, 5 s, décalées d'une demi-seconde) */
+@media (prefers-reduced-motion: no-preference) {
+  .ah-ill {
+    animation: ahFloat 5s ease-in-out infinite;
+  }
+  .ah-card:nth-child(2) .ah-ill {
+    animation-delay: 0.5s;
+  }
+  .ah-card:nth-child(3) .ah-ill {
+    animation-delay: 1s;
+  }
+  .ah-card:nth-child(4) .ah-ill {
+    animation-delay: 1.5s;
+  }
+  .ah-card:nth-child(5) .ah-ill {
+    animation-delay: 2s;
+  }
+  .ah-card:nth-child(6) .ah-ill {
+    animation-delay: 2.5s;
+  }
+}
+@keyframes ahFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.ah-tx {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.ah-t {
+  max-width: 62%;
+  margin-bottom: 4px;
+  font: 700 15px var(--f-libelle);
+  letter-spacing: -0.01em;
+  text-align: left;
+}
+.ah-s {
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+.ah-s b {
+  font-weight: 700;
+}
+/* le mur de Ma Parole ! (v104 : 4,8 px, 0,6) — rien ne s'y touche */
+.ah-locked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  filter: blur(4.8px);
+  opacity: 0.6;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

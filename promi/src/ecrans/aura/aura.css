@@ -3,6 +3,12 @@
    aura.ts) : les `top` ci-dessous ne sont que ceux d'avant la première pose. L'écran est une feuille de l'Index (ecran-liste : l'entrée du bas,
    l'encart du haut, le corps d'écran de C-247 — #050302 en sombre, #EAD9B9 en clair). */
 
+/* l'écran : le padding et le rayon du prototype (`#auraScreen` : 104 / 22 / 80, 22) — sans effet de mise en page, la colonne et l'encart sont posés
+   en absolu ; ses coins arrondis comme ceux du prototype */
+.ecran-liste.ecran-aura {
+  padding: 104px 22px 80px;
+  border-radius: 22px;
+}
 .ecran-aura .enh-t .au-apo {
   color: var(--c-bleu45-txt);
 }
@@ -84,18 +90,10 @@
   height: 16.245px;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--c-creme95) 10.5%, transparent),
-    color-mix(in srgb, var(--c-creme95) 0%, transparent)
-  );
+  background: radial-gradient(closest-side, var(--tr-creme95-10-6), var(--tr-creme95-0));
 }
 .device.light .au-ombre {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--c-brun09) 10%, transparent),
-    color-mix(in srgb, var(--c-brun09) 0%, transparent)
-  );
+  background: radial-gradient(closest-side, var(--tr-brun09-10), var(--tr-brun09-0));
 }
 
 /* la Pelote : 296 × 296 à (47 ; 105,532) ; ses canevas dans un calque qui tourne (le roulis de la dérive, C-302) */
@@ -283,7 +281,7 @@
   border-radius: 3px;
   vertical-align: middle;
   margin: -6px 12px -6px 0;
-  box-shadow: inset 0 0 0 1.4px color-mix(in srgb, var(--c-creme95) 55%, transparent);
+  box-shadow: inset 0 0 0 1.4px var(--tr-creme95-55);
 }
 
 /* les deux chiffres (R-015) : PromiLate 29, chacun centré sous son entrée de légende */

@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { images, ecart, type Zone } from './aides.ts';
+import { images, ecart, MAC_DE_TOM, type Zone } from './aides.ts';
 
 /** une liste : sa grille (`#indexList`, `#feedList`) et son menu (`#ixMenu`, `#fdMenu`) ; où ranger les images */
 export interface Liste {
@@ -19,6 +19,12 @@ export interface Liste {
   marge?: number;
   /** d'autres matières, masquées dans leur boîte entière (la fiche d'une personne : les dalles de « Tenu ensemble », `.ps-bx`) */
   autres?: string;
+  /**
+   * EXCEPTION NOMMÉE, HORS DU MAC DE TOM SEULEMENT : une zone peinte par la CARTE GRAPHIQUE (la Pelote, WebGL 2) — la carte de la machine de la CI
+   * arrondit autrement ses couleurs (relevé sur la CI de 5776b51 : 2 à 3 pixels voisins à 3 niveaux, au cœur de la Pelote, exacts sur le Mac). La
+   * zone est jugée à part, à `d` niveaux au plus ; le reste de l'écran, comme partout.
+   */
+  carte?: { zone: Zone; d: number };
 }
 
 export async function image(pg: Page): Promise<Buffer> {
@@ -90,11 +96,33 @@ export async function juger(P: Page, A: Page, L: Liste, nom: string): Promise<vo
   }
   writeFileSync(join(L.res, `${nom}-prototype.png`), ip);
   writeFileSync(join(L.res, `${nom}-app.png`), ia);
+  if (L.carte && !MAC_DE_TOM) {
+    const d = ecartMax(ip, ia, L.carte.zone);
+    expect(
+      d,
+      `${nom} : la zone peinte par la carte graphique, à ${String(L.carte.d)} niveaux au plus`,
+    ).toBeLessThanOrEqual(L.carte.d);
+    [ip, ia] = [masquer(ip, [L.carte.zone]), masquer(ia, [L.carte.zone])];
+  }
   const e = ecart(ip, ia);
   expect(
     { n: e.n, boite: e.boite },
     `${nom} : pixels écartés de plus de 2 niveaux (bords lissés hors macOS : ${String(e.bords)})`,
   ).toEqual({ n: 0, boite: null });
+}
+
+/** le plus grand écart (niveaux, sur un canal) entre deux images dans une zone (pt de l'appareil) */
+export function ecartMax(a: Buffer, b: Buffer, [x, y, w, h]: Zone): number {
+  const A = PNG.sync.read(a);
+  const B = PNG.sync.read(b);
+  const k = A.width / 390;
+  let m = 0;
+  for (let j = Math.max(0, Math.floor(y * k)); j < Math.min(A.height, Math.ceil((y + h) * k)); j++)
+    for (let i = Math.max(0, Math.floor(x * k)); i < Math.min(A.width, Math.ceil((x + w) * k)); i++) {
+      const q = (j * A.width + i) * 4;
+      for (let c = 0; c < 3; c++) m = Math.max(m, Math.abs(A.data[q + c]! - B.data[q + c]!));
+    }
+  return m;
 }
 
 /** le centre d'un élément, en pt de l'appareil */

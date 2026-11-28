@@ -21,10 +21,15 @@ import { monterIndex, type Index } from './ecrans/index/index.ts';
 import { monterFil, type Fil } from './ecrans/fil/fil.ts';
 import { monterPersonne, type Personne } from './ecrans/personne/personne.ts';
 import { monterAura, type Aura } from './ecrans/aura/aura.ts';
+import { monterAideAura, type AideAura } from './ecrans/aura/aide.ts';
 import { creerNavigation } from './navigation/navigation.ts';
 import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
 import { chargerFlaques } from './animation/flaques/flaques.ts';
+import { poserTranslucides } from './design/translucides.ts';
+
+// les teintes translucides des jetons (`--tr-…`), posées avant tout écran
+poserTranslucides();
 
 const q = new URLSearchParams(location.search);
 // R3 : la version construite et le fichier du script, écrits au démarrage — sur l'iPhone, la version installée se relit dans le stockage
@@ -59,6 +64,7 @@ let index: Index | null = null;
 let fil: Fil | null = null;
 let personne: Personne | null = null;
 let aura: Aura | null = null;
+let aideAura: AideAura | null = null;
 
 async function etatEmbarque(): Promise<unknown> {
   // L0 : l'export de Tom, embarqué à la construction (src/donnees/etat-embarque.json, hors dépôt) ; importé au premier lancement.
@@ -92,6 +98,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     index = monterIndex(facade, magasin, nav);
     fil = monterFil(facade, magasin, nav);
     aura = monterAura(facade, magasin, nav);
+    aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     fiche = monterFiche(facade, magasin, nav);
   }
@@ -118,6 +125,7 @@ if (q.get('banc') != null) {
     fil: () => fil,
     personne: () => personne,
     aura: () => aura,
+    aideAura: () => aideAura,
     demarrer,
     chargerTrace,
     chargerFlaques,

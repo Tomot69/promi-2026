@@ -660,15 +660,26 @@ le champ — un dessin posé qui montait au-dessus de 112 pt y était coupé net
 
 ## Lot 6 — l'Aura et la Pelote (SPEC-ECRANS §10 ; lot-AURA-PELOTE, la composition B de v126 ; le moteur de la Pelote, cinquième pièce reprise)
 
-| Juge                                                                                                                                        | Test                                                                                  | Sonde          |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------- |
-| ce que l'Aura dit (mes paroles, l'ordre des îles, la nature, les anneaux, les personnes, ce qu'on te tient, la phrase, les chiffres)        | `tests/unitaires/aura.test.ts` (valeurs en dur)                                       | —              |
-| les couleurs de la Pelote (le poil, le corps, le bouton, le fond, les îles, les ouvertures de suite) contre les fonctions du prototype      | `tests/unitaires/pelote-couleurs.test.ts` (41 cas, valeurs relevées sur le prototype) | —              |
-| la rotation : la dérive de l'axe (C-302) tirage pour tirage, un tour en 66,7 s (C-298), la vitesse continue                                 | `tests/unitaires/derive.test.ts`                                                      | —              |
-| au repos, au pixel, deux thèmes — la Pelote comprise (sans ses îles, M1), la colonne aux cotes B en dur, ce qu'elle dit identique           | `aura.spec` › « l'Aura au repos, comme le prototype » (sombre, clair)                 | `aura-colonne` |
-| les gestes à événements égaux : la vue suit la main (1e-4 rad), les segments de trace (nombre, largeur, bouts), l'élan, l'appui, le relissé | `aura-gestes.spec`                                                                    | `aura-sourde`  |
+| Juge                                                                                                                                         | Test                                                                                  | Sonde          |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------- |
+| ce que l'Aura dit (mes paroles, l'ordre des îles, la nature, les anneaux, les personnes, ce qu'on te tient, la phrase, les chiffres)         | `tests/unitaires/aura.test.ts` (valeurs en dur)                                       | —              |
+| les couleurs de la Pelote (le poil, le corps, le bouton, le fond, les îles, les ouvertures de suite) contre les fonctions du prototype       | `tests/unitaires/pelote-couleurs.test.ts` (41 cas, valeurs relevées sur le prototype) | —              |
+| la rotation : la dérive de l'axe (C-302) tirage pour tirage, un tour en 66,7 s (C-298), la vitesse continue                                  | `tests/unitaires/derive.test.ts`                                                      | —              |
+| au repos, au pixel, deux thèmes — la Pelote comprise (sans ses îles, M1), la colonne aux cotes B en dur, ce qu'elle dit identique            | `aura.spec` › « l'Aura au repos, comme le prototype » (sombre, clair)                 | `aura-colonne` |
+| les gestes à événements égaux : la vue suit la main (1e-4 rad), les segments de trace (nombre, largeur, bouts), l'élan, l'appui, le relissé  | `aura-gestes.spec`                                                                    | `aura-sourde`  |
+| l'aide (le « i ») : ce qu'elle dit, au pixel deux thèmes en haut et au bout, le X qui rend l'Aura, l'ombre de dalle (place, opacité, dérive) | `aura-aide.spec` › « l'aide de l'Aura, comme le prototype » (sombre, clair)           | `aura-aide`    |
 
 EXCEPTIONS NOMMÉES de `aura.spec` : **M1**, la matière de chaque dalle (celles de « Ce que tu as tenu », leur boîte ; celles que portent les îles :
 la Pelote est jugée au pixel SANS ses îles, et les îles par leur nombre, celles qui sont peintes et la direction de la dernière — leur matière
-respire avec le temps, comme toute dalle) ; **G**, le visage d'un Noyau (son grain : le prototype le tire au hasard à chaque chargement). Les
-tirages de couleur (le poil, le corps, le bouton : au hasard à chaque ouverture, Tom) sont ceux du prototype, posés dans l'app par le juge.
+respire avec le temps, comme toute dalle) ; **C**, hors du Mac de Tom seulement, la Pelote jugée à 4 niveaux au plus (la carte graphique de la CI
+arrondit autrement ses couleurs : 3 niveaux relevés sur la CI de 5776b51, exacts sur le Mac) ; **G**, le visage d'un Noyau (son grain : le prototype le tire au hasard à chaque chargement). Les
+tirages de couleur (le poil, le corps, le bouton : au hasard à chaque ouverture, Tom) sont ceux du prototype, posés dans l'app par le juge. EXCEPTION NOMMÉE de `aura-aide.spec` : **O**, l'ombre de dalle (`.tuto-fond::before`, douze ellipses tirées au hasard par le prototype à chaque
+chargement) — masquée des deux côtés pour le pixel, jugée à part (place, opacité, dérive). EXCEPTIONS NOMMÉES de l'Aura et de son aide dans le socle (socle-1, socle-2), chacune dite dans le test : la couleur de
+« PARTAGER MA PELOTE » (tirée au hasard à chaque ouverture) et le grain du visage (tiré au hasard) aux juges des couleurs, d'aspect A et B et du
+contrat visuel ; l'ombre de dalle de l'aide (tirée au hasard) ; l'ombre de la Pelote et le visage d'un Noyau dans la liste blanche du volume
+(v139, Q627) ; la boîte rendue de la Pelote (elle roule, en temps réel) au contrat visuel ; « Ce que tu as tenu » à l'aspect B (le prototype ne le peint
+pas dans l'image des textes seuls, cause non nommée ; le texte est jugé au pixel par `aura.spec`). Le X de l'Aura et de l'aide se mesure la Pelote
+figée et l'ombre de dalle immobile. Les colonnes qui défilent (`#auCadre`, `#auraHelp`) se déclarent `data-glisse`.
+
+EXCEPTION NOMMÉE du juge de la découpe (`toile-b.spec`, H) :
+les dalles de l'Aura gardent le monde de plantation (v34) — elles passent par la seule `facade.dalleIle`, qui le déclare (`__aura`).

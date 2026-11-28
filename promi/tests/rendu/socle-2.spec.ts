@@ -412,6 +412,11 @@ test('les lettres qui clignotent : au sommet, le bleu exact #82AEF8, sur chaque 
           const r = e.getBoundingClientRect(); if (r.width < 1 || r.top < 0 || r.bottom > innerHeight) continue;
           const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || !(h === e || e.contains(h))) continue;
           a.pause(); a.currentTime = 0;
+          /* la lettre seule : ses voisines (le reste du titre, à l'encre du titre) passent transparentes — une lettre étroite (l'apostrophe de
+             « L’aura », lot 6) ne remplit pas sa boîte, et l'encre la plus fréquente y était celle des lettres voisines */
+          { const k = getComputedStyle(e); const c = k.color, f = k.webkitTextFillColor;
+            e.style.setProperty('color', c, 'important'); e.style.setProperty('-webkit-text-fill-color', f, 'important'); }
+          if (e.parentElement) for (const p of ['color', '-webkit-text-fill-color']) e.parentElement.style.setProperty(p, 'transparent', 'important');
           let op = 1; const tern = []; for (let q = e; q; q = q.parentElement) { const k = getComputedStyle(q); op *= +k.opacity;
             if (k.filter !== 'none') tern.push('filtre'); if (k.mixBlendMode !== 'normal') tern.push('fusion'); }
           if (getComputedStyle(e).textShadow !== 'none') tern.push('ombre');
@@ -812,7 +817,12 @@ test('le contrat visuel : les 25 propriétés de chaque élément porté égales
             // page (tous leurs enfants sont posés en absolu) ; le reprendre change les coins de l'écran au rendu (index.spec, fil.spec au pixel)
             !(/^#(indexSheet|feedView)$/.test(cle) && (k === 'paddingTop' || k === 'paddingBottom')) &&
             // … et la hauteur de leur liste : 648 dans le prototype, 8 pt sous le bas de l'écran ; ici jusqu'au bas, pas au-delà (redteam_ecrans)
-            !(/^#(indexList|feedList)$/.test(cle) && k === '_px')
+            !(/^#(indexList|feedList)$/.test(cle) && k === '_px') &&
+            // EXCEPTIONS NOMMÉES (lot 6) : la boîte rendue de la Pelote — elle ROULE (`.au-rot`, le roulis, en temps réel) : sa boîte dépend de
+            // l'instant (aura.spec la juge au pixel, le roulis posé à 0 des deux côtés) ; et la couleur de « PARTAGER MA PELOTE », un ton TIRÉ AU
+            // HASARD à chaque ouverture (Tom, v124 : aura.spec pose le tirage du prototype dans l'app)
+            !(/^#auBoule(GL)?$/.test(cle) && k === '_px') &&
+            !(cle === '#auPartage' && k === 'color')
           )
             ecarts.push(`${ecran.nom}, ${theme} · ${cle} · ${k} : ${a} → ${b}`);
         }
@@ -916,6 +926,14 @@ test('× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, l
             document.getElementById('device')!.appendChild(b);
           });
         const ou = `${ecran.nom}, ${theme}, ${String(vue.width)} × ${String(vue.height)}`;
+        // lot 6 : l'encre d'une croix se lit par différence (peinte, puis effacée) — sur l'Aura, la Pelote tourne et respire sous le témoin : elle
+        // est figée et sa respiration posée (« Réduire les animations ») le temps de la lecture, sans quoi l'image change d'elle-même
+        // (et l'ombre de dalle de l'aide, qui dérive : immobile sous « Réduire les animations »)
+        if (ecran.nom === 'Aura' || ecran.nom === 'aide de l’Aura') {
+          await pg.emulateMedia({ reducedMotion: 'reduce' });
+          if (ecran.nom === 'Aura') await pg.evaluate('window.__promi.aura()?.pelote().fige(true)');
+          await pg.waitForTimeout(300);
+        }
         // A · aucun « FERMER » visible
         const mots =
           (await pg.evaluate(`(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
@@ -1143,6 +1161,7 @@ for (const moitie of [0, 1] as const)
  * zéro, et un recouvrement VOULU s'écrit nommément dans RECOUVREMENTS_VOULUS (aucun sur l'accueil).
  * D excuse un texte d'une rangée qui DÉFILE et le déclare (`data-glisse`, C-196 : le rail du pinceau de la page +) : il sort de l'écran
  * par construction, on l'atteint en glissant (la même exception que joignable et redteam_ecrans).
+ * C l'excuse de même (lot 6) : un texte coupé au bord d'une colonne qui défile et le déclare (la colonne de l'Aura, l'aide) s'atteint en glissant.
  */
 /**
  * lot 4 — la carte de l'Index (et de la fiche d'une personne), reprise du prototype au pixel (index.spec, personne.spec) : la boîte de police du
@@ -1176,7 +1195,7 @@ const RELEVE_APP = `(() => { const W = innerWidth, H = innerHeight, out = { D: [
     if (!hit || !(hit === e || e.contains(hit) || hit.contains(e))) continue;
     if (!vis(e)) continue; const it = { e, v: v.slice(0, 40), r, rs }; T.push(it);
     if ((r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) && !e.closest('[data-glisse]')) out.D.push([nom(e), it.v, Math.round(r.left), Math.round(r.right), Math.round(r.top)]);
-    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; const xr = x.getBoundingClientRect();
+    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; if (x.hasAttribute('data-glisse')) break; const xr = x.getBoundingClientRect();
       if (r.right > xr.right + 2 || r.left < xr.left - 2 || r.bottom > xr.bottom + 2 || r.top < xr.top - 2) { if (!/…$/.test(v) && s.textOverflow !== 'ellipsis') out.C.push([nom(e), it.v, nom(x)]); }
       break; } }
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;

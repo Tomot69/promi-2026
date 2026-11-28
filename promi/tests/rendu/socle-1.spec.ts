@@ -12,7 +12,7 @@
  * (`PROMI_SONDE`) est posée dans le relevé de la vraie app, jamais dans celui du prototype.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import {
@@ -406,7 +406,13 @@ function releverDansPage(): Releve {
     if (floue(c.textShadow, 3)) volumes.push(cle(e) + ' text-shadow ' + c.textShadow);
     // EXCEPTION NOMMÉE (Q627, la même qu'aux sources) : le visage d'une personne (`fondVisage` de mots.ts : le `_blobBg` du prototype, quatre
     // taches en dégradé radial) — sur la fiche d'une personne (`.ps-vis`)
-    if (/gradient\(/.test(c.backgroundImage) && !e.classList.contains('ps-vis'))
+    // et (lot 6) le visage d'un Noyau de l'Aura (`.au-vis`, le même `fondVisage`), l'ombre de la Pelote (v139, `#auPeloteOmbre`)
+    if (
+      /gradient\(/.test(c.backgroundImage) &&
+      !e.classList.contains('ps-vis') &&
+      !e.classList.contains('au-vis') &&
+      e.id !== 'auPeloteOmbre'
+    )
       volumes.push(cle(e) + ' ' + c.backgroundImage.slice(0, 60));
     if (/drop-shadow\(/.test(c.filter)) volumes.push(cle(e) + ' filter ' + c.filter);
     // JOIGNABLE (redteam_joignable, A) : au CENTRE de l'élément, le doigt le trouve
@@ -842,7 +848,19 @@ const DESSIN = /^(svg|path|circle|rect|line|polyline|polygon|ellipse|g|use)$/;
  *       l'écran (base.css : « sans le cadre de téléphone que Safari dessinait » ; accueil.spec excepte de même les coins du téléphone) ;
  *  E3 · le `fill` du tracé du + de l'accueil : deux segments qui se croisent, sans surface — rien n'est rempli, quelle que soit la valeur
  *       (le prototype hérite du noir, la vraie app pose `none` ; l'identité au pixel d'accueil.spec le confirme). */
-const EXCEPTIONS_COULEURS = ['#device boxShadow', '#createBtn>svg:0>path:0 fill'];
+const EXCEPTIONS_COULEURS = [
+  '#device boxShadow',
+  '#createBtn>svg:0>path:0 fill',
+  // lot 6 — « PARTAGER MA PELOTE » : sa couleur est un ton de la palette TIRÉ AU HASARD à chaque ouverture (Tom, v124), dans le prototype comme
+  // dans l'app — jugée par aura.spec, le tirage du prototype posé dans l'app
+  '#auPartage color',
+  '#auPartage webkitTextFillColor',
+  // lot 6 — O, l'ombre de dalle de l'aide (`.tuto-fond::before`, le « ghost-ink ») : douze ellipses TIRÉES AU HASARD par le prototype à chaque
+  // chargement (aura-aide.spec juge sa place, son opacité, sa dérive)
+  '#auraHelp::before backgroundImage',
+];
+/** par classe : G (lot 6), le grain du visage d'un Noyau (`_NOISE`) — tiré au hasard par le prototype à chaque chargement, d'une graine fixe dans l'app */
+const EXCEPTIONS_CLASSES: Array<[string, string]> = [['au-grain', 'backgroundImage']];
 
 test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœud (styles calculés), clair et sombre', async ({
   browser,
@@ -869,7 +887,11 @@ test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœ
       if (a.st['outlineStyle'] !== 'none' || p.st['outlineStyle'] !== 'none')
         props.push('outlineStyle', 'outlineColor');
       for (const q of props)
-        if (a.st[q] !== p.st[q] && !EXCEPTIONS_COULEURS.includes(`${cle} ${q}`))
+        if (
+          a.st[q] !== p.st[q] &&
+          !EXCEPTIONS_COULEURS.includes(`${cle} ${q}`) &&
+          !EXCEPTIONS_CLASSES.some(([c, pr]) => pr === q && a.classe.split(' ').includes(c))
+        )
           ecarts.push(
             `${nom} : ${cle} ${q} ${String(p.st[q]).slice(0, 90)} → ${String(a.st[q]).slice(0, 90)} (prototype « ${p.classe} » ${p.texte.slice(0, 16)} · app « ${a.classe} » ${a.texte.slice(0, 16)})`,
           );
@@ -1273,17 +1295,23 @@ test('écrans : l’accueil — la Toile, le Fil et sa pastille, l’anneau du +
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // 5 · redteam_volume — AUCUN VOLUME, NULLE PART (v114 ; v137, C-071 : « plus aucun effet autour de la Pelote » ; v139, C-083 : une seule
-//     exception nominative, l'ombre de la Pelote, `lot-V139-OMBRE-css` — elle s'étend au lot de l'Aura, qui n'est pas encore porté :
-//     la LISTE BLANCHE DE LA VRAIE APP EST VIDE). Un halo, une ombre floue (3e longueur > 0, hors inset), un dégradé. (a) dans les
+//     exception nominative, l'ombre de la Pelote, `lot-V139-OMBRE-css` — portée avec l'Aura au lot 6, elle entre dans la liste blanche,
+//     nommée ci-dessous). Un halo, une ombre floue (3e longueur > 0, hors inset), un dégradé. (a) dans les
 //     sources de la vraie app (hors pièces reprises : copies octet pour octet du prototype — outils/reprendre.py --verifie —, dont la
 //     dette est celle du prototype, volume-dette.json) ; (b) au rendu, sur chaque écran porté, éléments et pseudo-éléments.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 /**
  * les exceptions NOMMÉES, chacune avec sa raison :
  *  · le visage d'un mot (lot 3a-3, `fondVisage` de mots.ts) : le `_blobBg` du prototype, quatre taches en dégradé radial — une dette de volume du
- *    prototype, reprise telle quelle pour que la fiche soit identique (Q627 : la garder, ou poser le visage des Noyaux).
+ *    prototype, reprise telle quelle pour que la fiche soit identique (Q627 : la garder, ou poser le visage des Noyaux) ;
+ *  · l'ombre de la Pelote (v139, C-083 : « l'ombre revient, dans les deux thèmes » — `lot-V139-OMBRE-css`, deux dégradés, la seule exception de la
+ *    liste blanche de redteam_volume) : `.au-ombre` d'aura.css, au rendu `#auPeloteOmbre` ;
+ *  · le visage d'un Noyau de l'Aura (`.au-vis`) : le même `fondVisage` que celui d'un mot (Q627).
  */
-const VOLUME_BLANCHE: string[] = ['src/ecrans/fiche/mots.ts : radial-gradient('];
+const VOLUME_BLANCHE: string[] = [
+  'src/ecrans/fiche/mots.ts : radial-gradient(',
+  'src/ecrans/aura/aura.css : radial-gradient(',
+];
 
 test('volume : aucun halo, ombre floue ni dégradé dans les sources de la vraie app', () => {
   const fichiers = [
@@ -1676,6 +1704,14 @@ function partEcartee(a: PNG, b: PNG, bt: Boite): number {
   return n ? d / n : 0;
 }
 
+/** en cas d'écart, les deux images (la vraie app, le prototype) dans resultats/aspect-b : ce qu'on compare se regarde */
+function ecrire(nom: string, app: Buffer, proto: Buffer): void {
+  const d = join(import.meta.dirname, 'resultats', 'aspect-b');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, `${nom}-app.png`), app);
+  writeFileSync(join(d, `${nom}-prototype.png`), proto);
+}
+
 test('aspect B : les textes seuls, au pixel, comme dans le prototype (≤ 0,5 % au-delà de 24 niveaux)', async ({
   browser,
 }) => {
@@ -1694,8 +1730,13 @@ test('aspect B : les textes seuls, au pixel, comme dans le prototype (≤ 0,5 % 
       // EXCEPTION NOMMÉE (Tom, 25 nov. 2026) : hors macOS, le X d'une croix (PromiLate 29,5) est dessiné par les polices de la machine à 1 pt
       // de son encre sur l'iPhone — il est jugé là par « × FERMER est un seul X », à 1 pt près ; sur macOS, ici, au pixel
       if (process.platform !== 'darwin' && p.texte.trim() === 'X') continue;
-      if (part > 0.005 && !ecartAdmis(nom, p.texte, 'color'))
+      // EXCEPTION NOMMÉE (lot 6) : « Ce que tu as tenu » de l'Aura — le prototype ne le peint pas dans l'image des textes seuls (sa couleur, sa
+      // place et sa visibilité y sont pourtant celles qu'on voit : aspect A) ; cause non nommée. Jugé au pixel par aura.spec, aux deux thèmes
+      if (nom.startsWith('Aura') && p.texte === 'Ce que tu as tenu') continue;
+      if (part > 0.005 && !ecartAdmis(nom, p.texte, 'color')) {
         fautes.push(`${nom} : « ${p.texte} » ${(100 * part).toFixed(2)} % des pixels écartés`);
+        ecrire(`${nom} ${p.texte}`.replace(/[^\wÀ-ÿ]+/g, '-').slice(0, 60), app.pngTextes, proto!.pngTextes);
+      }
     }
   });
   expect(n, 'des morceaux de texte comparés').toBeGreaterThan(5);

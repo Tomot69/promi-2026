@@ -75,6 +75,8 @@ export const GEL =
   '*,*::before,*::after{animation:none!important;transition:none!important}' +
   '#device#device#device #createBtn::before,#device#device#device #createBtn::after{animation:none!important;transform:none!important}' +
   '#device#device#device .acc-mm i{animation:none!important;opacity:1!important}' +
+  // l'apostrophe de « L’AURA » (v211, C-308 : #auraScreen × 3, un !important plus fort que le gel ci-dessus) : son clignotement arrêté, pleine
+  '#auraScreen#auraScreen#auraScreen#auraScreen .ti-x.ti-apo{animation:none!important;opacity:1!important}' +
   '#stage{visibility:hidden!important}';
 
 export async function prototype(page: Page, ls: Record<string, string>): Promise<void> {
@@ -480,15 +482,29 @@ export const ECRANS_PORTES: EcranPorte[] = [
   LISTE('fiche de Rachel', 'personSheet', `${P_}.personne().ouvrir('Rachel')`, `openPerson('Rachel')`, true),
   // lot 6 : l'Aura, ouverte par sa porte (la façade de la navigation ; le prototype, par son bouton de la barre)
   LISTE('Aura', 'auraScreen', `${P_}.nav.ouvrir('aura')`, `document.getElementById('souffleBtn').click()`),
+  // … et son aide, par le « i » de l'encart (le prototype : l'Aura d'abord, son « i » une fois l'écran bâti)
+  LISTE(
+    'aide de l’Aura',
+    'auraHelp',
+    `(() => { ${P_}.nav.ouvrir('aura'); ${P_}.nav.ouvrir('aideAura'); })()`,
+    `(() => { document.getElementById('souffleBtn').click(); setTimeout(() => document.getElementById('auraInfoBtn').click(), 1200); })()`,
+  ),
 ];
 
 /**
  * LES ÉCARTS ADMIS AU PROTOTYPE, décidés par Tom (les mêmes que les tests d'identité, `ECARTS_ADMIS`) — une propriété d'un texte :
  *  C-330 (22 nov. 2026) : « garder de côté » inactif à la teinte de sa nature (le prototype le sort bleu ou lilas selon une course).
+ *  lot 6 : la couleur de « PARTAGER MA PELOTE », tirée au hasard à chaque ouverture (Tom, v124).
  * Chacun a son test qui rougit si la décision est défaite (page-plus-juges.spec.ts « C-330, C-331 », sonde garder-teinte).
  */
 export function ecartAdmis(nom: string, texte: string, prop: string): boolean {
-  return nom.startsWith('page +') && texte === 'garder de côté' && (prop === 'color' || prop === 'webkitTextFillColor');
+  const couleur = prop === 'color' || prop === 'webkitTextFillColor';
+  return (
+    (nom.startsWith('page +') && texte === 'garder de côté' && couleur) ||
+    // lot 6 : « PARTAGER MA PELOTE » — sa couleur est un ton de la palette TIRÉ AU HASARD à chaque ouverture (Tom, v124), dans le prototype
+    // comme dans l'app ; aura.spec pose le tirage du prototype dans l'app et la juge au pixel
+    (nom.startsWith('Aura') && texte === 'PARTAGER MA PELOTE' && couleur)
+  );
 }
 
 /** LOT 3a — l'état des fiches (`banc-etats/etat-fiches.json` : un cas par état de fiche) et ses cas */
@@ -590,7 +606,7 @@ export async function fermerFiche(page: Page): Promise<void> {
  */
 export async function fermerIndex(page: Page): Promise<void> {
   const ouvert = (await page.evaluate(`(() => { let o = false;
-    for (const [id, f] of [['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()]]) { const e = document.getElementById(id);
+    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()]]) { const e = document.getElementById(id);
       if (e && !e.hidden && !e.classList.contains('ix-bas') && f) { f.fermer(); o = true; } }
     return o; })()`)) as boolean;
   if (ouvert) await page.waitForTimeout(450);

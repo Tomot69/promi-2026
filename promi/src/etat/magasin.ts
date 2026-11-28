@@ -298,7 +298,10 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     },
     noterPelote(cle, valeur) {
       if (!cle.startsWith('promi_pelote_') || e.autres[cle] === valeur) return;
-      valider('noterPelote', { ...e, autres: { ...e.autres, [cle]: valeur } });
+      // les tirages de la Pelote n'appartiennent qu'à elle : écrits, jamais publiés (aucun écran ne les montre — publiés, ils faisaient resynchroniser
+      // la Toile pendant une préparation au repos : la CI de 5776b51, Ritournelle)
+      e = { ...e, autres: { ...e.autres, [cle]: valeur } };
+      stockage.ecrire(JSON.stringify(e));
     },
     avancerPrenom() {
       const v = e.autres['promi_ex_prenom'];

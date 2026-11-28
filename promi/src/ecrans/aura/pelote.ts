@@ -663,7 +663,17 @@ export function monterPelote(h: HotePelote): Pelote {
       },
       { capture: true, passive: true },
     );
-  const calmeRepos = (): boolean => !document.hidden && !h.visible() && horloge().maintenant() - PRE.tTouche >= 900;
+  // … et jamais pendant que la Toile bouge, ni dans la seconde qui suit (le prototype : `_evol`, v144 ; la CI de 5776b51 : une étape de 356 ms tombée
+  // dans une plantation)
+  // Un changement d'état (une parole plantée, retirée, un monde) compte comme un mouvement : la Toile ne part qu'après lui (la synchronisation des
+  // paroles attend 320 ms) — la préparation en cours s'interrompt (`gen`) et ne reprend qu'une seconde et demie plus tard
+  let tBouge = -1e9;
+  let gen = 0;
+  const calmeRepos = (): boolean => {
+    const t = horloge().maintenant();
+    if (h.facade.toileBouge()) tBouge = t;
+    return !document.hidden && !h.visible() && t - PRE.tTouche >= 900 && t - tBouge >= 1500;
+  };
   let preT: number | null = null;
   function planifier(ms: number): void {
     if (preT != null) horloge().annuleMinuteur(preT);
@@ -677,8 +687,11 @@ export function monterPelote(h: HotePelote): Pelote {
   function prechauffer(): void {
     if (PRE.enCours || PRE.pret) return;
     PRE.enCours = true;
+    const g0 = gen;
     let dal: Parole[] | null = null;
+    let dal0: Parole[] | null = null;
     let k = 0;
+    let k0 = 0;
     const E: Array<() => unknown> = [
       () => {
         applique();
@@ -686,6 +699,14 @@ export function monterPelote(h: HotePelote): Pelote {
       },
       () => {
         semis();
+      },
+      // les dalles des îles (leurs couleurs : le tirage du ton les lit), une par tâche
+      () => {
+        dal0 ??= h.tenues().slice(0, 40);
+        const p = dal0[k0++];
+        if (!p) return;
+        dalleDe(p);
+        return true;
       },
       () => {
         T = h.tenues();
@@ -714,8 +735,9 @@ export function monterPelote(h: HotePelote): Pelote {
     ];
     let i = 0;
     const suite = (): void => {
-      if (PRE.pret) {
+      if (PRE.pret || g0 !== gen) {
         PRE.enCours = false;
+        if (g0 !== gen) planifier(700);
         return;
       }
       if (!calmeRepos()) {
@@ -789,6 +811,8 @@ export function monterPelote(h: HotePelote): Pelote {
     },
     invalider(ton) {
       PRE.pret = false;
+      gen++;
+      tBouge = horloge().maintenant();
       if (ton) {
         solTireAvance = false;
         invalideSemis();

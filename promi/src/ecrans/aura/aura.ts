@@ -89,7 +89,9 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
   info.textContent = TXT.info;
   titre.appendChild(info);
 
-  const cad = el('div', { id: 'auCadre', class: 'au-cadre au-voile', 'data-defile': '1' });
+  // la colonne défile en hauteur et le DÉCLARE (`data-glisse`, comme la fiche d'une personne) : ce qui est sous le bas de l'écran s'atteint en
+  // glissant (les juges du socle : redteam_ecrans, joignable, redteam_app)
+  const cad = el('div', { id: 'auCadre', class: 'au-cadre au-voile', 'data-defile': '1', 'data-glisse': '' });
   const ombre = el('div', { id: 'auPeloteOmbre', class: 'au-ombre' });
   const bo = el('div', { class: 'au-bo' });
   const rot = el('div', { class: 'au-rot' });

@@ -9,7 +9,8 @@
  *  · au repos, au pixel, deux thèmes — la Pelote comprise (le même moteur, les mêmes entrées). Tolérance : 2 niveaux, 0 pixel au-delà.
  * EXCEPTIONS NOMMÉES : M1, la matière de chaque dalle — celles de « Ce que tu as tenu » (leur boîte entière, `.au-bx`) et celles que portent
  * les îles de la Pelote (la Pelote est jugée au pixel SANS ses îles, des deux côtés ; les îles, par leur nombre, celles qui sont peintes et la
- * direction de la dernière) ; G, le visage d'un Noyau (`.au-vis` :
+ * direction de la dernière) ; C, hors du Mac de Tom seulement, la Pelote jugée à 4 niveaux (la carte graphique de la CI arrondit autrement ses
+ * couleurs : 3 niveaux relevés, exacts sur le Mac) ; G, le visage d'un Noyau (`.au-vis` :
  * son grain est un bruit tiré au hasard par le prototype à chaque chargement, celui de l'app d'une graine fixe).
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -19,7 +20,14 @@ import { deuxPilotes, images, sonde, stockageFiches, P_ } from './aides.ts';
 import { juger as jugerL, type Liste } from './listes.ts';
 
 const RES = join(import.meta.dirname, 'resultats', 'aura');
-const L: Liste = { liste: '#auCadre', menu: '#aucunMenu', res: RES, autres: '#auraScreen .au-bx, #auraScreen .au-vis' };
+// la Pelote (sa silhouette : 121 pt de rayon autour de (195 ; 253,53), la composition B) : peinte par la carte graphique — EXCEPTION NOMMÉE C (`carte`)
+const L: Liste = {
+  liste: '#auCadre',
+  menu: '#aucunMenu',
+  res: RES,
+  autres: '#auraScreen .au-bx, #auraScreen .au-vis',
+  carte: { zone: [74, 132, 242, 243], d: 4 },
+};
 
 /** la composition B (v126) : les cotes de la colonne pour une phrase de deux lignes, en dur */
 const COTES_B = { bt: 435.469, mot: 515.599, nx: 582.778, lg: 709.064, cpt: 752.028, mo: 800.528 };
