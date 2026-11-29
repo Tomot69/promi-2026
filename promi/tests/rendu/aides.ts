@@ -430,7 +430,8 @@ const LISTE = (nom: string, feuille: string, app: string, proto: string, horsApp
   ...(horsAppareil ? { horsAppareil: true as const } : {}),
   ouvrir: async (p) => {
     await p.evaluate(app);
-    await p.waitForFunction((f) => !!document.querySelector(`#${f}.couvre`), feuille, { timeout: 10000 });
+    // (l'Aura se prépare avant de glisser, R1 : sous une machine chargée, plusieurs secondes)
+    await p.waitForFunction((f) => !!document.querySelector(`#${f}.couvre`), feuille, { timeout: 60000 });
     await p.waitForTimeout(500);
   },
   prototype: async (p) => {
@@ -486,7 +487,8 @@ export const ECRANS_PORTES: EcranPorte[] = [
   LISTE(
     'aide de l’Aura',
     'auraHelp',
-    `(() => { ${P_}.nav.ouvrir('aura'); ${P_}.nav.ouvrir('aideAura'); })()`,
+    // (l'Aura arrivée, comme pour qui la touche : son « i » n'existe que sur elle)
+    `(async () => { ${P_}.nav.ouvrir('aura'); while (!${P_}.aura().ouvert()) await new Promise((s) => setTimeout(s, 50)); ${P_}.nav.ouvrir('aideAura'); })()`,
     `(() => { document.getElementById('souffleBtn').click(); setTimeout(() => document.getElementById('auraInfoBtn').click(), 1200); })()`,
   ),
 ];

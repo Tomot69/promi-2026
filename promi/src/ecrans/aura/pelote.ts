@@ -125,6 +125,8 @@ export interface Pelote {
   /** une ouverture : un ton neuf, les préparations par tranches, la première image peinte, puis `pret` (l'Aura glisse) et la boucle ; un doigt posé
    *  avant l'annule (il a la main) */
   ouvrir(pret: () => void): void;
+  /** on revient de l'aide : la Pelote est encore prête, la même (rien à préparer) — faux si quelque chose a changé */
+  reprendre(): boolean;
   /** la boucle s'arrête, une préparation en cours s'annule ; la vise du régulateur s'applique (jamais sous les yeux) */
   fermer(): void;
   /** quelque chose a changé hors de l'écran (la palette, le monde, le thème) : les dalles gardées ne valent plus — rien n'est calculé ici (R1) */
@@ -828,16 +830,28 @@ export function monterPelote(h: HotePelote): Pelote {
       if (!raf) T = L.slice();
     },
     ouvrir(pret) {
-      annuler();
-      // un doigt posé pendant la préparation a la main : l'ouverture s'annule
-      const stop = (): void => {
+      // déjà en train de se préparer (la même porte touchée deux fois) : rien ne recommence
+      if (quitte) return;
+      // un doigt posé ailleurs pendant la préparation a la main : l'ouverture s'annule (la porte elle-même : elle attend déjà)
+      const stop = (e: Event): void => {
+        if (e.target instanceof Element && e.target.closest('#souffleBtn, #auraHelp .closeb')) return;
         annuler();
       };
-      document.addEventListener('pointerdown', stop, { capture: true, once: true });
+      document.addEventListener('pointerdown', stop, true);
       quitte = () => {
         document.removeEventListener('pointerdown', stop, true);
       };
       derouler(etapesOuverture(pret));
+    },
+    reprendre() {
+      const L = h.tenues();
+      if (!PEL.pret || raf != null || L.length !== T.length || L.some((p, i) => cleMonde(p) !== cleMonde(T[i]!)))
+        return false;
+      annuler();
+      peintUne();
+      tp = 0;
+      raf = horloge().image(boucle);
+      return true;
     },
     fermer() {
       annuler();
@@ -847,6 +861,7 @@ export function monterPelote(h: HotePelote): Pelote {
       if (applique()) invalideSemis();
     },
     invalider() {
+      PEL.pret = false;
       invalideSemis();
       ILES = null;
       DALLES.clear();

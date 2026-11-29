@@ -92,7 +92,7 @@ export interface AideAura {
 export function monterAideAura(
   facade: Facade,
   nav: Navigation,
-  aura: { fermer(): void; ouvrir(avant?: () => void): void } | null,
+  aura: { fermer(): void; revenir(avant: () => void): void } | null,
 ): AideAura {
   const dv = facade.appareil();
   const sh = el('div', { id: 'auraHelp', class: 'ecran-liste ecran-aide', role: 'dialog' });
@@ -181,8 +181,8 @@ export function monterAideAura(
     im = null;
   }
   surToucher(croix, () => {
-    // l'Aura se prépare sous l'aide, puis les deux glissent ensemble
-    if (aura) aura.ouvrir(fermer);
+    // la même Pelote, encore prête : les deux glissent ensemble
+    if (aura) aura.revenir(fermer);
     else fermer();
   });
   nav.poser('aideAura', () => {
