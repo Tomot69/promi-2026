@@ -6,7 +6,7 @@
  * revient en se traçant. Aucun encart : ni contour, ni bordure, ni fond (`ti-edition`, C-280 §1) — seul le curseur clignote. Clavier ouvert,
  * la fiche glisse pour garder le curseur au-dessus de lui (une cale invisible, `#tiCale`, quand la fiche n'a pas la hauteur de glisser).
  */
-import { ouvrirClavier } from '../commun.ts';
+import { ouvrirClavier } from '../../animation/trace/retour.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { sansEmoji } from '../../metier/emoji.ts';
 

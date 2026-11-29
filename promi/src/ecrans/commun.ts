@@ -18,26 +18,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-/**
- * LE CLAVIER S'OUVRE DANS LE GESTE (v114) ET IL RESTE OUVERT — la seule porte d'un champ ouvert au doigt. Après un lever du doigt, le navigateur
- * envoie un `mousedown` de compatibilité AU MÊME POINT DE L'ÉCRAN, sur ce que le geste y a amené : s'il n'est pas focalisable, le focus quitte le
- * champ et le clavier se referme (C-336, l'iPhone de Tom : « peut pas écrire de promi » ; le 27 nov., le choix des personnes). À la souris l'ordre
- * est inverse : les bancs à la souris ne le voient pas. Ce `mousedown`-là, et lui seul, ne change pas le focus ; le toucher suivant lève la garde.
- */
-export function ouvrirClavier(champ: HTMLElement): void {
-  champ.focus({ preventScroll: true });
-  const leve = (): void => {
-    document.removeEventListener('mousedown', garde, true);
-    document.removeEventListener('pointerdown', leve, true);
-  };
-  const garde = (ev: MouseEvent): void => {
-    leve();
-    if (!champ.contains(ev.target as Node)) ev.preventDefault();
-  };
-  document.addEventListener('mousedown', garde, true);
-  document.addEventListener('pointerdown', leve, true);
-}
-
 /** un toucher net : appui puis lever à moins de 10 pt et 600 ms (SPEC-ECRANS §0) — au doigt, WebKit ne fabrique pas toujours de `click` */
 export function surToucher(cible: HTMLElement, f: (ev: PointerEvent) => void): void {
   let d: { x: number; y: number; t: number; id: number } | null = null;

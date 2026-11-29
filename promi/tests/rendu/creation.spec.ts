@@ -6,7 +6,7 @@
  * la page + envoient le pointeur seul, ou la souris : le `mousedown` venu APRÈS le lever n'existait dans aucun, c'est lui qui retirait le focus.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { vraieApp, stockage, sonde, P_ } from './aides.ts';
+import { vraieApp, stockage, stockageCercles, stockageFiches, sonde, P_ } from './aides.ts';
 
 type Nat = 'promi' | 'chiche' | 'nuee';
 type Quand = 'à froid' | 'après l’Aura' | 'après l’aide de l’Aura' | 'après un rechargement';
@@ -248,3 +248,83 @@ for (const quand of ['à froid', 'après l’Aura', 'après l’aide de l’Aura
       expect(erreurs).toEqual([]);
       await pg.context().close();
     });
+
+// ── C-336, RED TEAM (chef de chantier, 29 nov. 2026 : « cherche le même enchaînement sur tous les autres champs ») — chaque champ de l'app, touché au
+//    doigt : il a la main une seconde après le lever, et ce qu'on tape y entre. (L'ajout d'une personne, quatre endroits : membres.spec ;
+//    le nom d'un Cercle : la page +, plus haut. Sur sa fiche il n'est pas encore modifiable dans la vraie app : C-339.) ──
+const FICHE = (choix: string): string =>
+  `(() => { const P = ${P_}; const q = P.magasin.etat().paroles.find((x) => !x.draft && (${choix})); P.fiche().ouvrir(q.id); })()`;
+const CERCLE = `${P_}.fiche().ouvrirCercle('n1')`;
+const PEAUF_FICHE = ['#dpDetails'];
+const CHAMPS: ReadonlyArray<{ nom: string; ouvrir: string; touches: readonly string[]; champ: string; date?: true }> = [
+  { nom: 'recherche de l’Index', ouvrir: `${P_}.index().ouvrir()`, touches: [], champ: '#ixSearch' },
+  { nom: 'recherche du Fil', ouvrir: `${P_}.fil().ouvrir()`, touches: [], champ: '#fdSearch' },
+  { nom: 'Un mot…, Promi', ouvrir: FICHE('!x.nuee && !x.chiche'), touches: [], champ: '#cm5Ligne' },
+  { nom: 'Un mot…, Chiche', ouvrir: FICHE('x.chiche'), touches: [], champ: '#cm5Ligne' },
+  { nom: 'Un mot…, Cercle', ouvrir: CERCLE, touches: [], champ: '#cm5Ligne' },
+  { nom: 'titre, Promi', ouvrir: FICHE('!x.nuee && !x.chiche'), touches: [], champ: '#detailPoster .fi-titre' },
+  { nom: 'titre, Chiche', ouvrir: FICHE('x.chiche'), touches: [], champ: '#detailPoster .fi-titre' },
+  {
+    nom: 'NOTE, fiche Promi',
+    ouvrir: FICHE('!x.nuee && !x.chiche'),
+    touches: PEAUF_FICHE,
+    champ: '#dpdCorps textarea.s2-txt',
+  },
+  { nom: 'NOTE, fiche Chiche', ouvrir: FICHE('x.chiche'), touches: PEAUF_FICHE, champ: '#dpdCorps textarea.s2-txt' },
+  { nom: 'DESCRIPTION, Cercle', ouvrir: CERCLE, touches: PEAUF_FICHE, champ: '#nqNote' },
+  { nom: 'NOTE, page +', ouvrir: 'page+', touches: ['#csBotBar'], champ: '#csPeauf textarea.s2-txt' },
+  {
+    nom: 'date, page +',
+    ouvrir: 'page+',
+    touches: ['#csBotBar', '#csPeauf .s2-reg:has(.s2-lab)'],
+    champ: '#csPeauf .due-datein',
+    date: true,
+  },
+];
+for (const c of CHAMPS)
+  test(`champ au doigt, ${c.nom} : la main reste, on y écrit (C-336)`, async ({ browser }) => {
+    test.setTimeout(120000);
+    const pg = await nouvellePage(browser);
+    await vraieApp(pg, c.ouvrir === CERCLE ? stockageCercles() : stockageFiches(true));
+    if (c.ouvrir === 'page+') await ouvrirPagePlusAuDoigt(pg, 'promi');
+    else {
+      await pg.evaluate(c.ouvrir);
+      await pg.waitForTimeout(2500);
+    }
+    for (const t of c.touches) {
+      await doigt(pg, t);
+      await pg.waitForTimeout(1500);
+    }
+    // ce qui a la main est le champ, ou vit dedans (la ligne « Un mot… » porte le sien ; un titre déplié se touche une seconde fois, C-244)
+    const main = (): Promise<boolean> =>
+      pg.evaluate((s) => {
+        const a = document.activeElement;
+        const e = document.querySelector(s);
+        return !!a && !!e && a !== document.body && (a === e || e.contains(a));
+      }, c.champ);
+    for (let essai = 0; essai < 5; essai++) {
+      await pg.evaluate((s) => document.querySelector(s)!.scrollIntoView({ block: 'nearest' }), c.champ);
+      await doigt(pg, c.champ);
+      await pg.waitForTimeout(1000);
+      if (c.champ.endsWith('.fi-titre') && !(await main())) {
+        await doigt(pg, c.champ);
+        await pg.waitForTimeout(1000);
+      }
+      expect(await main(), `essai ${String(essai + 1)} : le champ a la main une seconde après le lever`).toBe(true);
+      if (!c.date) {
+        await pg.keyboard.type('ab');
+        expect(
+          await pg.evaluate(() => {
+            const a = document.activeElement as HTMLInputElement;
+            return (a.isContentEditable ? a.textContent : a.value) ?? '';
+          }),
+          'ce qu’on tape y entre',
+        ).toContain('ab');
+      }
+      await pg.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await pg.waitForTimeout(700);
+    }
+    await pg.context().close();
+  });

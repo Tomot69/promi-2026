@@ -9,10 +9,10 @@
  * zone se propose pour le suivant, le clavier reste ; rien ne passe sous le clavier (l'écran se suit, `suivre`).
  * Ce que le choix FAIT (qui est choisi, ce que « Moi » veut dire) appartient à l'écran : il le dit dans `CfgGens`.
  */
-import { el, ouvrirClavier, surToucher } from '../commun.ts';
+import { el, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { copieA, detracerCopie, remplacer } from '../../animation/trace/retour.ts';
+import { copieA, detracerCopie, ouvrirClavier, remplacer } from '../../animation/trace/retour.ts';
 import { TEXTES_PAGE_PLUS as T } from '../../textes/page-plus.ts';
 import type { Etat } from '../../donnees/schema.ts';
 

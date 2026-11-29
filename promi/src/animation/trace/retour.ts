@@ -10,10 +10,31 @@
  *    neuf se trace), et l'inverse en le quittant. La brique est le SEUL écrivain du `placeholder` du champ.
  *  · `bascule(el, montre)` — un texte posé dans la page qui part et revient (« Un mot… », « un prénom… »).
  *  · `remplacer(el, applique)` — un texte remplacé par un autre à la même place (« + ajouter quelqu’un » ↔ la ligne de saisie).
+ *  · `ouvrirClavier(champ)` — la SEULE porte du focus (le lint des sources l'impose, tests/unitaires/focus.test.ts) : donné au lever du doigt, il reste.
  *  · `detracerCopie(el)` — un texte qui part (sa copie, à sa place, se détrace).
  */
 import { horloge } from '../horloge.ts';
 import { chargerTrace } from './trace.ts';
+
+/**
+ * LE CLAVIER S'OUVRE DANS LE GESTE (v114) ET IL RESTE OUVERT — la seule porte d'un champ ouvert au doigt. Après un lever du doigt, le navigateur
+ * envoie un `mousedown` de compatibilité AU MÊME POINT DE L'ÉCRAN, sur ce que le geste y a amené : s'il n'est pas focalisable, le focus quitte le
+ * champ et le clavier se referme (C-336, l'iPhone de Tom : « peut pas écrire de promi » ; le 27 nov., le choix des personnes). À la souris l'ordre
+ * est inverse : les bancs à la souris ne le voient pas. Ce `mousedown`-là, et lui seul, ne change pas le focus ; le toucher suivant lève la garde.
+ */
+export function ouvrirClavier(champ: HTMLElement): void {
+  champ.focus({ preventScroll: true });
+  const leve = (): void => {
+    document.removeEventListener('mousedown', garde, true);
+    document.removeEventListener('pointerdown', leve, true);
+  };
+  const garde = (ev: MouseEvent): void => {
+    leve();
+    if (!champ.contains(ev.target as Node)) ev.preventDefault();
+  };
+  document.addEventListener('mousedown', garde, true);
+  document.addEventListener('pointerdown', leve, true);
+}
 
 /** le texte d'exemple d'un champ qui a la main (le curseur, lot-CURSEUR) */
 export const CURSEUR = '…';

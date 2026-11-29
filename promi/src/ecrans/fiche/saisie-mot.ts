@@ -9,8 +9,8 @@
  * place en tête de la liste (240 ms, départ vif, arrivée douce), puis la découvre ; s'il tomberait sous la barre, la fiche glisse d'autant. Un
  * toucher ailleurs referme la saisie. Le nombre de mots (fermée) : un toucher fait glisser la fiche jusqu'au premier mot neuf, ou au plus récent.
  */
-import { el, ouvrirClavier, surToucher } from '../commun.ts';
-import { bascule } from '../../animation/trace/retour.ts';
+import { el, surToucher } from '../commun.ts';
+import { bascule, ouvrirClavier } from '../../animation/trace/retour.ts';
 import { horloge } from '../../animation/horloge.ts';
 
 const TXT = { voix: 'Un mot', envoyer: 'Envoyer' } as const;
