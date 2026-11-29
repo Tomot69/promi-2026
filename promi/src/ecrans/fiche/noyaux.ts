@@ -18,12 +18,16 @@ export interface Noyau {
   cercle?: string;
 }
 
+/** moi : jamais un petit disque (D2) */
+export const estMoi = (x: string): boolean => /^(moi|toi)$/i.test(x.trim());
+
 const champ = (p: Parole, k: string): unknown => (p as unknown as Record<string, unknown>)[k] ?? p.suite?.[k];
 
 /**
  * qui paraît, dans l'ordre (`openDetail` du prototype) : « Toi », puis — un Chiche : ses personnes (`who`, puis `avec`) ; un Promi : `who` et
  * `from`, triés par ordre alphabétique (jamais par valeur). Un champ se coupe aux virgules et aux « · » ; « moi » et « le groupe » n'y sont
- * pas (à la casse près : « Moi » écrit par l'onboarding a son disque, comme dans le prototype). Une parole d'un Cercle : UN disque, le
+ * pas. D2 (C-334, Tom : « le Toi gros avec ton disque anneau, et pas le répéter en petit à côté ») : « Moi », quelle que soit sa casse, n'a jamais de
+ * petit disque — écart voulu au prototype (il en montrait un pour « Moi » écrit par l'onboarding). Une parole d'un Cercle : UN disque, le
  * Cercle (`auraDisques`) — son nom entier, son anneau l'agrégat de toutes ses paroles (en cours, tenues).
  */
 export function noyauxDe(
@@ -41,7 +45,7 @@ export function noyauxDe(
     (typeof v === 'string' ? v : '')
       .split(/\s*[,·]\s*/)
       .map((x) => x.trim())
-      .filter((x) => x && x !== 'moi' && x !== 'le groupe');
+      .filter((x) => x && !estMoi(x) && x !== 'le groupe');
   const noms: string[] = [];
   const ajoute = (x: string): void => {
     if (!noms.includes(x)) noms.push(x);

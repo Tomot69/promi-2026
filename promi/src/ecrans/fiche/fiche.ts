@@ -19,7 +19,8 @@ import { cheminOnde, onde } from '../page-plus/onde.ts';
 import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { CRETE, peindreLigne, W } from './ligne.ts';
-import { noyauxDe, peindreNoyaux, rangeeNoyaux } from './noyaux.ts';
+import { noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
+import { changerRangee } from './membres.ts';
 import { monterTenir, type Instant } from './tenir.ts';
 import { monterJonction } from './jonction.ts';
 import { monterMots } from './mots.ts';
@@ -363,13 +364,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const le = ligneEtat(p, magasin.aujourdhui());
     etatL.textContent = le.texte;
     etatL.classList.toggle('fi-tenu', le.tenu);
-    noyaux.innerHTML = rangeeNoyaux(
-      noyauxDe(p, magasin.etat().paroles, magasin.etat().cercles),
-      CHAMP[n],
-      p.status === 'tenu',
-      court,
-    );
-    peindreNoyaux(noyaux);
+    poserRangee(noyauxDe(p, magasin.etat().paroles, magasin.etat().cercles), CHAMP[n], p.status === 'tenu');
     partage.style.borderColor = n === 'chiche' ? palette.brun09 : palette.creme95;
     poserPhoto();
     poserNombre(p);
@@ -406,8 +401,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const yN = boite - 29;
     const yQui = yN + 127;
     const yTitre = yQui + 35;
-    noyaux.innerHTML = rangeeNoyaux(noyauxCercle(k, nom, liste, e.paroles), palette.mauve77, false, court);
-    peindreNoyaux(noyaux);
+    poserRangee(noyauxCercle(k, nom, liste, e.paroles), palette.mauve77, false);
     noyaux.style.top = `${String(yN)}px`;
     phrase.textContent = ligneAvec(e.membres[k] ?? []);
     phrase.style.top = `${String(yQui)}px`;
@@ -612,6 +606,35 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     etatL.style.top = `${String(614 + dyT)}px`;
     const bas = 614 + dyT + etatL.offsetHeight;
     unMot.style.translate = `0 ${String(Math.max(0, bas - 692 + 8))}px`;
+  }
+
+  /** la rangée des Noyaux ; Peaufiner ouvert, elle attend qu'il soit parti (D2 : `rangeeAttend`), puis change sous les yeux */
+  let rangeeAttend = false;
+  let rangeeDe: string | null = null;
+  function poserRangee(N: Noyau[], natCol: string, tenue: boolean): void {
+    const de = courant ? `p${String(courant.id)}` : `c${String(cercle)}`;
+    const meme = rangeeDe === de;
+    if (meme && peauf.ouvert()) {
+      rangeeAttend = true;
+      return;
+    }
+    const anime = meme && rangeeAttend && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rangeeAttend = false;
+    rangeeDe = de;
+    changerRangee(
+      noyaux,
+      () => {
+        noyaux.innerHTML = rangeeNoyaux(N, natCol, tenue, court);
+        peindreNoyaux(noyaux);
+      },
+      anime,
+    );
+  }
+  /** Peaufiner est parti : ce qui a changé dans la rangée change maintenant */
+  function peaufinerParti(): void {
+    if (!rangeeAttend || fi.hidden) return;
+    if (courant) poser(courant);
+    else if (cercle) poserCercle(cercle);
   }
 
   /** le bouton photo : 24 pt du bord droit, 8 pt au-dessus du haut de l'onde sous lui (moins l'épaisseur du trait), au plus 52 au-dessus d'elle en 349 (C-201) */
@@ -1066,6 +1089,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     chevron: barreChev,
     magasin,
     parole: () => courant,
+    parti: peaufinerParti,
     couleur: (p) => facade.couleurDalle(p),
     // lot 5 : le Peaufiner d'un Cercle — « Planter dans le Cercle » (son menu, C-230), DISSOUDRE (C-192 : la feuille, puis 5 s pour annuler ;
     // ses paroles restent, hors du Cercle ; la fiche se ferme — l'abonné : le Cercle n'est plus là)
@@ -1130,6 +1154,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
 
   /** ce qu'une fiche ouverte (parole ou Cercle) laisse derrière elle est refermé avant d'en ouvrir une autre */
   function remettre(): void {
+    rangeeDe = null;
+    rangeeAttend = false;
     menuPlanter.fermer();
     peauf.fermer(false);
     saisieMot.fermer();
@@ -1195,6 +1221,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   /** elle redescend (0,4 s), puis se cache */
   function fermer(): void {
     if (fi.hidden || fi.classList.contains('fi-bas')) return;
+    rangeeAttend = false;
     menuPlanter.fermer();
     peauf.fermer(false);
     saisieMot.fermer();

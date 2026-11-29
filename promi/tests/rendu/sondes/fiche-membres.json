@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "moi-double",
+    "test": "D2 : seul, plus de petit « Moi » à côté de « Toi »",
+    "defaut": "le petit « Moi » remis à côté de « Toi »"
+  },
+  {
+    "nom": "disque-sec",
+    "test": "D2 : une personne ajoutée ou retirée dans Peaufiner",
+    "defaut": "le disque change d'un coup"
+  }
+]
