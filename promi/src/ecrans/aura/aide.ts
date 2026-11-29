@@ -89,7 +89,11 @@ export interface AideAura {
   ouvert(): boolean;
 }
 
-export function monterAideAura(facade: Facade, nav: Navigation, aura: { fermer(): void } | null): AideAura {
+export function monterAideAura(
+  facade: Facade,
+  nav: Navigation,
+  aura: { fermer(): void; ouvrir(avant?: () => void): void } | null,
+): AideAura {
   const dv = facade.appareil();
   const sh = el('div', { id: 'auraHelp', class: 'ecran-liste ecran-aide', role: 'dialog' });
   sh.hidden = true;
@@ -177,8 +181,9 @@ export function monterAideAura(facade: Facade, nav: Navigation, aura: { fermer()
     im = null;
   }
   surToucher(croix, () => {
-    fermer();
-    nav.ouvrir('aura');
+    // l'Aura se prépare sous l'aide, puis les deux glissent ensemble
+    if (aura) aura.ouvrir(fermer);
+    else fermer();
   });
   nav.poser('aideAura', () => {
     ouvrir();

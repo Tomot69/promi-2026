@@ -4,6 +4,8 @@
  * `src/metier/pelote-couleurs.ts`, sa rotation dans `src/metier/derive.ts`. Ce module tient :
  *  · les préparations (l'atlas des poils, le semis du palier, les îles — une par parole tenue, dans l'ordre où elles sont apparues — et la cession
  *    de teinte du chantier 59 en sombre, le recalage de clarté d'Ingénu), gardées tant que rien ne change ;
+ *  · la préparation d'une ouverture, par tranches de quelques millisecondes AVANT que l'Aura ne glisse (R1 : aucun travail de Pelote Aura fermée, ni
+ *    pendant une animation ; aucune image longue) : les dalles des îles, le ton neuf, l'atlas, les îles, l'état des poils, la première image ;
  *  · la boucle (l'horloge unique) : la dérive de l'axe (C-302), l'élan qui s'ajoute à la rotation lente, la respiration (Q364 → A : la lumière du
  *    velours, 10 s, 0,6 s après l'affichage, au temps réel ; immobile au milieu du cycle sous « Réduire les animations »), le roulis du calque ;
  *  · le régulateur de densité (110 000 → 90 000 → 75 000 poils : il VISE pendant qu'on regarde, et n'applique qu'en quittant l'écran — Q186, Q237).
@@ -12,6 +14,7 @@
 import type { Facade } from '../../moteur/facade.ts';
 import type { MondeDalle, Parole } from '../../donnees/schema.ts';
 import { chargerPelote, type MoteurPelote, type OptionsPelote, type SemisPelote } from '../../moteur/pelote.ts';
+import { tranchesEtat } from '../../moteur/pelote-etat.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { AUTO, borne, creerDerive, type Derive, type PasDerive } from '../../metier/derive.ts';
 import type { AccesPelote, Empreinte, Trace } from './gestes.ts';
@@ -78,6 +81,8 @@ const G = {
   EMP_FIN: 0.0004,
   TRACES: 160,
 } as const;
+/** une tranche de la préparation : ce qu'elle prend au plus à une image (ms) */
+const TRANCHE_MS = 7;
 /** la respiration (v117, Q364 → A) : 0 → 0,55, 4 s qui monte, 6 s qui redescend, 0,6 s après l'affichage */
 export const SOUFFLE = { MAX: 0.55, MONTE: 4, DESCEND: 6, DEPART: 0.6 } as const;
 
@@ -98,7 +103,7 @@ export interface HotePelote {
   apresImage?: () => void;
   /** un autre écran PAR-DESSUS la Pelote (une fiche, une personne) : on ne peint pas dessous */
   couvert?: () => boolean;
-  /** les tenues dans l'ordre des îles, lues dans l'état (la préparation au repos les lit avant l'ouverture) */
+  /** les tenues dans l'ordre des îles, lues dans l'état (la préparation les lit avant l'ouverture) */
   tenues(): Parole[];
 }
 
@@ -117,12 +122,15 @@ export interface VuePelote {
 export interface Pelote {
   /** les tenues dans l'ordre des îles, et leur nombre */
   donner(T: readonly Parole[]): void;
-  /** un ton neuf (sauf s'il a été tiré au repos), les préparations, la première image peinte dans le geste, la boucle */
-  ouvrir(): void;
-  /** la boucle s'arrête ; la vise du régulateur s'applique (jamais sous les yeux) ; la prochaine ouverture se prépare au repos (un ton neuf) */
+  /** une ouverture : un ton neuf, les préparations par tranches, la première image peinte, puis `pret` (l'Aura glisse) et la boucle ; un doigt posé
+   *  avant l'annule (il a la main) */
+  ouvrir(pret: () => void): void;
+  /** la boucle s'arrête, une préparation en cours s'annule ; la vise du régulateur s'applique (jamais sous les yeux) */
   fermer(): void;
-  /** quelque chose a changé hors de l'écran (une parole, la palette, le thème) : la préparation au repos se refait ; `ton` : un ton neuf */
-  invalider(ton: boolean): void;
+  /** quelque chose a changé hors de l'écran (la palette, le monde, le thème) : les dalles gardées ne valent plus — rien n'est calculé ici (R1) */
+  invalider(): void;
+  /** l'Aura ouverte, les tenues ont changé : les îles neuves se préparent par tranches, puis paraissent d'un coup d'un seul tenant */
+  refaire(): void;
   /** les couleurs décidées pour cette ouverture */
   couleurs(): { sol: RGB; corps: RGB | null; bouton: { rgb: RGB; idx: number } };
   vue: VuePelote;
@@ -139,6 +147,10 @@ export interface Pelote {
   poserVue(lac: number, tan: number): void;
   souffleU(u: number | null): void;
   peindre(): boolean;
+  /** le juge : l'empreinte de l'état des poils (R1 : celui des tranches, ou refait d'un bloc par le moteur) */
+  empreinteEtat(refait: boolean): string;
+  /** le juge : la rotation avance de `dt` secondes (R4 : le temps, jamais le compte d'images) */
+  avancer(dt: number): void;
   etat(): {
     pret: boolean;
     peints: number;
@@ -156,12 +168,13 @@ type Ile = { m?: ArrayLike<number> };
 type Iles = { iles: Ile[]; col?: (number[] | null)[]; derniere?: number[]; cle?: string };
 
 export function monterPelote(h: HotePelote): Pelote {
-  const M: MoteurPelote = chargerPelote();
+  // le moteur se charge à la première ouverture (R1) : rien de la Pelote n'existe avant
+  let moteur: MoteurPelote | null = null;
+  const M = (): MoteurPelote => (moteur ??= chargerPelote());
   const { facade, cv, rot } = h;
   let T: Parole[] = [];
   const etatC: EtatCouleurs = etatCouleursInitial();
   let ouverture: unknown = null;
-  let solTireAvance = false;
   const PEL = {
     palier: lireEntier('promi_pelote_palier', 0, 0, PALIERS.length - 1),
     vise: 0,
@@ -257,24 +270,30 @@ export function monterPelote(h: HotePelote): Pelote {
       clair: h.clair(),
       page: rgbDe(getComputedStyle(h.ecran).backgroundColor),
       iles,
-      rampe: (b) => M.rampeVelours([b[0], b[1], b[2]]),
+      rampe: (b) => M().rampeVelours([b[0], b[1], b[2]]),
     };
   }
 
   // ── LES PRÉPARATIONS ──
   let ATL: { a: unknown; t: number[] } | null = null;
+  const atlasTailles = (): number[] => {
+    const k = (BO.d / 620) * 1.6;
+    return [2.5 * k, 4.4 * k, 5.7 * k, 7.3 * k];
+  };
+  /** l'atlas d'une taille de poil (les tampons s'ajoutent dans l'ordre des tailles : les réunir rend l'atlas du moteur) */
+  const atlasUne = (t: number): unknown[] =>
+    M().atlasAlpha(M().GRAIN_POIL, [t], M().ORI, M().NIVA, 0.15, 0.78, true, M().NVAR) as unknown[];
   const atlas = (): { a: unknown; t: number[] } => {
     if (ATL) return ATL;
-    const k = (BO.d / 620) * 1.6;
-    const t = [2.5 * k, 4.4 * k, 5.7 * k, 7.3 * k];
-    return (ATL = { a: M.atlasAlpha(M.GRAIN_POIL, t, M.ORI, M.NIVA, 0.15, 0.78, true, M.NVAR), t });
+    const t = atlasTailles();
+    return (ATL = { a: t.flatMap((x) => atlasUne(x)), t });
   };
   const SEMC = new Map<number, SemisPelote>();
   const semis = (): SemisPelote => {
     const N = PALIERS[PEL.palier]!;
     let s = SEMC.get(N);
     if (!s) {
-      s = M.semisPavage(N, 77, 0.0, KDENS, 4, false, 0);
+      s = M().semisPavage(N, 77, 0.0, KDENS, 4, false, 0);
       SEMC.set(N, s);
     }
     return s;
@@ -288,7 +307,7 @@ export function monterPelote(h: HotePelote): Pelote {
     const S = semis();
     for (const s of SEMC.values()) if (s !== S) s['__stCle'] = null;
     if (!S['__st']) return;
-    M.retoucheTraces(S['__st'], av, nv);
+    M().retoucheTraces(S['__st'], av, nv);
   }
   /** les segments en attente, inscrits EN UNE FOIS juste après une image (v144, C-113), au plus toutes les 66 ms ; si l'image qui suit dépasse
    *  20 ms, la cadence s'espace (jusqu'à 300 ms) */
@@ -344,7 +363,11 @@ export function monterPelote(h: HotePelote): Pelote {
   /** les îles qui cèdent leur teinte (chantier 59), par clé de dalle, et leur rang */
   const CEDE: Record<string, number> = {};
   const LISIBLES = new Map<string, HTMLCanvasElement>();
-  function dalleLisible(p: Parole): HTMLCanvasElement | null {
+  /** sous Ingénu, une dalle par hauteur de rampe (elle ne dépend pas du ton tiré : gardée d'une ouverture à l'autre) */
+  const HAUTEURS = new Map<string, { c: HTMLCanvasElement; lab: Lab } | null>();
+  /** le rendu d'une hauteur ; `unSeul` : après un rendu neuf, on s'arrête (la tranche suivante reprend) */
+  class Suite extends Error {}
+  function dalleLisible(p: Parole, unSeul = false): HTMLCanvasElement | null {
     const src = dalleDe(p);
     if (!src) return null;
     const C = ctx();
@@ -359,15 +382,18 @@ export function monterPelote(h: HotePelote): Pelote {
         : p.nuee && (p as unknown as { kind?: string }).kind === 'nuee'
           ? 'nuee'
           : 'promi';
-      const rendus = new Map<number, HTMLCanvasElement>();
+      const de = (haut: number): string => `${cleMonde(p)}|${nat}|${String(haut)}`;
       const best = hauteurIngenu(C.clair, F, (haut) => {
-        const c = facade.dalleIle(p.id, p.monde, { rampe: { cols: RAMPE[nat], haut } });
-        const L = c?.__dalleInfo?.lab;
-        if (!c || !L) return null;
-        rendus.set(haut, c);
-        return [L[0]!, L[1]!, L[2]!];
+        const k = de(haut);
+        if (!HAUTEURS.has(k)) {
+          const r = facade.dalleIle(p.id, p.monde, { rampe: { cols: RAMPE[nat], haut } });
+          const L = r?.__dalleInfo?.lab;
+          HAUTEURS.set(k, r && L ? { c: r, lab: [L[0]!, L[1]!, L[2]!] } : null);
+          if (unSeul) throw new Suite();
+        }
+        return HAUTEURS.get(k)?.lab ?? null;
       });
-      const c = best ? rendus.get(best.h) : null;
+      const c = best ? HAUTEURS.get(de(best.h))?.c : null;
       if (!c) return src;
       LISIBLES.set(ki, c);
       return c;
@@ -394,7 +420,7 @@ export function monterPelote(h: HotePelote): Pelote {
   let ILES: Iles | null = null;
   let cleI = '';
   const poseIles = (): Iles =>
-    M.batIles(T.length, facade.tonsPelote(), {
+    M().batIles(T.length, facade.tonsPelote(), {
       pxr: PXR,
       mag: MAG,
       palette: facade.paletteCourante(),
@@ -407,11 +433,11 @@ export function monterPelote(h: HotePelote): Pelote {
         return { cv: s, sx: s.width / 2, sy: s.height / 2, kk: cote / (g / (PXR / MAG)), monde: p.monde };
       },
     }) as unknown as Iles;
-  function iles(): Iles {
+  function batirIles(): { r: Iles; cle: string } {
     const C = ctx();
     const F = fondSphere(C, etatC);
     const cle = `${T.map(cleMonde).join(',')}|${[F[0] | 0, F[1] | 0, F[2] | 0].join(',')}`;
-    if (ILES && cleI === cle) return ILES;
+    if (ILES && cleI === cle) return { r: ILES, cle };
     let r = poseIles();
     cederIles(
       T.map(cleMonde),
@@ -423,16 +449,23 @@ export function monterPelote(h: HotePelote): Pelote {
       },
     );
     r.cle = `aura|${cle}`;
-    ILES = r;
-    cleI = cle;
-    return r;
+    return { r, cle };
   }
+  function iles(): Iles {
+    const b = batirIles();
+    cleI = b.cle;
+    return (ILES = b.r);
+  }
+  /** combien d'îles la boule porte (le moteur en pose jusqu'à ne plus avoir de place) */
+  const nbIles = (): number =>
+    (M().batIles(T.length, facade.tonsPelote(), { pxr: PXR, mag: MAG, dalle: () => null }) as unknown as Iles).iles
+      .length;
 
   let sansIles = false;
   let VIDES: Iles | null = null;
   const ilesVides = (): Iles => {
     if (!VIDES) {
-      VIDES = M.batIles(0, facade.tonsPelote(), {
+      VIDES = M().batIles(0, facade.tonsPelote(), {
         pxr: PXR,
         mag: MAG,
         palette: facade.paletteCourante(),
@@ -468,7 +501,7 @@ export function monterPelote(h: HotePelote): Pelote {
     const A = 0.18 + 0.72 * s;
     return [(A * wl) / w, (-A * wt) / w];
   }
-  function opts(): OptionsPelote {
+  function opts(trame: Iles | null = ILES): OptionsPelote {
     const A = atlas();
     const C = ctx();
     return {
@@ -484,7 +517,7 @@ export function monterPelote(h: HotePelote): Pelote {
       lac: vue.lac,
       tan: vue.tan,
       pal: facade.tonsPelote(),
-      trame: sansIles ? ilesVides() : ILES,
+      trame: sansIles ? ilesVides() : trame,
       libre: false,
       fond: 'transparent',
       velours: souffle(),
@@ -507,8 +540,8 @@ export function monterPelote(h: HotePelote): Pelote {
   function peintUne(): boolean {
     try {
       const o = opts();
-      PEL.gl = !!M.peintGL(cv, o);
-      if (!PEL.gl) M.peint(cv, o);
+      PEL.gl = !!M().peintGL(cv, o);
+      if (!PEL.gl) M().peint(cv, o);
       PEL.peints++;
       return true;
     } catch (e) {
@@ -650,178 +683,195 @@ export function monterPelote(h: HotePelote): Pelote {
     );
   }
 
-  /* ── LA PRÉPARATION AU REPOS (v146, C-135 : « la Pelote paraît dès l'ouverture ») — au repos (aucun toucher depuis 0,9 s, l'Aura fermée, la
-     page visible), le ton de la PROCHAINE ouverture est tiré et tout est préparé, une étape par tâche (une image passe entre deux) : l'atlas, le
-     semis, le ton, les dalles des îles (une par tâche), les îles, puis une image peinte dans le canevas fermé ; à l'ouverture, plus rien n'est tiré
-     ni calculé, la première image est peinte dans le geste. Le doigt interrompt : la suite reprend au repos suivant. ── */
-  const PRE = { pret: false, enCours: false, tTouche: -1e9 };
-  for (const t of ['touchstart', 'pointerdown', 'keydown', 'wheel'])
-    document.addEventListener(
-      t,
-      () => {
-        PRE.tTouche = horloge().maintenant();
-      },
-      { capture: true, passive: true },
-    );
-  // … et jamais pendant que la Toile bouge, ni dans la seconde qui suit (le prototype : `_evol`, v144 ; la CI de 5776b51 : une étape de 356 ms tombée
-  // dans une plantation)
-  // Un changement d'état (une parole plantée, retirée, un monde) compte comme un mouvement : la Toile ne part qu'après lui (la synchronisation des
-  // paroles attend 320 ms) — la préparation en cours s'interrompt (`gen`) et ne reprend qu'une seconde et demie plus tard
-  let tBouge = -1e9;
-  let gen = 0;
-  const calmeRepos = (): boolean => {
-    const t = horloge().maintenant();
-    if (h.facade.toileBouge()) tBouge = t;
-    return !document.hidden && !h.visible() && t - PRE.tTouche >= 900 && t - tBouge >= 1500;
-  };
-  let preT: number | null = null;
-  function planifier(ms: number): void {
-    if (preT != null) horloge().annuleMinuteur(preT);
-    preT = horloge().minuteur(() => {
-      preT = null;
-      if (PRE.pret || PRE.enCours) return;
-      if (calmeRepos()) prechauffer();
-      else planifier(600);
-    }, ms);
+  // ── LA PRÉPARATION PAR TRANCHES (R1) : rien Aura fermée ; avant que l'Aura ne glisse, une tranche de quelques millisecondes par image ──
+  let jeton = 0;
+  let quitte: (() => void) | null = null;
+  function annuler(): void {
+    jeton++;
+    quitte?.();
+    quitte = null;
   }
-  function prechauffer(): void {
-    if (PRE.enCours || PRE.pret) return;
-    PRE.enCours = true;
-    const g0 = gen;
-    let dal: Parole[] | null = null;
-    let dal0: Parole[] | null = null;
-    let k = 0;
-    let k0 = 0;
-    const E: Array<() => unknown> = [
-      () => {
-        applique();
-        atlas();
-      },
-      () => {
-        semis();
-      },
-      // les dalles des îles (leurs couleurs : le tirage du ton les lit), une par tâche
-      () => {
-        dal0 ??= h.tenues().slice(0, 40);
-        const p = dal0[k0++];
-        if (!p) return;
-        dalleDe(p);
-        return true;
-      },
-      () => {
-        T = h.tenues();
-        if (!solTireAvance) {
-          ouverture = nouvelleOuverture(ctx(), etatC, h.hasard, h.stockage, Date.now());
-          invalideSemis();
-          ILES = null;
-          solTireAvance = true;
-        }
-      },
-      () => {
-        dal ??= T.slice();
-        const p = dal[k++];
-        if (!p) return;
-        dalleLisible(p);
-        return true;
-      },
-      () => {
-        iles();
-      },
-      () => {
-        PEL.pret = true;
-        peintUne();
-        PRE.pret = true;
-      },
-    ];
+  /** les étapes, l'une après l'autre ; une étape qui rend vrai recommence ; elles peuvent en ajouter */
+  function derouler(E: Array<() => unknown>): void {
+    const j = ++jeton;
     let i = 0;
     const suite = (): void => {
-      if (PRE.pret || g0 !== gen) {
-        PRE.enCours = false;
-        if (g0 !== gen) planifier(700);
-        return;
-      }
-      if (!calmeRepos()) {
-        PRE.enCours = false;
-        planifier(700);
-        return;
-      }
-      let encore = false;
-      try {
-        encore = !!E[i]!();
-      } catch {
-        encore = false;
-      }
-      if (!encore) i++;
+      const t0 = horloge().maintenant();
+      do {
+        if (j !== jeton) return;
+        let encore = false;
+        try {
+          encore = !!E[i]!();
+        } catch (e) {
+          if (e instanceof Suite) encore = true;
+          else PEL.erreur = String((e as Error)?.stack ?? e);
+        }
+        if (!encore) i++;
+      } while (i < E.length && horloge().maintenant() - t0 < TRANCHE_MS);
       if (i < E.length)
         horloge().image(() => {
           horloge().minuteur(suite, 0);
         });
-      else PRE.enCours = false;
     };
     suite();
   }
-  planifier(2200);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) planifier(1500);
-  });
-
-  function preparer(): void {
-    PEL.pret = false;
-    applique();
-    atlas();
-    semis();
-    iles();
-    PEL.pret = true;
+  /** les dalles des îles telles qu'elles se liront (une par étape), les îles, l'état des poils sous elles — posés ensemble, à la fin */
+  function etapesIles(E: Array<() => unknown>): Array<() => unknown> {
+    let k = 0;
+    let n = -1;
+    return [
+      () => {
+        if (n < 0) n = Math.min(T.length, nbIles());
+        const p = k < n ? T[k] : undefined;
+        if (!p) return false;
+        dalleLisible(p, true);
+        k++;
+        return true;
+      },
+      () => {
+        const b = batirIles();
+        const L: Array<() => unknown> = tranchesEtat(M(), semis(), opts(b.r), ilesVides());
+        const fin = L.pop()!;
+        const ici = E.findIndex((e) => e === suivant);
+        E.splice(ici, 0, ...L, () => {
+          fin();
+          ILES = b.r;
+          cleI = b.cle;
+        });
+      },
+    ];
+  }
+  /** le repère où les tranches de l'état s'insèrent */
+  const suivant = (): void => {
+    /* rien : un repère */
+  };
+  /** la première image de la carte graphique (ses programmes, l'atlas) sur quelques poils : l'envoi des autres ne vient qu'après */
+  function chauffeGL(): void {
+    const S = semis();
+    M().peintGL(cv, {
+      ...opts(ilesVides()),
+      semis: {
+        ...S,
+        P: (S['P'] as Float64Array).subarray(0, 3),
+        bord: (S['bord'] as Uint8Array).subarray(0, 1),
+        n: 1,
+        __st: null,
+        __stCle: null,
+      },
+    });
+  }
+  function etapesOuverture(pret: () => void): Array<() => unknown> {
+    const E: Array<() => unknown> = [];
+    let k = 0;
+    const AT: unknown[][] = [];
+    E.push(
+      () => {
+        M();
+        applique();
+        PEL.pret = false;
+        T = h.tenues();
+        // v21 : à chaque ouverture, la Pelote redevient lisse
+        AC.relisser();
+        AC.emp = null;
+      },
+      () => {
+        if (ATL) return false;
+        const t = atlasTailles();
+        AT.push(atlasUne(t[AT.length]!));
+        if (AT.length < t.length) return true;
+        ATL = { a: AT.flat(), t };
+        return false;
+      },
+      () => {
+        semis();
+      },
+      // les dalles des îles (leurs couleurs : le tirage du ton les lit), une par étape
+      () => {
+        const p = k < 40 ? T[k++] : undefined;
+        if (!p) return false;
+        dalleDe(p);
+        return true;
+      },
+      () => {
+        // un ton neuf à chaque ouverture (Tom) ; le poil a changé : le semis (sa clé de cache) et les îles (leur sol) se refont
+        ouverture = nouvelleOuverture(ctx(), etatC, h.hasard, h.stockage, Date.now());
+        invalideSemis();
+        ILES = null;
+      },
+      ...etapesIles(E),
+      suivant,
+      () => {
+        if (!PEL.peints) chauffeGL();
+      },
+      () => {
+        PEL.pret = true;
+        PEL.souffleT = -SOUFFLE.DEPART;
+        peintUne();
+      },
+      () => {
+        quitte?.();
+        quitte = null;
+        pret();
+        if (raf == null) {
+          tp = 0;
+          raf = horloge().image(boucle);
+        }
+      },
+    );
+    return E;
   }
 
   return {
     vue,
     acces: AC,
     donner(L) {
-      T = L.slice();
+      if (!raf) T = L.slice();
     },
-    ouvrir() {
-      // un ton neuf à chaque ouverture (Tom) — sauf s'il a été tiré d'avance
-      if (!solTireAvance) {
-        ouverture = nouvelleOuverture(ctx(), etatC, h.hasard, h.stockage, Date.now());
-        // le poil a changé : le semis (sa clé de cache) et les îles (leur sol) se refont — la fin de `nouveauSol`
-        invalideSemis();
-        ILES = null;
-      }
-      solTireAvance = false;
-      PEL.souffleT = -SOUFFLE.DEPART;
-      // v21 : à chaque ouverture, la Pelote redevient lisse
-      AC.relisser();
-      AC.emp = null;
-      T = h.tenues();
-      preparer();
-      if (PEL.pret) peintUne();
-      if (raf == null) {
-        tp = 0;
-        raf = horloge().image(boucle);
-      }
+    ouvrir(pret) {
+      annuler();
+      // un doigt posé pendant la préparation a la main : l'ouverture s'annule
+      const stop = (): void => {
+        annuler();
+      };
+      document.addEventListener('pointerdown', stop, { capture: true, once: true });
+      quitte = () => {
+        document.removeEventListener('pointerdown', stop, true);
+      };
+      derouler(etapesOuverture(pret));
     },
     fermer() {
+      annuler();
       if (raf != null) horloge().annuleImage(raf);
       raf = null;
       tp = 0;
       if (applique()) invalideSemis();
-      PRE.pret = false;
-      planifier(500);
     },
-    invalider(ton) {
-      PRE.pret = false;
-      gen++;
-      tBouge = horloge().maintenant();
-      if (ton) {
-        solTireAvance = false;
-        invalideSemis();
-        ILES = null;
-        DALLES.clear();
-        LISIBLES.clear();
-        VIDES = null;
-      }
-      planifier(500);
+    invalider() {
+      invalideSemis();
+      ILES = null;
+      DALLES.clear();
+      LISIBLES.clear();
+      HAUTEURS.clear();
+      VIDES = null;
+    },
+    refaire() {
+      T = h.tenues();
+      let k = 0;
+      const E: Array<() => unknown> = [];
+      E.push(
+        () => {
+          const p = k < 40 ? T[k++] : undefined;
+          if (!p) return false;
+          dalleDe(p);
+          return true;
+        },
+        ...etapesIles(E),
+        suivant,
+        () => {
+          rCle = '';
+        },
+      );
+      derouler(E);
     },
     couleurs() {
       const C = ctx();
@@ -867,6 +917,29 @@ export function monterPelote(h: HotePelote): Pelote {
       PEL.souffleForce = u;
     },
     peindre: () => peintUne(),
+    empreinteEtat(refait) {
+      const S = semis();
+      if (refait) {
+        invalideSemis();
+        peintUne();
+      }
+      const st = S['__st'] as Record<string, ArrayLike<number> | number>;
+      let x = 0x811c9dc5;
+      for (const k of Object.keys(st)
+        .filter((q) => !q.startsWith('__'))
+        .sort()) {
+        const v = st[k]!;
+        const u =
+          typeof v === 'number'
+            ? new Uint8Array(new Float64Array([v]).buffer)
+            : new Uint8Array((v as Uint8Array).buffer, (v as Uint8Array).byteOffset, (v as Uint8Array).byteLength);
+        for (const b of u) x = Math.imul(x ^ b, 0x01000193) >>> 0;
+      }
+      return `${String(S['__stCle'])} ${String(Number(st['n']))} ${String(x)}`;
+    },
+    avancer(dt) {
+      avancer(dt);
+    },
     etat: () => ({
       pret: PEL.pret,
       peints: PEL.peints,

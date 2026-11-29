@@ -129,11 +129,11 @@ export interface Facade {
   ): (HTMLCanvasElement & { __dalleInfo?: { lab?: number[]; plein?: number } }) | null;
   /** les tons de la palette du Studio, tournés de la teinte (`Toile.cols()`) : des triplets RGB — la Pelote les lit tels quels */
   tonsPelote(): number[][];
+  /** R3 : un écran qui vit (la Pelote) couvre la Toile — elle ne dessine plus rien (le moteur s'arrête quand `#stage` n'est plus affiché) ; découverte,
+   *  elle se repeint */
+  couvrirToile(couverte: boolean): void;
   /** la clé de la palette du Studio (`Toile.getPalette()`) */
   paletteCourante(): string;
-  /** la Toile bouge : sa boucle d'images tourne (une parole qui arrive ou part, la vie au repos, `Toile.vivant.boucle`) — une tâche de fond l'attend
-   *  (le prototype : `_evol()`, v144 : « un travail qui n'est pas le mouvement ne tourne pas pendant le mouvement ») */
-  toileBouge(): boolean;
   /**
    * la CLARTÉ moyenne (luminance 0–255) de la dalle `id` rendue pour tenir dans `tw × th` px (`_rendDalle`, le cache du moteur), telle que le
    * moteur la DÉCLARE (`__dalleInfo.lum`, jamais relue en pixels : redteam_decoupe) — le champ d'une carte d'Index lui cède (Q93, `champCede`)
@@ -504,12 +504,11 @@ export function creerFacade(magasin: Magasin): Facade {
       return ((toile().cols() as number[][] | null) ?? []).map((c) => [c[0]!, c[1]!, c[2]!]);
     },
     paletteCourante: () => toile().getPalette(),
-    toileBouge() {
-      try {
-        return !!(toile() as MoteurToile & { vivant?: { boucle(): boolean } }).vivant?.boucle();
-      } catch {
-        return false;
-      }
+    couvrirToile(couverte) {
+      const st = document.getElementById('stage');
+      if (!st || (st.style.display === 'none') === couverte) return;
+      st.style.display = couverte ? 'none' : '';
+      if (!couverte) toile().redraw();
     },
     dalleEntiere(id) {
       const T = toile();

@@ -20,6 +20,7 @@ import { palette } from '../../design/jetons.ts';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
 import { fondVisage } from '../fiche/mots.ts';
+import { relever, type Releve } from '../../animation/releve.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { donneesAura, type DonneesAura } from '../../metier/aura.ts';
 import { monterPelote, type Pelote } from './pelote.ts';
@@ -68,7 +69,7 @@ const ETATS = [palette.menthe11, palette.mauve12] as const;
 const JOUR_PX = 3;
 
 export interface Aura {
-  ouvrir(): void;
+  ouvrir(avant?: () => void): void;
   fermer(): void;
   ouvert(): boolean;
   /** pour les juges : la Pelote (figer la vue, poser une vue, peindre), la colonne posée */
@@ -141,6 +142,16 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     ecrire: (k: string, v: string) => {
       magasin.noterPelote(k, v);
     },
+  };
+  /** R3 : le relevé de l'ouverture, gardé sur l'appareil (les vingt derniers) */
+  const noterReleve = (x: Releve): void => {
+    let L: unknown[] = [];
+    try {
+      L = JSON.parse(stockage.lire('promi_releve') ?? '[]') as unknown[];
+    } catch {
+      L = [];
+    }
+    stockage.ecrire('promi_releve', JSON.stringify(L.concat([x]).slice(-20)));
   };
   const G = glissiere(sh, dv, false, () => {
     remplir();
@@ -249,6 +260,8 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     const c = el('div', { class: cls, 'data-pid': String(p.id), role: 'button' });
     const bx = el('div', { class: 'au-bx' });
     const cvd = el('canvas', { 'data-pid': String(p.id) });
+    // pas encore peinte : un canevas vide fait 300 × 150, il débordait de sa colonne (500 paroles)
+    cvd.width = cvd.height = 1;
     bx.appendChild(cvd);
     const t = el('span');
     t.textContent = p.title || '';
@@ -258,25 +271,54 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     });
     return c;
   }
-  function peindreMoisson(): void {
+  function peindreCellule(c: HTMLCanvasElement): void {
+    c.dataset['ok'] = '1';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    for (const c of cad.querySelectorAll<HTMLCanvasElement>('.au-gr canvas[data-pid], .au-gr2 canvas[data-pid]')) {
-      if (c.dataset['ok']) continue;
-      const bx = c.parentElement;
-      const p = magasin.etat().paroles.find((q) => q.id === +(c.dataset['pid'] ?? -1));
-      if (!bx || !p) continue;
-      const bw = bx.clientWidth || 64;
-      const bh = bx.clientHeight || 64;
-      const s = facade.rendreDalle(p.id, bw * dpr, bh * dpr, p.monde ? { monde: p.monde } : undefined);
-      if (!s) continue;
-      c.width = s.cv.width;
-      c.height = s.cv.height;
-      c.style.width = `${String(s.cv.width / dpr)}px`;
-      c.style.height = `${String(s.cv.height / dpr)}px`;
-      c.getContext('2d')?.drawImage(s.cv, 0, 0);
-      c.dataset['ok'] = '1';
-    }
+    const bx = c.parentElement;
+    const p = magasin.etat().paroles.find((q) => q.id === +(c.dataset['pid'] ?? -1));
+    if (!bx || !p) return;
+    const bw = bx.clientWidth || 64;
+    const bh = bx.clientHeight || 64;
+    const s = facade.rendreDalle(p.id, bw * dpr, bh * dpr, p.monde ? { monde: p.monde } : undefined);
+    if (!s) return;
+    c.width = s.cv.width;
+    c.height = s.cv.height;
+    c.style.width = `${String(s.cv.width / dpr)}px`;
+    c.style.height = `${String(s.cv.height / dpr)}px`;
+    c.getContext('2d')?.drawImage(s.cv, 0, 0);
   }
+  /** les dalles de la moisson, à mesure qu'on s'en approche (500 paroles ne se rendent pas d'un bloc) : quelques millisecondes par image */
+  let moiP = false;
+  function peindreMoisson(): void {
+    if (moiP) return;
+    const suite = (): void => {
+      moiP = false;
+      if (sh.hidden) return;
+      const bas = cad.scrollTop + cad.clientHeight + 400;
+      const t0 = horloge().maintenant();
+      for (const c of cad.querySelectorAll<HTMLCanvasElement>(
+        '.au-gr canvas[data-pid]:not([data-ok]), .au-gr2 canvas[data-pid]:not([data-ok])',
+      )) {
+        const r = c.parentElement!.getBoundingClientRect();
+        if (r.top - cad.getBoundingClientRect().top + cad.scrollTop > bas) return;
+        if (horloge().maintenant() - t0 > 6) {
+          moiP = true;
+          horloge().image(suite);
+          return;
+        }
+        peindreCellule(c);
+      }
+    };
+    moiP = true;
+    horloge().image(suite);
+  }
+  cad.addEventListener(
+    'scroll',
+    () => {
+      peindreMoisson();
+    },
+    { passive: true },
+  );
 
   /** ce que l'Aura dit, lu dans l'état ; l'ordre des îles gardé (une ancienne ne bouge jamais) */
   function donnees(): DonneesAura {
@@ -335,12 +377,10 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
       if (x && x.textContent !== String(v)) x.textContent = String(v);
     });
     pel.donner(D.T);
-    horloge().image(() => {
-      peindreMoisson();
-    });
     cad.scrollTop = 0;
     colK = '';
     placer();
+    peindreMoisson();
   }
 
   /** la colonne : hauteur du bloc + air, jamais une cote figée (§8) ; on compare avant d'écrire */
@@ -455,24 +495,42 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
   // C-049 : une seule source de vérité — une parole tenue, plantée ou retirée : l'Aura ouverte suit, sans ton neuf
   magasin.abonner((_e, action) => {
     if (action === 'noterPelote') return;
-    // l'Aura fermée : la préparation au repos se refait (une autre palette, un autre monde, un autre thème : un ton neuf)
+    // l'Aura fermée : rien n'est calculé (R1) ; une autre palette, un autre monde, un autre thème : les dalles gardées ne valent plus
     if (sh.hidden) {
-      pel.invalider(action === 'choisirPalette' || action === 'choisirMonde' || action === 'choisirTheme');
+      if (action === 'choisirPalette' || action === 'choisirMonde' || action === 'choisirTheme') pel.invalider();
       return;
     }
     if (G.ouvert()) {
       const avant = JSON.stringify(D?.T.map((p) => p.id));
       remplir();
-      if (JSON.stringify(D?.T.map((p) => p.id)) !== avant) pel.peindre();
+      if (JSON.stringify(D?.T.map((p) => p.id)) !== avant) pel.refaire();
     }
   });
 
-  function ouvrir(): void {
-    G.ouvrir();
-    pel.ouvrir();
-    placer();
+  let couvre: number | null = null;
+  /** la Pelote se prépare, puis l'Aura glisse, la Pelote pleine dès sa première image (C-135) ; `avant` : ce qui se referme à cet instant */
+  function ouvrir(avant?: () => void): void {
+    if (G.ouvert()) {
+      avant?.();
+      return;
+    }
+    const t0 = horloge().maintenant();
+    pel.ouvrir(() => {
+      avant?.();
+      G.ouvrir();
+      placer();
+      // R3 : l'Aura arrivée (la glissière : 420 ms), la Toile dessous ne dessine plus
+      couvre = horloge().minuteur(() => {
+        couvre = null;
+        facade.couvrirToile(true);
+      }, 460);
+      relever('Aura : ouverture', 1500, noterReleve, horloge().maintenant() - t0);
+    });
   }
   function fermer(): void {
+    if (couvre != null) horloge().annuleMinuteur(couvre);
+    couvre = null;
+    facade.couvrirToile(false);
     G.fermer();
     pel.fermer();
   }

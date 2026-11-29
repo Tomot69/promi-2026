@@ -297,9 +297,9 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       return t.rang;
     },
     noterPelote(cle, valeur) {
-      if (!cle.startsWith('promi_pelote_') || e.autres[cle] === valeur) return;
-      // les tirages de la Pelote n'appartiennent qu'à elle : écrits, jamais publiés (aucun écran ne les montre — publiés, ils faisaient resynchroniser
-      // la Toile pendant une préparation au repos : la CI de 5776b51, Ritournelle)
+      if (!(cle.startsWith('promi_pelote_') || cle === 'promi_releve') || e.autres[cle] === valeur) return;
+      // les tirages de la Pelote (et le relevé des animations, R3) n'appartiennent qu'à elle : écrits, jamais publiés (aucun écran ne les montre —
+      // publiés, ils faisaient resynchroniser la Toile : la CI de 5776b51, Ritournelle)
       e = { ...e, autres: { ...e.autres, [cle]: valeur } };
       stockage.ecrire(JSON.stringify(e));
     },

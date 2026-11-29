@@ -1,0 +1,581 @@
+/**
+ * LOT 6, REPRISE (29 nov. 2026) — LES RISQUES DE L'AURA ET DE LA PELOTE (R1 à R11), un test et sa sonde chacun. R12 (l'image de « PARTAGER MA
+ * PELOTE ») vient avec l'écran Partager, pas encore porté : sa porte ne mène nulle part aujourd'hui.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { vraieApp, images, sonde, stockageFiches, appareil, P_, RACINE } from './aides.ts';
+
+type Ls = Record<string, string>;
+const LS = (): Ls => ({ ...stockageFiches(true), promi_prenom: 'Tom' });
+const AURA = `${P_}.aura()`;
+const ev = <T>(pg: Page, code: string): Promise<T> => pg.evaluate(code);
+
+/** la Pelote ouverte, préparée et visible (l'horloge pilotée : la préparation tient dans le geste) */
+async function ouvrir(pg: Page): Promise<void> {
+  await ev(pg, `${P_}.nav.ouvrir('aura')`);
+  for (let k = 0; k < 3; k++) await images(pg, 30);
+  expect(await ev(pg, `${AURA}.ouvert()`), 'l’Aura est ouverte').toBe(true);
+  expect(await ev(pg, `${AURA}.pelote().etat()`), 'la Pelote est prête').toMatchObject({ pret: true, erreur: null });
+}
+async function fermer(pg: Page): Promise<void> {
+  await ev(pg, `${AURA}.fermer()`);
+  for (let k = 0; k < 2; k++) await images(pg, 30);
+}
+/** compte tout ce que la Pelote fait : les fonctions de son moteur, et ses dessins à la carte graphique */
+const COMPTER = (): void => {
+  const w = window as unknown as {
+    PeloteMoteur?: Record<string, unknown>;
+    __pel: { moteur: number; gl: number; contextes: number; toile: number };
+  };
+  w.__pel = { moteur: 0, gl: 0, contextes: 0, toile: 0 };
+  let M: Record<string, unknown> | undefined;
+  Object.defineProperty(window, 'PeloteMoteur', {
+    configurable: true,
+    get: () => M,
+    set(v: Record<string, unknown>) {
+      for (const k of Object.keys(v)) {
+        const f = v[k];
+        if (typeof f === 'function')
+          v[k] = function (this: unknown, ...a: unknown[]): unknown {
+            w.__pel.moteur++;
+            return (f as (...x: unknown[]) => unknown).apply(this, a);
+          };
+      }
+      M = v;
+    },
+  });
+  const P2 = WebGL2RenderingContext.prototype;
+  for (const k of ['drawArrays', 'drawElements'] as const) {
+    const f = P2[k] as (...a: unknown[]) => unknown;
+    (P2 as unknown as Record<string, unknown>)[k] = function (this: WebGL2RenderingContext, ...a: unknown[]): unknown {
+      w.__pel.gl++;
+      return f.apply(this, a);
+    };
+  }
+  const gc = HTMLCanvasElement.prototype.getContext as unknown as (...a: unknown[]) => unknown;
+  (HTMLCanvasElement.prototype as unknown as Record<string, unknown>)['getContext'] = function (
+    this: HTMLCanvasElement,
+    ...a: unknown[]
+  ): unknown {
+    const c = this as HTMLCanvasElement & { __vu?: 1 };
+    if (a[0] === 'webgl2' && !c.__vu) {
+      c.__vu = 1;
+      w.__pel.contextes++;
+    }
+    return gc.apply(this, a);
+  };
+  const C2 = CanvasRenderingContext2D.prototype;
+  for (const k of ['clearRect', 'fillRect', 'drawImage', 'fill', 'stroke'] as const) {
+    const f = C2[k] as (...a: unknown[]) => unknown;
+    (C2 as unknown as Record<string, unknown>)[k] = function (
+      this: CanvasRenderingContext2D,
+      ...a: unknown[]
+    ): unknown {
+      if (this.canvas.id === 'toileCv') w.__pel.toile++;
+      return f.apply(this, a);
+    };
+  }
+};
+const compte = (pg: Page): Promise<{ moteur: number; gl: number; contextes: number; toile: number }> =>
+  pg.evaluate(() => ({
+    ...(window as unknown as { __pel: { moteur: number; gl: number; contextes: number; toile: number } }).__pel,
+  }));
+
+test('R1 : l’état des poils par tranches est celui du moteur, octet pour octet (deux ouvertures, des îles, des caresses)', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  await vraieApp(page, LS(), 0);
+  await ouvrir(page);
+  const juger = async (quoi: string): Promise<void> => {
+    const a = await ev<string>(page, `${AURA}.pelote().empreinteEtat(false)`);
+    const b = await ev<string>(page, `${AURA}.pelote().empreinteEtat(true)`);
+    expect(a, quoi).toBe(b);
+    expect(a.startsWith('aura|'), quoi).toBe(true);
+  };
+  await juger('la première ouverture');
+  // la sonde : une tranche rend un poil d'une autre couleur
+  if (sonde('aura-tranches'))
+    await page.evaluate(() => {
+      const M = (
+        window as unknown as { PeloteMoteur: { peint(c: unknown, o: { semis: Record<string, unknown> }): unknown } }
+      ).PeloteMoteur;
+      const f = M.peint.bind(M);
+      M.peint = (c, o) => {
+        const r = f(c, o);
+        const s = o.semis;
+        if ((s['n'] as number) > 1 && (s['n'] as number) < 5000) {
+          const ci = (s['__st'] as { ci: Int16Array }).ci;
+          ci[0] = ci[0]! + 1;
+        }
+        return r;
+      };
+    });
+  await fermer(page);
+  await ouvrir(page);
+  await juger('la seconde ouverture (la base gardée)');
+});
+
+test('R1 : aucun travail de Pelote Aura fermée, ni pendant une plantation, ni avant la première ouverture', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  await page.addInitScript(COMPTER);
+  await vraieApp(page, LS());
+  const attendre = (ms: number): Promise<void> => page.waitForTimeout(ms);
+  await attendre(5000);
+  expect(await compte(page), 'cinq secondes au repos, l’Aura jamais ouverte').toMatchObject({
+    moteur: 0,
+    gl: 0,
+    contextes: 0,
+  });
+  expect(
+    await ev(page, `Object.keys(${P_}.magasin.etat().autres).filter((k)=>k.startsWith('promi_pelote_')).length`),
+    'aucun tirage de la Pelote écrit',
+  ).toBe(0);
+  await ev(page, `${P_}.nav.ouvrir('aura')`);
+  await page.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 90000 });
+  await attendre(1500);
+  await ev(page, `${AURA}.fermer()`);
+  await attendre(900);
+  const a = await compte(page);
+  expect(a.moteur, 'l’Aura ouverte : le moteur a tourné').toBeGreaterThan(0);
+  // la sonde : une préparation au repos, comme en L6-4
+  if (sonde('aura-repos'))
+    await page.evaluate(() => {
+      setTimeout(() => {
+        (window as unknown as { PeloteMoteur: { rampeVelours(c: number[]): unknown } }).PeloteMoteur.rampeVelours([
+          1, 2, 3,
+        ]);
+      }, 900);
+    });
+  // une parole tenue, puis quatre secondes de repos : rien
+  await ev(
+    page,
+    `(()=>{const p=${P_}.magasin.etat().paroles.find((q)=>q.status==='encours'&&!q.draft);${P_}.magasin.tenir(p.id,[{x:0,y:0},{x:1,y:1}],Date.now());})()`,
+  );
+  await attendre(4500);
+  expect(await compte(page), 'l’Aura fermée, une parole vient d’être tenue').toMatchObject({
+    moteur: a.moteur,
+    gl: a.gl,
+    contextes: a.contextes,
+  });
+});
+
+test('R2 : une seule boucle d’images, menée par l’horloge unique (cinq ouvertures)', async ({ page }) => {
+  test.setTimeout(180000);
+  await vraieApp(page, LS(), 0);
+  for (let k = 0; k < 5; k++) {
+    await ouvrir(page);
+    if (k < 4) await fermer(page);
+  }
+  // la sonde : une seconde boucle peint aussi
+  if (sonde('aura-boucles'))
+    await page.evaluate(() => {
+      const p = (window as unknown as { __promi: { aura(): { pelote(): { peindre(): boolean } } } }).__promi
+        .aura()
+        .pelote();
+      const im = (): void => {
+        p.peindre();
+        requestAnimationFrame(im);
+      };
+      requestAnimationFrame(im);
+    });
+  const n0 = await ev<number>(page, `${AURA}.pelote().etat().peints`);
+  await images(page, 30);
+  expect(
+    (await ev<number>(page, `${AURA}.pelote().etat().peints`)) - n0,
+    'trente images de l’horloge : trente images de Pelote',
+  ).toBe(30);
+});
+
+test('R3 : la Toile ne dessine rien sous l’Aura, la Pelote rien une fois l’Aura fermée', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.addInitScript(COMPTER);
+  await vraieApp(page, LS(), 0);
+  await ouvrir(page);
+  await images(page, 60);
+  // la sonde : la Toile n'est plus couverte
+  if (sonde('aura-toile'))
+    await page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('#toileCv')!;
+      const im = (): void => {
+        c.getContext('2d')!.clearRect(0, 0, 1, 1);
+        requestAnimationFrame(im);
+      };
+      requestAnimationFrame(im);
+    });
+  const a = await compte(page);
+  // vingt secondes de l'horloge : la vie au repos de la Toile (5 à 15 s) tomberait dedans
+  for (let k = 0; k < 12; k++) await images(page, 100);
+  const b = await compte(page);
+  expect(b.toile - a.toile, 'des dessins de la Toile sous l’Aura').toBe(0);
+  expect(b.gl, 'la Pelote, elle, vit').toBeGreaterThan(a.gl);
+  await fermer(page);
+  const c = await compte(page);
+  for (let k = 0; k < 3; k++) await images(page, 100);
+  const d = await compte(page);
+  expect([d.gl - c.gl, d.moteur - c.moteur], 'la Pelote, l’Aura fermée').toEqual([0, 0]);
+});
+
+test('R4 : la rotation suit le temps — un tour en 67 s à 30 comme à 60 images par seconde', async ({ page }) => {
+  test.setTimeout(180000);
+  await vraieApp(page, LS(), 0);
+  await ouvrir(page);
+  await ev(page, `${AURA}.pelote().fige(false)`);
+  // l'angle parcouru en 200 s (la dérive de l'axe : les vitesses tirées entre 0,85 et 1,15 s'y moyennent), à deux cadences
+  const tours = async (ips: number): Promise<number> =>
+    page.evaluate(
+      ([ips, faux]) => {
+        const p = (
+          window as unknown as {
+            __promi: { aura(): { pelote(): { avancer(dt: number): void; vue: { om: number } } } };
+          }
+        ).__promi
+          .aura()
+          .pelote();
+        let a = 0;
+        const n = 400 * ips!;
+        for (let i = 0; i < n; i++) {
+          p.avancer(faux ? 1 / 60 : 1 / ips!);
+          a += p.vue.om * (1 / ips!) * (faux ? ips! / 60 : 1);
+        }
+        return 400 / (a / (2 * Math.PI));
+      },
+      [ips, sonde('aura-images') ? 1 : 0] as const,
+    );
+  for (const ips of [30, 60]) {
+    const s = await tours(ips);
+    // (la sonde : le pas compté en images — un tour deux fois plus long à 30 images par seconde)
+    expect(s, `un tour à ${String(ips)} images par seconde (s)`).toBeGreaterThan(66.7 * 0.9);
+    expect(s, `un tour à ${String(ips)} images par seconde (s)`).toBeLessThan(66.7 * 1.1);
+  }
+});
+
+for (const theme of ['sombre', 'clair'] as const)
+  test(`R5 : aucune frange autour de la Pelote — l’anneau qui la suit est le fond exact : ${theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(180000);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+    const page = await ctx.newPage();
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await vraieApp(page, { ...LS(), promi_theme: theme === 'clair' ? 'light' : 'dark' }, 0);
+      await ouvrir(page);
+      // la sonde : une frange claire d'un point autour de la boule
+      if (sonde('aura-frange'))
+        await page.addStyleTag({
+          content: '#auraScreen .au-bo{outline:1px solid #ffffff22;border-radius:50%;outline-offset:-17px}',
+        });
+      const png = PNG.sync.read(await page.screenshot({ clip: await appareil(page) }));
+      const bo = await page.evaluate(() => {
+        const r = document.querySelector('#auraScreen .au-bo')!.getBoundingClientRect();
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      });
+      const decide = theme === 'clair' ? 'rgb(234, 217, 185)' : 'rgb(5, 3, 2)';
+      expect(
+        await page.evaluate(() => getComputedStyle(document.getElementById('auraScreen')!).backgroundColor),
+        'le fond de l’Aura',
+      ).toBe(decide);
+      // le fond tel que la capture le rend (le profil de l'écran peut décaler d'un niveau) : lu loin de la Pelote, à la même hauteur
+      const j = (Math.round(bo[1]! * 3) * png.width + 12) * 4;
+      const fond = [...png.data.subarray(j, j + 3)];
+      decide.match(/\d+/g)!.forEach((v, k) => {
+        expect(Math.abs(fond[k]! - +v), 'le fond rendu').toBeLessThanOrEqual(1);
+      });
+      const fautes: string[] = [];
+      // de 130 à 134 pt du centre (les pointes du poil finissent à 128 au plus), hors de l'ombre portée au sol (le bas, ± 40°)
+      for (let a = 0; a < 360; a += 1)
+        for (let r = 130; r <= 134; r += 0.5) {
+          const t = (a * Math.PI) / 180;
+          if (Math.abs(((a - 90 + 540) % 360) - 180) < 40) continue;
+          const x = Math.round((bo[0]! + r * Math.cos(t)) * 3);
+          const y = Math.round((bo[1]! + r * Math.sin(t)) * 3);
+          const i = (y * png.width + x) * 4;
+          if ([0, 1, 2].some((k) => png.data[i + k] !== fond[k]))
+            fautes.push(`${String(a)}° à ${String(r)} pt : ${[...png.data.subarray(i, i + 3)].join(',')}`);
+        }
+      expect(fautes.slice(0, 5), `${String(fautes.length)} pixels de l'anneau ne sont pas le fond`).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+test('R6 : le contexte de la carte graphique perdu, la Pelote se redessine ; trente ouvertures, un seul contexte', async ({
+  page,
+}) => {
+  test.setTimeout(300000);
+  await page.addInitScript(COMPTER);
+  await vraieApp(page, LS(), 0);
+  await ouvrir(page);
+  const etat = await ev<{ gl: boolean }>(page, `${AURA}.pelote().etat()`);
+  test.skip(!etat.gl, 'la carte graphique n’est pas disponible ici (le secours au processeur) : R6 ne s’y juge pas');
+  for (let k = 0; k < 30; k++) {
+    await ev(page, `${AURA}.fermer()`);
+    await images(page, 30);
+    await ev(page, `${P_}.nav.ouvrir('aura')`);
+    await images(page, 2);
+    // la sonde : un contexte neuf à chaque ouverture
+    if (sonde('aura-contextes')) await page.evaluate(() => document.createElement('canvas').getContext('webgl2'));
+  }
+  // un contexte pour dire si la carte est là, un pour peindre
+  expect((await compte(page)).contextes, 'contextes ouverts').toBeLessThanOrEqual(2);
+  const pleins = (): Promise<{ n: number; canevas: number }> =>
+    page.evaluate(() => {
+      const L = [...document.querySelectorAll<HTMLCanvasElement>('#auBouleGL')];
+      const c = L[L.length - 1]!;
+      const d = document.createElement('canvas');
+      d.width = d.height = 60;
+      const g = d.getContext('2d')!;
+      g.drawImage(c, 0, 0, 60, 60);
+      const px = g.getImageData(0, 0, 60, 60).data;
+      let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i]! > 200) n++;
+      return { n, canevas: L.length };
+    });
+  const avant = await pleins();
+  expect(avant.n).toBeGreaterThan(1000);
+  await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('#auBouleGL')!;
+    c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+  });
+  await page.waitForTimeout(400);
+  for (let k = 0; k < 2; k++) await images(page, 30);
+  const apres = await pleins();
+  expect(apres.canevas, 'un seul canevas').toBe(1);
+  expect(apres.n, 'la Pelote redessinée').toBeGreaterThan(1000);
+  expect(await ev(page, `${AURA}.pelote().etat().gl`), 'par la carte graphique').toBe(true);
+});
+
+for (const theme of ['sombre', 'clair'] as const)
+  test(`R7 : les couleurs du canevas sont celles de la palette, en sRGB : ${theme}`, async ({ page }) => {
+    test.setTimeout(180000);
+    await vraieApp(page, { ...LS(), promi_theme: theme === 'clair' ? 'light' : 'dark' }, 0);
+    await ouvrir(page);
+    const r = await page.evaluate(() => {
+      const p = (
+        window as unknown as {
+          __promi: {
+            aura(): { pelote(): { couleurs(): { sol: number[]; corps: number[] | null } } };
+            facade: { tonsPelote(): number[][] };
+          };
+        }
+      ).__promi;
+      const c = document.querySelector<HTMLCanvasElement>('#auBouleGL');
+      const g = c?.getContext('webgl2') as
+        (WebGL2RenderingContext & { drawingBufferColorSpace?: string }) | null | undefined;
+      const m = [...document.querySelectorAll<HTMLCanvasElement>('#auraScreen .au-bx canvas')].map(
+        (x) =>
+          (
+            x.getContext('2d') as
+              (CanvasRenderingContext2D & { getContextAttributes?(): { colorSpace?: string } }) | null
+          )?.getContextAttributes?.().colorSpace ?? 'srgb',
+      );
+      const C = p.aura().pelote().couleurs();
+      return {
+        espace: g?.drawingBufferColorSpace ?? 'srgb',
+        m,
+        sol: C.sol,
+        corps: C.corps,
+        tons: p.facade.tonsPelote(),
+      };
+    });
+    expect(r.espace, 'le canevas de la Pelote').toBe('srgb');
+    expect(
+      [...new Set(r.m)].filter((x) => x !== 'srgb'),
+      'les dalles',
+    ).toEqual([]);
+    const sol = sonde('aura-ton') ? [r.sol[0]! + 3, r.sol[1]!, r.sol[2]!] : r.sol;
+    const ton = (c: number[] | null): boolean => !!c && r.tons.some((t) => t.every((v, i) => Math.abs(v - c[i]!) < 1));
+    expect(ton(sol), `le poil ${JSON.stringify(sol)} est un ton de la palette`).toBe(true);
+    expect(ton(r.corps), `le corps ${JSON.stringify(r.corps)} est un ton de la palette`).toBe(true);
+  });
+
+test('R8 : une parole tenue entre dans la Pelote et dans « Ce que tu as tenu », sur les trois natures', async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  await vraieApp(page, LS(), 0);
+  const lire = (): Promise<{ iles: number; liste: number[] }> =>
+    page.evaluate(() => {
+      const p = (window as unknown as { __promi: { aura(): { pelote(): { iles(): { n: number } } } } }).__promi;
+      return {
+        iles: p.aura().pelote().iles().n,
+        liste: [...document.querySelectorAll<HTMLElement>('#auraScreen .au-gr .au-c')].map((c) => +c.dataset['pid']!),
+      };
+    });
+  await ouvrir(page);
+  let av = await lire();
+  for (const [nom, choix] of [
+    ['Promi', '!q.chiche&&!q.nuee&&q.who==="moi"'],
+    ['Chiche', 'q.chiche'],
+    ['Cercle', 'q.nuee&&!q.chiche'],
+  ] as const) {
+    await fermer(page);
+    const id = await ev<number>(
+      page,
+      `(()=>{const P=${P_}.magasin.etat().paroles.filter((q)=>${choix}&&q.status==='encours'&&!q.draft&&(!q.from||q.from==='moi'));` +
+        `for(const p of P){if(${P_}.magasin.tenir(p.id,[{x:0,y:0},{x:1,y:1}],Date.now())==='tenue')return p.id;}return -1;})()`,
+    );
+    expect(id, `${nom} : une parole à tenir`).toBeGreaterThan(-1);
+    // la sonde : l'Aura rouverte montre l'état d'avant
+    await ouvrir(page);
+    let ap = await lire();
+    if (sonde('aura-perimee')) ap = av;
+    expect(ap.liste[0], `${nom} : en tête de « Ce que tu as tenu »`).toBe(id);
+    expect(ap.iles, `${nom} : une île de plus`).toBe(av.iles + 1);
+    av = ap;
+  }
+});
+
+test('R9 : le toucher repris par iOS relâche le creux, et la caresse ne fait pas défiler la colonne', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  await vraieApp(page, LS(), 0);
+  await ouvrir(page);
+  const r = await page.evaluate((faux) => {
+    const p = (
+      window as unknown as {
+        __promi: {
+          aura(): { pelote(): { acces: { emp: { tr: number } | null; prise: boolean } } };
+          horloge: { images(n: number): void };
+        };
+      }
+    ).__promi;
+    const e = document.querySelector<HTMLElement>('#auraScreen .au-prise')!;
+    const b = e.getBoundingClientRect();
+    const cad = document.getElementById('auCadre')!;
+    const ptr = (t: string, dx: number, dy: number): void => {
+      e.dispatchEvent(
+        new PointerEvent(t, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: b.left + b.width / 2 + dx,
+          clientY: b.top + b.height / 2 + dy,
+          width: 26,
+          height: 26,
+        }),
+      );
+    };
+    const A = p.aura().pelote().acces;
+    ptr('pointerdown', 0, 0);
+    p.horloge.images(20);
+    const pose = { emp: !!A.emp && A.emp.tr === 0, prise: A.prise };
+    for (let i = 1; i <= 8; i++) ptr('pointermove', 0, i * 6);
+    if (!faux) ptr('pointercancel', 0, 48);
+    p.horloge.images(240);
+    return { pose, prise: A.prise, emp: A.emp, touche: getComputedStyle(e).touchAction, haut: cad.scrollTop };
+  }, sonde('aura-cancel'));
+  expect(r.pose, 'le doigt posé creuse').toEqual({ emp: true, prise: true });
+  expect(r.prise, 'annulé : la Pelote n’est plus tenue').toBe(false);
+  expect(r.emp, 'annulé : le creux est revenu').toBeNull();
+  expect([r.touche, r.haut], 'la caresse ne défile pas').toEqual(['none', 0]);
+});
+
+const etatsTom = (): string[] => {
+  const d = join(RACINE, 'etats');
+  return existsSync(d)
+    ? readdirSync(d)
+        .filter((f) => f.startsWith('tom-') && f.endsWith('.json'))
+        .sort()
+    : [];
+};
+/** n paroles, toutes tenues : l'état des fiches, ses paroles répétées */
+function etatN(n: number): Ls {
+  const ls = LS();
+  const e = JSON.parse(ls['promi_state']!) as { promises: Array<Record<string, unknown>> };
+  const m = e.promises.filter((p) => !p['draft']);
+  e.promises = Array.from({ length: n }, (_, i) => ({
+    ...m[i % m.length],
+    id: 1000 + i,
+    title: `parole ${String(i + 1)}`,
+    status: n > 1 || i === 0 ? 'tenu' : 'encours',
+    from: undefined,
+    place: undefined,
+  }));
+  return { ...ls, promi_state: JSON.stringify(e) };
+}
+for (const [nom, faire] of [
+  ['aucune parole', () => etatN(0)],
+  ['une parole', () => etatN(1)],
+  ['500 paroles', () => etatN(500)],
+  [
+    'l’état de Tom (A2, sur le Mac)',
+    () => {
+      const f = etatsTom().pop();
+      if (!f) return null;
+      const x = JSON.parse(readFileSync(join(RACINE, 'etats', f), 'utf8')) as { ls?: Ls };
+      return x.ls ?? null;
+    },
+  ],
+] as const)
+  test(`R10 : l’Aura dans les cas extrêmes : ${nom}`, async ({ page }) => {
+    test.setTimeout(300000);
+    const ls = faire();
+    test.skip(!ls, 'aucun état exporté de Tom ici (hors de son Mac)');
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(String(e)));
+    await vraieApp(page, ls!, 0);
+    await ouvrir(page);
+    // la sonde (sur « une parole ») : la colonne déborde en largeur
+    if (sonde('aura-deborde')) await page.addStyleTag({ content: '#auCadre .au-mot{width:520px!important}' });
+    const r = await page.evaluate(() => {
+      const c = document.getElementById('auCadre')!;
+      const vis = (s: string): boolean => {
+        const e = document.querySelector<HTMLElement>(s);
+        return !!e && e.getClientRects().length > 0;
+      };
+      const p = (window as unknown as { __promi: { aura(): { pelote(): { iles(): { n: number; peintes: number } } } } })
+        .__promi;
+      return {
+        deborde: c.scrollWidth - c.clientWidth,
+        vide: c.classList.contains('au-vide'),
+        inv: vis('#auraScreen .au-inv'),
+        liste: document.querySelectorAll('#auraScreen .au-gr .au-c').length,
+        tenues: p.aura().pelote().iles(),
+      };
+    });
+    expect(r.deborde, 'rien ne déborde en largeur').toBeLessThanOrEqual(0);
+    expect(r.inv, 'les deux phrases d’une Aura vide, seulement sans parole').toBe(r.vide);
+    expect(r.tenues.n, 'autant de tenues que la liste').toBe(r.liste);
+    expect(erreurs).toEqual([]);
+  });
+
+test('R11 : dix allers-retours entre l’Aura et la Toile, puis l’arrière-plan : l’état est intact', async ({ page }) => {
+  test.setTimeout(240000);
+  await vraieApp(page, LS(), 0);
+  const etat = (): Promise<string> =>
+    ev(
+      page,
+      `(()=>{const e=JSON.parse(JSON.stringify(${P_}.magasin.etat()));for(const k of Object.keys(e.autres))if(k.startsWith('promi_pelote_')||k==='promi_releve')delete e.autres[k];return JSON.stringify(e);})()`,
+    );
+  const avant = await etat();
+  const noeuds = (): Promise<number> => page.evaluate(() => document.querySelectorAll('canvas').length);
+  await ouvrir(page);
+  await fermer(page);
+  const n0 = await noeuds();
+  for (let k = 0; k < 10; k++) {
+    await ouvrir(page);
+    await fermer(page);
+    // la sonde : un canevas oublié à chaque ouverture
+    if (sonde('aura-fuite')) await page.evaluate(() => document.body.appendChild(document.createElement('canvas')));
+  }
+  await page.evaluate(() => {
+    for (const v of [true, false]) {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await images(page, 60);
+  expect(await noeuds(), 'aucun canevas oublié').toBe(n0);
+  expect(await etat(), 'l’état').toBe(avant);
+  await ouvrir(page);
+});

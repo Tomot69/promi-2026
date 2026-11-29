@@ -1,0 +1,54 @@
+[
+  {
+    "nom": "aura-tranches",
+    "test": "R1 : l’état des poils par tranches est celui du moteur",
+    "defaut": "l'état réuni n'est pas celui du moteur"
+  },
+  {
+    "nom": "aura-repos",
+    "test": "R1 : aucun travail de Pelote Aura fermée",
+    "defaut": "une préparation de la Pelote au repos, l'Aura fermée"
+  },
+  { "nom": "aura-boucles", "test": "R2 : une seule boucle d’images", "defaut": "une seconde boucle peint la Pelote" },
+  {
+    "nom": "aura-toile",
+    "test": "R3 : la Toile ne dessine rien sous l’Aura",
+    "defaut": "la Toile dessine sous l'Aura"
+  },
+  { "nom": "aura-images", "test": "R4 : la rotation suit le temps", "defaut": "la rotation comptée en images" },
+  {
+    "nom": "aura-frange",
+    "test": "R5 : aucune frange autour de la Pelote — l’anneau qui la suit est le fond exact : sombre",
+    "defaut": "une frange claire d'un point autour de la boule"
+  },
+  {
+    "nom": "aura-contextes",
+    "test": "R6 : le contexte de la carte graphique perdu",
+    "defaut": "un contexte neuf à chaque ouverture"
+  },
+  {
+    "nom": "aura-ton",
+    "test": "R7 : les couleurs du canevas sont celles de la palette, en sRGB : sombre",
+    "defaut": "le poil décalé de trois niveaux"
+  },
+  {
+    "nom": "aura-perimee",
+    "test": "R8 : une parole tenue entre dans la Pelote",
+    "defaut": "l'Aura rouverte montre l'état d'avant"
+  },
+  {
+    "nom": "aura-cancel",
+    "test": "R9 : le toucher repris par iOS relâche le creux",
+    "defaut": "l'annulation du toucher n'est pas entendue"
+  },
+  {
+    "nom": "aura-deborde",
+    "test": "R10 : l’Aura dans les cas extrêmes : ",
+    "defaut": "la colonne déborde en largeur"
+  },
+  {
+    "nom": "aura-fuite",
+    "test": "R11 : dix allers-retours entre l’Aura et la Toile",
+    "defaut": "un canevas oublié à chaque ouverture"
+  }
+]
