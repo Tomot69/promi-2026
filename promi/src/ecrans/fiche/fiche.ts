@@ -19,8 +19,9 @@ import { cheminOnde, onde } from '../page-plus/onde.ts';
 import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { CRETE, peindreLigne, W } from './ligne.ts';
-import { noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
-import { changerRangee } from './membres.ts';
+import { estMoi, noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
+import { changerRangee, doux, DUREE } from './membres.ts';
+import { relever } from '../../animation/releve.ts';
 import { monterTenir, type Instant } from './tenir.ts';
 import { monterJonction } from './jonction.ts';
 import { monterMots } from './mots.ts';
@@ -81,6 +82,13 @@ export interface Fiche {
 }
 
 type Nature = 'promi' | 'chiche';
+/** le « + » des membres tel qu'on le voit : le bord gauche de son encre, son milieu, sa taille, sa zone de toucher */
+interface PlusVu {
+  x: number;
+  y: number;
+  s: number;
+  z: number;
+}
 
 const CHAMP: Record<Nature, string> = { promi: palette.bleu45, chiche: palette.framboise54 };
 const hex = (v: string): number[] => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
@@ -611,6 +619,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   /** la rangée des Noyaux ; Peaufiner ouvert, elle attend qu'il soit parti (D2 : `rangeeAttend`), puis change sous les yeux */
   let rangeeAttend = false;
   let rangeeDe: string | null = null;
+  let plusAnime = false;
   function poserRangee(N: Noyau[], natCol: string, tenue: boolean): void {
     const de = courant ? `p${String(courant.id)}` : `c${String(cercle)}`;
     const meme = rangeeDe === de;
@@ -621,6 +630,9 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const anime = meme && rangeeAttend && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     rangeeAttend = false;
     rangeeDe = de;
+    plusAnime = anime;
+    // seul : aucune autre personne (D3) ; sur un Cercle, aucun membre
+    seul = cercle ? !(magasin.etat().membres[cercle] ?? []).some((n) => !estMoi(n)) : N.length === 1;
     changerRangee(
       noyaux,
       () => {
@@ -646,23 +658,29 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     photo.style.top = `${String(Math.round(Math.min(y(349) - 52, m - h - 8 - 34)))}px`;
   }
 
-  /** le « + » des membres : sur une parole que je fais, 26 pt après le dernier petit disque (« Toi » s'il n'y en a pas), centré sur lui */
+  /**
+   * le « + » des membres : sur une parole que je fais, 26 pt après le dernier petit disque, centré sur lui (C-254). D3 (C-335, écart voulu au
+   * prototype) : seul, il invite — la même proportion au gros disque « Toi » que d'ordinaire au petit : sa hauteur, sa graisse, son écart et sa zone
+   * multipliés par f = 78 / 58, centré sur « Toi », immobile. Une personne ajoutée ou retirée : il change de taille et de place d'un seul mouvement
+   * (360 ms, aller-retour quadratique : celui du titre déplié, C-244), repris de l'état du moment s'il est interrompu.
+   */
+  let seul = true;
+  let plusVu: PlusVu | null = null;
+  let plusJ = 0;
+  let plusFin = -1;
   function poserPlus(recu: boolean): void {
     plusM.hidden = recu || instantF === 'referme';
-    if (plusM.hidden) return;
-    const ds = noyaux.querySelectorAll<HTMLElement>('.kr-wrap');
-    const a = ds[ds.length - 1]!;
-    const r = a.getBoundingClientRect();
-    const f = fi.getBoundingClientRect();
-    const k = f.width / fi.offsetWidth || 1;
-    const gx = (r.right - f.left) / k + 26;
-    // en points de la couche qui défile (le « + » y vit) : la fiche peut être défilée quand elle se repose (« juste après », C-311)
-    const cy = (r.top - f.top) / k + r.height / k / 2 + defile.scrollTop;
-    // la rangée déborde (plus de trois personnes) : le « + » serait hors de l'écran, sous le fondu — il ne paraît pas
-    if (gx + 18 > 366) {
-      plusM.hidden = true;
+    if (plusM.hidden) {
+      plusVu = null;
       return;
     }
+    // Peaufiner couvre la fiche : le « + » change avec la rangée, une fois qu'il est parti
+    if (rangeeAttend) return;
+    const ds = noyaux.querySelectorAll<HTMLElement>('.kring:not(.kr-part) .kr-wrap');
+    const a = ds[ds.length - 1]!;
+    const f = seul ? 78 / 58 : 1;
+    const gx = largeurDe(a).droite + 26 * f;
+    const cy = largeurDe(seul ? ds[0]! : a).milieu + defile.scrollTop;
     // sa hauteur : celle d'une capitale de la phrase, lue sur sa police rendue (le « A », `measureText` — elle suit la phrase à 21 pt de « juste
     // après ») ; l'encre commence 26 pt après le disque, la zone (44) centrée sur elle (C-242)
     const cs = getComputedStyle(phrase);
@@ -670,14 +688,54 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const g = mesureur();
     g.font = `${cs.fontStyle} ${cs.fontWeight} ${String(fs)}px ${cs.fontFamily}`;
     const asc = g.measureText('A').actualBoundingBoxAscent;
-    const cap = asc > 0 ? Math.round(asc * 4) / 4 : Math.round(fs * 0.7 * 4) / 4;
+    const cap = (asc > 0 ? Math.round(asc * 4) / 4 : Math.round(fs * 0.7 * 4) / 4) * f;
+    // la rangée déborde (plus de trois personnes) : le « + » serait hors de l'écran, sous le fondu — il ne paraît pas
+    if (gx + Math.max(18, cap) > fi.offsetWidth - 24) {
+      plusM.hidden = true;
+      plusVu = null;
+      return;
+    }
+    plusM.classList.toggle('fi-plus-seul', seul);
+    const vers: PlusVu = { x: gx, y: cy, s: cap, z: 44 * f };
+    const de = plusVu;
+    const j = ++plusJ;
+    const H = horloge();
+    if (!de || !(plusAnime || H.maintenant() < plusFin) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dessinerPlus(vers);
+      return;
+    }
+    relever('fiche : le + des membres', 700);
+    const t0 = H.maintenant();
+    plusFin = t0 + DUREE;
+    const im = (): void => {
+      if (j !== plusJ) return;
+      const v = doux(Math.min(1, (H.maintenant() - t0) / DUREE));
+      const e = (k: keyof PlusVu): number => de[k] + (vers[k] - de[k]) * v;
+      dessinerPlus({ x: e('x'), y: e('y'), s: e('s'), z: e('z') });
+      if (v < 1) H.image(im);
+    };
+    im();
+  }
+  function dessinerPlus(v: PlusVu): void {
+    plusVu = v;
     const sv = plusM.querySelector('svg');
     if (sv) {
-      sv.setAttribute('width', String(cap));
-      sv.setAttribute('height', String(cap));
+      sv.setAttribute('width', String(v.s));
+      sv.setAttribute('height', String(v.s));
     }
-    plusM.style.left = `${String(Math.round((gx + cap / 2 - 22) * 4) / 4)}px`;
-    plusM.style.top = `${String(Math.round((cy - 22) * 4) / 4)}px`;
+    const r = (x: number): string => `${String(Math.round(x * 4) / 4)}px`;
+    plusM.style.width = plusM.style.height = `${String(v.z)}px`;
+    plusM.style.left = r(v.x + v.s / 2 - v.z / 2);
+    plusM.style.top = r(v.y - v.z / 2);
+  }
+  /** un disque, en points de la fiche : son bord droit (sa place, sans le glissement en cours), son milieu */
+  function largeurDe(e: HTMLElement): { droite: number; milieu: number } {
+    const r = e.getBoundingClientRect();
+    const f = fi.getBoundingClientRect();
+    const k = f.width / fi.offsetWidth || 1;
+    const kr = e.closest<HTMLElement>('.kring');
+    const glisse = kr ? new DOMMatrix(getComputedStyle(kr).transform).m41 : 0;
+    return { droite: (r.right - f.left) / k - glisse, milieu: (r.top - f.top) / k + r.height / k / 2 };
   }
 
   /** un prénom sous son disque : entier s'il tient dans 70 pt (Gilbert 700 12), sinon six lettres et « . » (`_noms.court`) */
@@ -1156,6 +1214,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   function remettre(): void {
     rangeeDe = null;
     rangeeAttend = false;
+    plusVu = null;
     menuPlanter.fermer();
     peauf.fermer(false);
     saisieMot.fermer();

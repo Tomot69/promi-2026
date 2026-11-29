@@ -731,3 +731,10 @@ colonne (R10) ; l'apostrophe n'était pas calée sur le I (C-308).
 
 Les 2 à 3 pixels qui diffèrent à 3 niveaux (CI de 5776b51, sombre non, clair oui) sont dans la fourrure, au bord de poils : aucun aplat. Le test les y
 exige désormais.
+
+### Lot 6b (29 nov. 2026)
+
+D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, AndroidManifest ; la sonde dedans). D2 (C-334) : `fiche-membres.spec` ›
+« D2 » (sondes `moi-double`, `disque-sec`). D3 (C-335) : `fiche-membres.spec` › « D3 » (sondes `plus-petit`, `plus-saute`), 390, 330, 320 et 430 pt.
+ÉCARTS VOULUS AU PROTOTYPE (ECARTS_ADMIS, aides.ts) : le petit disque « Moi » n'existe plus (aucun état du banc ne l'écrit avec sa majuscule) ; le
+« + » quand on est seul, transparent des deux côtés dans les images comparées (`PLUS_SEUL` de `GEL`, il garde sa place et son doigt).
