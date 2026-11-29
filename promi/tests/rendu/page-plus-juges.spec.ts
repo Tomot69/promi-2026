@@ -2673,3 +2673,43 @@ test('la photo de la page + en entier, puis cadrée au doigt : 1:1, le point sou
     'deux doigts : le zoom de leur écart, l’angle de leur tour',
   ).toEqual([Math.round(z * 1000) / 1000, Math.round(a * 1000) / 1000]);
 });
+
+// ── Q598 (chef de chantier, 29 nov. 2026 : « quel test juge alors la durée ? ») — la durée du mouvement de la saisie, À L'HORLOGE PILOTÉE (une image =
+//    1/60 s, quelle que soit la charge de la machine) : le juge en temps réel la laisse « non jugée » quand des images sont longues ; ici elle l'est
+//    toujours. 360 ms à l'ouverture comme au retour (décidé 300 à 400), les trois natures ──
+test('la saisie : la durée du mouvement, à l’horloge pilotée — 360 ms à l’ouverture et au retour, les trois natures (Q598, C-234)', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  for (const nat of ['promi', 'chiche', 'nuee'] as const) {
+    await vraieApp(page, stockage(), 0);
+    await page.evaluate(`${P_}.horloge.images(60); ${P_}.pagePlus().ouvrir('${nat}'); ${P_}.horloge.images(150);`);
+    // la sonde : l'horloge avance de moitié pour la page — le mouvement dure le double
+    if (sonde('mouvement-lent'))
+      await page.evaluate(
+        `(() => { const h = ${P_}.horloge; const m = h.maintenant.bind(h); const t0 = m(); h.maintenant = () => t0 + (m() - t0) / 2; })()`,
+      );
+    const compter = (geste: string): Promise<number> =>
+      page.evaluate(
+        `(() => { ${geste}; let n = 0; while (${P_}.pagePlus().etat().mouvementDe.includes('clavier') && n < 400) { ${P_}.horloge.images(1); n++; } return n; })()`,
+      );
+    const sel = nat === 'nuee' ? '[data-np="nom"]' : '[data-ph="titre"]';
+    const ouvre =
+      await compter(`const e = document.querySelector('#createSheet .pp-phrase ${sel}'); const r = e.getClientRects()[0];
+      const o = { bubbles: true, clientX: r.left + 20, clientY: r.top + r.height / 2, pointerId: 31 };
+      e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o))`);
+    await page.evaluate(`(() => { ${P_}.horloge.images(60); const i = document.getElementById('phIn'); i.value = 'nager';
+      i.dispatchEvent(new Event('input', { bubbles: true })); ${P_}.horloge.images(150); })()`);
+    const retour = await compter(
+      `document.getElementById('phIn').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+    );
+    for (const [quoi, n] of [
+      ['à l’ouverture', ouvre],
+      ['au retour', retour],
+    ] as const) {
+      const ms = (n * 1000) / 60;
+      expect(ms, `${nat}, ${quoi} : ${String(n)} images`).toBeGreaterThanOrEqual(300);
+      expect(ms, `${nat}, ${quoi} : ${String(n)} images`).toBeLessThanOrEqual(400);
+    }
+  }
+});

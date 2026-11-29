@@ -5,7 +5,9 @@
  * Les valeurs sont écrites en dur : un juge ne lit jamais la valeur qu'il vérifie (CLAUDE.md §7).
  */
 import { describe, expect, it } from 'vitest';
+import { palette } from '../../src/design/jetons.ts';
 import {
+  ajuste,
   cederIles,
   cessionIle,
   choixSol,
@@ -845,4 +847,67 @@ describe('la boucle de cession : seulement en sombre, trois tours au plus, un to
       expect(poses.length - 1 - i).toBe(x.posesRestantes);
     });
   }
+});
+
+/**
+ * CHAQUE COULEUR TIRÉE EST UNE VALEUR EXACTE (chef de chantier, 29 nov. 2026 : « sur 200 tirages, chaque couleur tirée est une valeur exacte de la
+ * palette des jetons ») — le poil, le corps et le ton de « PARTAGER MA PELOTE ». Les quatre tons d'Ingénu sont relus dans les jetons. EN CLAIR, un ton
+ * qui n'a pas 3:1 sur le fond de l'Aura est ajusté dans SA teinte (Tom, v125 : « jamais noir ») : le juge l'exige alors égal à cet ajustement-là et à
+ * lui seul, et compte à part combien sont exacts.
+ */
+describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la palette', () => {
+  const dans = (P: readonly RGB[], c: readonly number[] | null): boolean =>
+    !!c && P.some((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2]);
+  it('Ingénu est celle des jetons', () => {
+    const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as unknown as RGB;
+    for (const [i, k] of (['bleu45', 'framboise54', 'mauve77', 'creme922'] as const).entries())
+      expect(PALS['signal']![i], k).toEqual(hex(palette[k]));
+  });
+  /** le juge d'une ouverture : les couleurs hors palette (vide : toutes exactes) */
+  const juger = (
+    P: readonly RGB[],
+    clair: boolean,
+    sol: readonly number[],
+    co: readonly number[] | null,
+    b: { rgb: readonly number[]; idx: number },
+  ): string[] => {
+    const f: string[] = [];
+    if (!dans(P, sol)) f.push(`poil ${sol.join()}`);
+    if (!dans(P, co)) f.push(`corps ${String(co)}`);
+    if (b.idx < 0 || !P[b.idx]) f.push(`bouton sans ton ${b.rgb.join()}`);
+    else if (!dans(P, b.rgb)) {
+      const C = ctx(P, false, clair);
+      const a = ajuste(P[b.idx]!, fondPage(C), 3);
+      if (contraste(P[b.idx]!, fondPage(C)) >= 3 || a.join() !== [...b.rgb].join()) f.push(`bouton ${b.rgb.join()}`);
+    }
+    return f;
+  };
+  for (const nom of Object.keys(PALS))
+    for (const th of ['clair', 'sombre'] as const)
+      it(`${nom}, ${th}`, () => {
+        const P = PALS[nom]!;
+        const C = ctx(P, nom === 'signal', th === 'clair'),
+          e = etatCouleursInitial(),
+          s = stockage(),
+          H = hasard(20261129);
+        const fautes: string[] = [];
+        for (let k = 0; k < 200; k++) {
+          nouvelleOuverture(C, e, H.h, s, T0 + k * 10000);
+          fautes.push(
+            ...juger(P, th === 'clair', solEffectif(C, e), corps(C, e, H.h), texteBouton(C, e, H.h)).map(
+              (f) => `${String(k)} : ${f}`,
+            ),
+          );
+        }
+        expect(fautes).toEqual([]);
+      });
+  it('la sonde : une couleur hors palette fait rougir', () => {
+    const P = PALS['signal']!;
+    const bon = { rgb: P[1]!, idx: 1 };
+    expect(juger(P, false, P[0]!, P[2]!, bon)).toEqual([]);
+    expect(juger(P, false, [131, 174, 248], P[2]!, bon)).toHaveLength(1);
+    expect(juger(P, false, P[0]!, [0, 0, 0], bon)).toHaveLength(1);
+    expect(juger(P, false, P[0]!, P[2]!, { rgb: [255, 184, 211], idx: 1 })).toHaveLength(1);
+    expect(juger(P, true, P[0]!, P[2]!, { rgb: [120, 80, 95], idx: 1 })).toHaveLength(1);
+  });
 });

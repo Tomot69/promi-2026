@@ -3,5 +3,10 @@
     "nom": "aura-aide",
     "test": "l'aide de l'Aura, comme le prototype : sombre",
     "defaut": "les cartes de l'aide perdent un point de marge à gauche"
+  },
+  {
+    "nom": "aide-ombre",
+    "test": "l'aide de l'Aura, comme le prototype : sombre",
+    "defaut": "l'ombre de dalle de l'aide d'une autre couleur que celle du prototype"
   }
 ]

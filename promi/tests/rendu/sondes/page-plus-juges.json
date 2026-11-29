@@ -208,5 +208,10 @@
     "nom": "pince-page-plus-sans-zoom",
     "test": "la photo de la page + en entier, puis cadrée au doigt : 1:1, le point sous les doigts reste, elle tourne (C-067, C-085, C-098)",
     "defaut": "le pincement ne zoome pas la photo de la page +"
+  },
+  {
+    "nom": "mouvement-lent",
+    "test": "la saisie : la durée du mouvement, à l’horloge pilotée",
+    "defaut": "le mouvement de la saisie dure le double (720 ms)"
   }
 ]

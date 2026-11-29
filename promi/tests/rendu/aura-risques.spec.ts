@@ -619,3 +619,90 @@ test('R11 : dix allers-retours entre l’Aura et la Toile, puis l’arrière-pla
   expect(await etat(), 'l’état').toBe(avant);
   await ouvrir(page);
 });
+
+/**
+ * LE SECOURS AU PROCESSEUR (chef de chantier, 29 nov. 2026 : « il a son test, mêmes couleurs exactes que le rendu WebGL 2 ») — un appareil sans carte
+ * graphique : la même Pelote, les mêmes tirages, la même vue. Le premier test juge ce qui est tenu : le secours peint, aux mêmes tons déclarés, la même
+ * silhouette. Le second juge la couleur RENDUE, et il est INSCRIT ROUGE (C-338) : le peintre de secours du moteur repris garde la composition d'avant
+ * v202a (le poil s'y mêle au corps) — le moteur est une copie octet pour octet, on ne l'y corrige pas sans Tom. Le jour où il l'est, `test.fail` rougit.
+ */
+async function rendreSecours(
+  browser: import('@playwright/test').Browser,
+  theme: 'sombre' | 'clair',
+  gl: boolean,
+): Promise<{ png: PNG; tons: string; gl: boolean; c: [number, number] }> {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  if (!gl) await page.addInitScript('window._peloteGL = false;');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await vraieApp(page, { ...LS(), promi_theme: theme === 'clair' ? 'light' : 'dark' }, 0);
+  await ouvrir(page);
+  // la sonde : le secours tire d'autres tons
+  const sol = !gl && sonde('secours-ton') ? 1 : 0;
+  await ev(
+    page,
+    `(()=>{const p=${AURA}.pelote();p.poserTirages({solTire:${String(sol)},corpsOrdre:[2,1,0],corpsIdx:2,texteOrdre:[1,2,3,0],solEvite:-1});
+      p.sansIles(true);p.fige(true);p.poserVue(2.9,0.32);document.querySelector('#auraScreen .au-rot').style.transform='rotate(0deg)';p.peindre();})()`,
+  );
+  for (let k = 0; k < 3; k++) await images(page, 30);
+  const r = {
+    png: PNG.sync.read(await page.screenshot({ clip: await appareil(page) })),
+    tons: JSON.stringify(await ev(page, `${AURA}.pelote().couleurs()`)),
+    gl: await ev<boolean>(page, `${AURA}.pelote().etat().gl`),
+    c: (await page.evaluate(() => {
+      const q = document.querySelector('#auraScreen .au-bo')!.getBoundingClientRect();
+      return [q.left + q.width / 2, q.top + q.height / 2];
+    })) as [number, number],
+  };
+  await ctx.close();
+  return r;
+}
+/** le rayon de la silhouette (pt), par direction : le dernier pixel qui n'est pas le fond, hors de l'ombre au sol */
+function rayons(p: PNG, c: [number, number]): number[] {
+  const px = (x: number, y: number): number => (Math.round(y * 2) * p.width + Math.round(x * 2)) * 4;
+  const f = px(6, c[1]);
+  const out: number[] = [];
+  for (let a = -160; a <= -20; a += 5) {
+    const t = (a * Math.PI) / 180;
+    let r = 140;
+    for (; r > 90; r -= 0.5) {
+      const i = px(c[0] + r * Math.cos(t), c[1] + r * Math.sin(t));
+      if ([0, 1, 2].some((k) => Math.abs(p.data[i + k]! - p.data[f + k]!) > 12)) break;
+    }
+    out.push(r);
+  }
+  return out;
+}
+for (const theme of ['sombre', 'clair'] as const) {
+  test(`le secours au processeur : il peint, aux tons et à la silhouette de la carte graphique : ${theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240000);
+    const carte = await rendreSecours(browser, theme, true);
+    const sec = await rendreSecours(browser, theme, false);
+    expect(sec.gl, 'le secours a peint (pas la carte)').toBe(false);
+    expect(sec.tons, 'les tons déclarés').toBe(carte.tons);
+    const R = rayons(sec.png, sec.c);
+    rayons(carte.png, carte.c).forEach((r, k) => {
+      expect(Math.abs(r - R[k]!), `la silhouette, direction ${String(k)}`).toBeLessThanOrEqual(3);
+    });
+  });
+  test(`le secours au processeur : mêmes couleurs rendues que la carte graphique : ${theme}`, async ({ browser }) => {
+    test.setTimeout(240000);
+    const carte = await rendreSecours(browser, theme, true);
+    test.skip(!carte.gl, 'la carte graphique n’est pas disponible ici : rien à quoi comparer le secours');
+    test.fail(true, 'C-338 : le peintre de secours du moteur repris mêle le poil au corps (composition d’avant v202a)');
+    const sec = await rendreSecours(browser, theme, false);
+    const som = [0, 0, 0];
+    let n = 0;
+    for (let y = -100; y <= 100; y += 0.5)
+      for (let x = -100; x <= 100; x += 0.5) {
+        if (x * x + y * y > 10000) continue;
+        const i = (Math.round((carte.c[1] + y) * 2) * carte.png.width + Math.round((carte.c[0] + x) * 2)) * 4;
+        n++;
+        som.forEach((_, k) => (som[k] = som[k]! + sec.png.data[i + k]! - carte.png.data[i + k]!));
+      }
+    const moy = som.map((v) => +(v / n).toFixed(2));
+    expect(Math.max(...moy.map(Math.abs)), `l'écart moyen (${moy.join()})`).toBeLessThanOrEqual(1);
+  });
+}

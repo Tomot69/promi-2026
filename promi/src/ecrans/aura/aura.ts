@@ -160,7 +160,7 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     clair,
     visible: () => !sh.hidden,
     stockage,
-    hasard: Math.random,
+    hasard: () => Math.random(),
     apresImage: () => {
       placer();
     },
@@ -561,7 +561,7 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
   return { ouvrir, revenir, fermer, ouvert: G.ouvert, pelote: () => pel, colonne: () => col };
 }
 
-/** le grain d'un visage (`_NOISE` : un bruit 96 × 96) — tiré d'une graine fixe : la même image d'une ouverture à l'autre */
+/** le grain d'un visage (`_NOISE` : un bruit 96 × 96, tiré au hasard une fois par lancement, comme le prototype) */
 let grainUrl = '';
 function grain(): string {
   if (grainUrl) return grainUrl;
@@ -570,17 +570,10 @@ function grain(): string {
   const g = c.getContext('2d');
   if (!g) return '';
   const im = g.createImageData(96, 96);
-  let s = 0x2545f491;
-  const r = (): number => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
   for (let i = 0; i < im.data.length; i += 4) {
-    const v = 140 + r() * 115;
+    const v = 140 + Math.random() * 115;
     im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
-    im.data[i + 3] = r() * 24;
+    im.data[i + 3] = Math.random() * 24;
   }
   g.putImageData(im, 0, 0);
   grainUrl = c.toDataURL();

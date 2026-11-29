@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { AMORCE_MINUTEURS, PILOTE, T_FIGE } from './banc.ts';
+import { AMORCE_MINUTEURS, HASARD_IMPOSE, PILOTE, T_FIGE } from './banc.ts';
 
 /**
  * LA SONDE (C-326 : « chaque test rougit sur une sonde ») : un test pose le défaut qu'il doit prendre quand `PROMI_SONDE` porte son nom —
@@ -490,6 +490,12 @@ export const CERCLE: EcranPorte = {
     await p.waitForTimeout(3500);
   },
 };
+/**
+ * le hasard imposé à l'ouverture de l'Aura : une valeur, la même des deux côtés (le prototype y passe deux fois, l'app une), et aucune ouverture d'avant
+ * (`promi_pelote_vue` : un tirage s'en écarte). Le prototype tire AU REPOS, avant l'ouverture (C-135) : sa propre fonction retire, le hasard imposé
+ */
+const HASARD_FIXE =
+  "Math.random=()=>0.13;(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='promi_pelote_vue'?null:g.call(this,k);};})();";
 export const ECRANS_PORTES: EcranPorte[] = [
   { nom: 'accueil', ouvrir: async () => {}, prototype: async () => {} },
   { nom: 'accueil, menu du + ouvert', ouvrir: ouvrirPlus, prototype: ouvrirPlus },
@@ -500,7 +506,13 @@ export const ECRANS_PORTES: EcranPorte[] = [
   LISTE('Fil', 'feedView', `${P_}.fil().ouvrir()`, `document.getElementById('filBtn').click()`),
   LISTE('fiche de Rachel', 'personSheet', `${P_}.personne().ouvrir('Rachel')`, `openPerson('Rachel')`, true),
   // lot 6 : l'Aura, ouverte par sa porte (la façade de la navigation ; le prototype, par son bouton de la barre)
-  LISTE('Aura', 'auraScreen', `${P_}.nav.ouvrir('aura')`, `document.getElementById('souffleBtn').click()`),
+  // (le hasard imposé, la même valeur des deux côtés : la couleur du bouton, le poil, le corps se tirent à l'ouverture)
+  LISTE(
+    'Aura',
+    'auraScreen',
+    `${HASARD_FIXE}${P_}.nav.ouvrir('aura')`,
+    `${HASARD_FIXE}_aura.nouveauSol();document.getElementById('souffleBtn').click()`,
+  ),
   // … et son aide, par le « i » de l'encart (le prototype : l'Aura d'abord, son « i » une fois l'écran bâti)
   LISTE(
     'aide de l’Aura',
@@ -514,17 +526,11 @@ export const ECRANS_PORTES: EcranPorte[] = [
 /**
  * LES ÉCARTS ADMIS AU PROTOTYPE, décidés par Tom (les mêmes que les tests d'identité, `ECARTS_ADMIS`) — une propriété d'un texte :
  *  C-330 (22 nov. 2026) : « garder de côté » inactif à la teinte de sa nature (le prototype le sort bleu ou lilas selon une course).
- *  lot 6 : la couleur de « PARTAGER MA PELOTE », tirée au hasard à chaque ouverture (Tom, v124).
  * Chacun a son test qui rougit si la décision est défaite (page-plus-juges.spec.ts « C-330, C-331 », sonde garder-teinte).
  */
 export function ecartAdmis(nom: string, texte: string, prop: string): boolean {
   const couleur = prop === 'color' || prop === 'webkitTextFillColor';
-  return (
-    (nom.startsWith('page +') && texte === 'garder de côté' && couleur) ||
-    // lot 6 : « PARTAGER MA PELOTE » — sa couleur est un ton de la palette TIRÉ AU HASARD à chaque ouverture (Tom, v124), dans le prototype
-    // comme dans l'app ; aura.spec pose le tirage du prototype dans l'app et la juge au pixel
-    (nom.startsWith('Aura') && texte === 'PARTAGER MA PELOTE' && couleur)
-  );
+  return nom.startsWith('page +') && texte === 'garder de côté' && couleur;
 }
 
 /** LOT 3a — l'état des fiches (`banc-etats/etat-fiches.json` : un cas par état de fiche) et ses cas */
@@ -813,6 +819,7 @@ export async function deuxPilotes(
   // une sonde posée dans la vraie app avant son départ
   if (o.avantA) await A.addInitScript(o.avantA);
   await P.addInitScript((a) => new Function(a)(), AMORCE_MINUTEURS);
+  for (const pg of [P, A]) await pg.addInitScript((a) => new Function(a)(), HASARD_IMPOSE);
   await Promise.all([prototype(P, ls), vraieApp(A, ls, T_FIGE)]);
   await P.evaluate(`(${PILOTE})()`);
   for (const pg of [P, A]) await pg.addStyleTag({ content: GEL });

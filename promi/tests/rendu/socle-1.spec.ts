@@ -27,6 +27,7 @@ import {
   ecartAdmis,
   reposerX,
 } from './aides.ts';
+import { HASARD_IMPOSE } from './banc.ts';
 
 const THEMES = ['sombre', 'clair'] as const;
 type Theme = (typeof THEMES)[number];
@@ -699,6 +700,7 @@ async function releveApp(browser: Browser, theme: Theme, e: EcranPorte): Promise
     page.on('pageerror', (x) => erreurs.push(String(x)));
     await page.addInitScript(piegeEcouteurs);
     await page.addInitScript(piegeFilets);
+    await page.addInitScript(HASARD_IMPOSE);
     await vraieApp(page, lsDe(theme));
     await e.ouvrir(page);
     await poserSondeReleve(page);
@@ -722,6 +724,7 @@ async function releveProto(browser: Browser, theme: Theme, e: EcranPorte): Promi
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
   try {
     const page = await ctx.newPage();
+    await page.addInitScript(HASARD_IMPOSE);
     await prototype(page, lsDe(theme));
     await e.prototype(page);
     await stable(page);
@@ -854,19 +857,11 @@ const DESSIN = /^(svg|path|circle|rect|line|polyline|polygon|ellipse|g|use)$/;
  *       l'écran (base.css : « sans le cadre de téléphone que Safari dessinait » ; accueil.spec excepte de même les coins du téléphone) ;
  *  E3 · le `fill` du tracé du + de l'accueil : deux segments qui se croisent, sans surface — rien n'est rempli, quelle que soit la valeur
  *       (le prototype hérite du noir, la vraie app pose `none` ; l'identité au pixel d'accueil.spec le confirme). */
-const EXCEPTIONS_COULEURS = [
-  '#device boxShadow',
-  '#createBtn>svg:0>path:0 fill',
-  // lot 6 — « PARTAGER MA PELOTE » : sa couleur est un ton de la palette TIRÉ AU HASARD à chaque ouverture (Tom, v124), dans le prototype comme
-  // dans l'app — jugée par aura.spec, le tirage du prototype posé dans l'app
-  '#auPartage color',
-  '#auPartage webkitTextFillColor',
-  // lot 6 — O, l'ombre de dalle de l'aide (`.tuto-fond::before`, le « ghost-ink ») : douze ellipses TIRÉES AU HASARD par le prototype à chaque
-  // chargement (aura-aide.spec juge sa place, son opacité, sa dérive)
-  '#auraHelp::before backgroundImage',
-];
-/** par classe : G (lot 6), le grain du visage d'un Noyau (`_NOISE`) — tiré au hasard par le prototype à chaque chargement, d'une graine fixe dans l'app */
-const EXCEPTIONS_CLASSES: Array<[string, string]> = [['au-grain', 'backgroundImage']];
+const EXCEPTIONS_COULEURS = ['#device boxShadow', '#createBtn>svg:0>path:0 fill'];
+// (le hasard n'est plus une exception, 29 nov. 2026 : la couleur de « PARTAGER MA PELOTE », le grain d'un visage et l'ombre de l'aide se tirent de la
+// même graine des deux côtés — HASARD_IMPOSE, et la valeur imposée à l'ouverture de l'Aura, aides.ts)
+/** une valeur de style, l'apostrophe d'une image écrite de la même façon (le prototype : `%27`) */
+const val = (v: unknown): string => String(v).replaceAll('%27', "'");
 
 test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœud (styles calculés), clair et sombre', async ({
   browser,
@@ -893,11 +888,7 @@ test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœ
       if (a.st['outlineStyle'] !== 'none' || p.st['outlineStyle'] !== 'none')
         props.push('outlineStyle', 'outlineColor');
       for (const q of props)
-        if (
-          a.st[q] !== p.st[q] &&
-          !EXCEPTIONS_COULEURS.includes(`${cle} ${q}`) &&
-          !EXCEPTIONS_CLASSES.some(([c, pr]) => pr === q && a.classe.split(' ').includes(c))
-        )
+        if (val(a.st[q]) !== val(p.st[q]) && !EXCEPTIONS_COULEURS.includes(`${cle} ${q}`))
           ecarts.push(
             `${nom} : ${cle} ${q} ${String(p.st[q]).slice(0, 90)} → ${String(a.st[q]).slice(0, 90)} (prototype « ${p.classe} » ${p.texte.slice(0, 16)} · app « ${a.classe} » ${a.texte.slice(0, 16)})`,
           );
@@ -908,7 +899,7 @@ test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœ
           if (!(parseFloat(a.ps[w] ?? '0') > 0) && !(parseFloat(p.ps[w] ?? '0') > 0)) continue;
         }
         if (EXCEPTIONS_COULEURS.includes(`${cle}${q}`)) continue;
-        if (a.ps[q] !== p.ps[q])
+        if (val(a.ps[q]) !== val(p.ps[q]))
           ecarts.push(`${nom} : ${cle}${q} ${String(p.ps[q]).slice(0, 90)} → ${String(a.ps[q]).slice(0, 90)}`);
       }
     }

@@ -15,6 +15,23 @@ export const AMORCE = `(()=>{ let a=${GRAINE}>>>0; window.__amorce=function(s){ 
   window._vivantOff=true;
 })();`;
 
+/**
+ * LE HASARD IMPOSÉ (chef de chantier, 29 nov. 2026 : « le hasard se fixe dans le banc, graine imposée ») — posé AVANT le chargement, des deux côtés :
+ * le grain des visages (un bruit 96 × 96) et l'ombre de dalle de l'aide de l'Aura se tirent de la même graine, chacun à l'instant de son tirage (le
+ * reste du hasard n'est pas touché : une suite commune aux deux pages ne servirait à rien, elles ne tirent pas le même nombre de fois).
+ */
+export const HASARD_IMPOSE = `(()=>{ let v=null; const tire=()=>{ let a=${GRAINE}>>>0; if(!v) v=Math.random;
+  Math.random=function(){ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
+  Promise.resolve().then(()=>{ if(v) Math.random=v; v=null; }); };
+  const ci=CanvasRenderingContext2D.prototype.createImageData;
+  CanvasRenderingContext2D.prototype.createImageData=function(w,h){ if(w===96&&h===96) tire(); return ci.apply(this,arguments); };
+  /* le prototype : setEl(el) lit « --ghost-ink » juste avant de la tirer ; l'app la tire en montant #auraHelp */
+  const gp=CSSStyleDeclaration.prototype.getPropertyValue;
+  CSSStyleDeclaration.prototype.getPropertyValue=function(n){ if(n==='--ghost-ink') tire(); return gp.apply(this,arguments); };
+  const sa=Element.prototype.setAttribute;
+  Element.prototype.setAttribute=function(n,v){ if(n==='id'&&v==='auraHelp') tire(); return sa.apply(this,arguments); };
+})();`;
+
 /** pour le prototype seulement : ses minuteurs réels du démarrage, repris ensuite en temps piloté (banc_rendu.py, AMORCE) */
 export const AMORCE_MINUTEURS = `(()=>{ if(location.port!=='8753') return;
   const rST=window.setTimeout, rSI=window.setInterval, rCT=window.clearTimeout, rCI=window.clearInterval; window.__reels=new Map(); let n=0;

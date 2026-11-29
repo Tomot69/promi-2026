@@ -5,9 +5,8 @@
  *  · ce qu'elle dit — le sous-titre, la légende, les cartes (titres, textes), le mur de Ma Parole ! — identique ;
  *  · au repos, au pixel, deux thèmes, en haut puis défilée jusqu'au bout. Tolérance : 2 niveaux, 0 pixel au-delà.
  *  · comme le prototype (`closeAll`, puis l'aide), l'Aura se referme quand l'aide s'ouvre ; le X la rouvre (C-193 : fermer ramène d'où l'on vient).
- * EXCEPTION NOMMÉE : O, l'ombre de dalle (`.tuto-fond::before`, le « ghost-ink ») — douze ellipses tirées au hasard par le prototype à chaque
- * chargement : masquée des deux côtés pour le pixel ; jugée à part — elle existe, à sa place (176 % × 76 % à −30 % / −8 %), à son opacité
- * (0,09 en sombre, 0,14 en clair), et elle dérive (son transform change d'une image à l'autre).
+ * L'ombre de dalle (`.tuto-fond::before`, le « ghost-ink ») : ses douze ellipses se tirent de la même graine des deux côtés (HASARD_IMPOSE, banc.ts) et
+ * se comparent au pixel, sa dérive posée au départ (elle suit l'heure de chaque page) ; la dérive est jugée à part : son transform change.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,7 +15,12 @@ import { deuxPilotes, images, sonde, stockageFiches, ecart, P_ } from './aides.t
 import { image, centre, toucher } from './listes.ts';
 
 const RES = join(import.meta.dirname, 'resultats', 'aura-aide');
-const SANS_OMBRE = '#auraHelp::before{visibility:hidden!important}';
+const SANS_DERIVE = '#auraHelp::before{transform:none!important}';
+/** l'image de l'ombre de dalle (le prototype écrit `%27` pour l'apostrophe) */
+const ellipses = (pg: Page): Promise<string> =>
+  pg.evaluate(() =>
+    getComputedStyle(document.getElementById('auraHelp')!, '::before').backgroundImage.replaceAll('%27', "'"),
+  );
 
 async function ouvrir(P: Page, A: Page): Promise<void> {
   for (const pg of [P, A]) await pg.emulateMedia({ reducedMotion: 'reduce' });
@@ -83,16 +87,23 @@ for (const theme of ['sombre', 'clair'] as const)
           );
         });
       expect(await ombre(A), 'l’ombre de dalle : sa place, sa taille, son opacité').toEqual(await ombre(P));
-      expect(
-        await A.evaluate(() =>
-          getComputedStyle(document.getElementById('auraHelp')!, '::before').backgroundImage.includes('ellipse'),
-        ),
-        'l’ombre de dalle : ses ellipses',
-      ).toBe(true);
+      expect(await ellipses(A), 'l’ombre de dalle : ses douze ellipses, tirées de la même graine').toBe(
+        await ellipses(P),
+      );
+      // la sonde : l'ombre de dalle d'une autre couleur que celle du prototype
+      if (sonde('aide-ombre') && theme === 'sombre')
+        await A.evaluate(() => {
+          const h = document.getElementById('auraHelp')!;
+          h.style.setProperty(
+            '--ghost-ink',
+            h.style.getPropertyValue('--ghost-ink').replaceAll('%23C8BAA4', '%23C8BA84'),
+          );
+        });
+      const fige = [];
+      for (const pg of [P, A]) fige.push(await pg.addStyleTag({ content: SANS_DERIVE }));
       // la sonde (sur « l'aide de l'Aura, comme le prototype : sombre ») : les cartes perdent 1 pt de marge
       if (sonde('aura-aide') && theme === 'sombre')
         await A.addStyleTag({ content: '#auraHelp .ah-card{padding-left:17px}' });
-      for (const pg of [P, A]) await pg.addStyleTag({ content: SANS_OMBRE });
       await pixel(P, A, `${theme}-haut`);
       // défilée jusqu'au bout
       await P.evaluate(() => {
@@ -114,6 +125,7 @@ for (const theme of ['sombre', 'clair'] as const)
       // O : l'ombre de dalle dérive (sans « Réduire les animations »)
       const tf = (): Promise<string> =>
         A.evaluate(() => getComputedStyle(document.getElementById('auraHelp')!, '::before').transform);
+      for (const f of fige) await f.evaluate((e) => e.parentNode!.removeChild(e));
       await A.emulateMedia({ reducedMotion: 'no-preference' });
       await A.evaluate(`${P_}.nav.ouvrir('aideAura')`);
       await images(A, 30);

@@ -10,8 +10,8 @@
  * EXCEPTIONS NOMMÉES : M1, la matière de chaque dalle — celles de « Ce que tu as tenu » (leur boîte entière, `.au-bx`) et celles que portent
  * les îles de la Pelote (la Pelote est jugée au pixel SANS ses îles, des deux côtés ; les îles, par leur nombre, celles qui sont peintes et la
  * direction de la dernière) ; C, hors du Mac de Tom seulement, la Pelote jugée à 4 niveaux (la carte graphique de la CI arrondit autrement ses
- * couleurs : 3 niveaux relevés, exacts sur le Mac) ; G, le visage d'un Noyau (`.au-vis` :
- * son grain est un bruit tiré au hasard par le prototype à chaque chargement, celui de l'app d'une graine fixe).
+ * couleurs : 3 niveaux relevés, exacts sur le Mac). Le grain des visages se compare au pixel (la même graine
+ * imposée des deux côtés : HASARD_IMPOSE, banc.ts).
  */
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -25,7 +25,7 @@ const L: Liste = {
   liste: '#auCadre',
   menu: '#aucunMenu',
   res: RES,
-  autres: '#auraScreen .au-bx, #auraScreen .au-vis',
+  autres: '#auraScreen .au-bx',
   carte: { zone: [74, 132, 242, 243], d: 4, n: 12 },
 };
 

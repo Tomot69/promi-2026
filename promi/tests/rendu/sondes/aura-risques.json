@@ -63,5 +63,10 @@
     "nom": "aura-phase",
     "test": "C-308 : l’apostrophe de « L’AURA » clignote avec le I de PROMI",
     "defaut": "l'apostrophe hors de phase de 400 ms"
+  },
+  {
+    "nom": "secours-ton",
+    "test": "le secours au processeur : il peint, aux tons et à la silhouette",
+    "defaut": "le secours tire d'autres tons que la carte graphique"
   }
 ]
