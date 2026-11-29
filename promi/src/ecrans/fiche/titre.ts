@@ -6,6 +6,7 @@
  * revient en se traçant. Aucun encart : ni contour, ni bordure, ni fond (`ti-edition`, C-280 §1) — seul le curseur clignote. Clavier ouvert,
  * la fiche glisse pour garder le curseur au-dessus de lui (une cale invisible, `#tiCale`, quand la fiche n'a pas la hauteur de glisser).
  */
+import { ouvrirClavier } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { sansEmoji } from '../../metier/emoji.ts';
 
@@ -119,7 +120,7 @@ export function monterTitre(h: HoteTitre): Titre {
     ti.setAttribute('role', 'textbox');
     ti.setAttribute('aria-label', 'Le titre');
     ti.classList.add('ti-edition');
-    ti.focus({ preventScroll: true });
+    ouvrirClavier(ti);
     curseur(x, y);
     horloge().minuteur(visible, 350);
     horloge().minuteur(visible, 700);

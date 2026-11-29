@@ -38,11 +38,12 @@ import { elision } from '../../metier/elision.ts';
 import { champSansEmoji } from '../../metier/emoji.ts';
 import { PINCEAUX } from './pinceaux.ts';
 import { connus as connusDe, monterAjout, rendreListe } from '../personnes/gens.ts';
-import { avecAlpha, el, esc, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
+import { avecAlpha, el, esc, ouvrirClavier, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { creerPeauf } from '../peaufiner/briques.ts';
 import { dateQuand } from '../../metier/echeance.ts';
 import { basOnde, cheminOnde, onde, type Onde } from './onde.ts';
 import { NATTRAIT, peindreTrait } from './trait.ts';
+import { noterEtape } from '../../animation/releve.ts';
 import { planteNait } from './naissance.ts';
 import { creerContinu } from './continu.ts';
 import { creerDouceur } from './douceur.ts';
@@ -206,7 +207,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   // « DÉJÀ PROMIS » : sous la phrase, pendant la saisie d'un titre
   const deja = el('div', { class: 'ppo-dejas' });
   deja.hidden = true;
-  // un toucher sur un mot déjà promis ne retire pas le clavier (le focus reste au champ)
+  // un toucher sur un mot déjà promis (le clavier ouvert) ne retire pas le clavier (le focus reste au champ)
   deja.addEventListener('mousedown', (ev) => {
     ev.preventDefault();
   });
@@ -1039,6 +1040,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     placeMoi(true);
     const avant = copieChamp();
     inv.vis = true;
+    noterEtape('trait né');
     inv.touche = false;
     inv.sortie = false;
     repeindre();
@@ -1255,6 +1257,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   cs.addEventListener(
     'pointerdown',
     (ev) => {
+      if (inv.vis) noterEtape('doigt posé sur la page, trait né');
       if (!inv.vis || plantee || geste || mv || choix !== null || saisieDe !== null || peaufOuvert || menu) return;
       const { x, y } = enCoordonnees(ev);
       const W = largeur();
@@ -1297,6 +1300,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
       planter();
       return;
     }
+    noterEtape(`trait lâché à ${String(Math.round(g.xm - g.x0))} pt`);
     // lâché avant : rien n'est planté, le trait revient (300 ms)
     rentreRuban('annule');
     const d0 = doigt ?? 0;
@@ -1316,6 +1320,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   function planter(): void {
     if (plantee) return;
     plantee = true;
+    noterEtape(`plantée (${P.nat})`);
     rentreRuban('valide');
     const maintenant = Date.now();
     if (P.nat === 'nuee') {
@@ -1379,7 +1384,9 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
       fermer: () => {
         fermer(true);
       },
-      fin: () => {},
+      fin: () => {
+        noterEtape('dalle posée');
+      },
     });
   }
 
@@ -1934,12 +1941,14 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     choix = null;
     saisie.value = de === 'nom' ? P.nom : P.titre;
     saisie.maxLength = de === 'nom' ? 40 : 280;
-    saisie.focus({ preventScroll: true });
+    ouvrirClavier(saisie);
+    noterEtape(document.activeElement === saisie ? 'saisie ouverte' : 'saisie refusée');
     fermerMenu();
     recomposer(true);
   }
   saisie.addEventListener('input', () => {
     if (!saisieDe) return;
+    if (!aTape) noterEtape('première lettre');
     aTape = true;
     if (saisieDe === 'nom') P.nom = saisie.value;
     else P.titre = saisie.value;
@@ -1948,12 +1957,14 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   saisie.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') {
       ev.preventDefault();
+      noterEtape('Retour');
       saisie.blur();
     }
   });
   // Q598 : à la fermeture du clavier (Retour, un toucher ailleurs), la page rejoint sa place en 360 ms, jamais d'un coup
   saisie.addEventListener('blur', () => {
     if (!saisieDe) return;
+    noterEtape(`saisie fermée (${String(saisie.value.trim().length)} caractères)`);
     saisieDe = null;
     recomposer(!cs.classList.contains('pp-part'));
   });
@@ -2458,6 +2469,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     cs.hidden = false;
     continu.ouvre();
     ouverteA = h.maintenant();
+    noterEtape(`page + ouverte (${nat})`);
     composer();
     signature0 = signature();
     majGarder();

@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "clavier-sans-garde",
+    "test": "créer au doigt, promi, à froid : la saisie reste ouverte où qu’on touche la phrase",
+    "defaut": "le mousedown de compatibilité venu après le lever retire le focus : la saisie se referme toute seule (l'iPhone de Tom)"
+  },
+  {
+    "nom": "creation-sans-toile",
+    "test": "créer au doigt, promi, après l’Aura : la saisie reste ouverte où qu’on touche la phrase",
+    "defaut": "la Toile reste en pause après l'Aura : la dalle née n'est pas à l'écran"
+  }
+]

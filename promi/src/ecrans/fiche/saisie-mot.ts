@@ -9,7 +9,7 @@
  * place en tête de la liste (240 ms, départ vif, arrivée douce), puis la découvre ; s'il tomberait sous la barre, la fiche glisse d'autant. Un
  * toucher ailleurs referme la saisie. Le nombre de mots (fermée) : un toucher fait glisser la fiche jusqu'au premier mot neuf, ou au plus récent.
  */
-import { el, surToucher } from '../commun.ts';
+import { el, ouvrirClavier, surToucher } from '../commun.ts';
 import { bascule } from '../../animation/trace/retour.ts';
 import { horloge } from '../../animation/horloge.ts';
 
@@ -68,7 +68,7 @@ export function monterSaisieMot(o: {
     ligne.classList.add('cm5-ouvert');
     ligne.setAttribute('role', 'group');
     // le clavier s'ouvre DANS le geste (v114)
-    saisie.focus({ preventScroll: true });
+    ouvrirClavier(saisie);
   }
   function fermer(): void {
     if (!ouvert) return;
@@ -111,7 +111,7 @@ export function monterSaisieMot(o: {
     });
     fi.appendChild(copie);
     saisie.value = '';
-    saisie.focus({ preventScroll: true });
+    ouvrirClavier(saisie);
     motVisible(true);
     o.envoyer(v);
     // la cible : le texte du mot neuf, en tête de la liste ; la copie le rejoint, prend sa largeur (il passe à la ligne comme lui), puis le découvre

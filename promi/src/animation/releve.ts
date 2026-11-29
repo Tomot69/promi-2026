@@ -27,6 +27,23 @@ function noter(r: Releve): void {
   }
 }
 
+/**
+ * LE JOURNAL DES ÉTAPES (C-336 : « le relevé note chaque étape franchie ») — une création se suit pas à pas sur l'iPhone : la page + ouverte, la saisie,
+ * la première lettre, la validation, le trait, la plantation. Jamais un mot de la personne : des noms d'étapes, des nombres. Les soixante dernières.
+ */
+const CLE_ETAPES = 'promi_etapes';
+export function noterEtape(nom: string): void {
+  try {
+    const L = JSON.parse(localStorage.getItem(CLE_ETAPES) ?? '[]') as string[];
+    localStorage.setItem(
+      CLE_ETAPES,
+      JSON.stringify(L.concat([`${new Date().toISOString().slice(11, 23)} ${nom}`]).slice(-60)),
+    );
+  } catch {
+    /* stockage refusé : rien */
+  }
+}
+
 let courant = 0;
 /** relève les images pendant `ms` ; un relevé neuf remplace celui en cours */
 export function relever(nom: string, ms: number, attente = 0): void {

@@ -9,7 +9,7 @@
  * zone se propose pour le suivant, le clavier reste ; rien ne passe sous le clavier (l'écran se suit, `suivre`).
  * Ce que le choix FAIT (qui est choisi, ce que « Moi » veut dire) appartient à l'écran : il le dit dans `CfgGens`.
  */
-import { el, surToucher } from '../commun.ts';
+import { el, ouvrirClavier, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
 import { copieA, detracerCopie, remplacer } from '../../animation/trace/retour.ts';
@@ -94,12 +94,6 @@ export function rendreListe(
   const zone = el('div', { class: 'ph-o ph-add', role: 'button', tabindex: '0', 'data-add': '1' });
   surToucher(zone, (ev) => {
     ajout(!!(ev.target as Element).closest('.gn-plus'));
-  });
-  // 27 nov. 2026 (l'iPhone de Tom : « le clavier ne s'ouvre pas ») — au DOIGT, le navigateur envoie après le lever un `mousedown` de
-  // compatibilité qui donne le focus à la zone (`tabindex`) : l'entrée du prénom, focalisée dans le geste, le perdait aussitôt et le clavier
-  // se refermait (à la souris l'ordre est inverse : les bancs ne le voyaient pas). La zone ne prend jamais le focus par la souris.
-  zone.addEventListener('mousedown', (ev) => {
-    ev.preventDefault();
   });
   gn.append(gl, zone);
   return { gn, liste: gl, zone };
@@ -275,7 +269,7 @@ export function monterAjout(o: {
     }
     champ.hidden = false;
     // le focus DANS le geste : iOS n'ouvre le clavier qu'ainsi (v115)
-    champ.focus({ preventScroll: true });
+    ouvrirClavier(champ);
     rendre();
     poser();
     suivre();
@@ -288,7 +282,7 @@ export function monterAjout(o: {
     plusVu = false;
     o.valider(n);
     // le nom est posé ; la zone se propose pour le suivant, le clavier reste
-    champ.focus({ preventScroll: true });
+    ouvrirClavier(champ);
     rendre();
     suivre();
   }
