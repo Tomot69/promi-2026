@@ -81,8 +81,8 @@ const G = {
   EMP_FIN: 0.0004,
   TRACES: 160,
 } as const;
-/** une tranche de la préparation : ce qu'elle prend au plus à une image (ms) */
-const TRANCHE_MS = 7;
+/** une tranche de la préparation : ce qu'elle prend au plus à une image (ms) — avant que l'Aura ne glisse, rien ne bouge ; Aura ouverte, la Pelote tourne */
+const TRANCHE_MS = { avant: 12, ouverte: 5 } as const;
 /** la respiration (v117, Q364 → A) : 0 → 0,55, 4 s qui monte, 6 s qui redescend, 0,6 s après l'affichage */
 export const SOUFFLE = { MAX: 0.55, MONTE: 4, DESCEND: 6, DEPART: 0.6 } as const;
 
@@ -694,7 +694,7 @@ export function monterPelote(h: HotePelote): Pelote {
     quitte = null;
   }
   /** les étapes, l'une après l'autre ; une étape qui rend vrai recommence ; elles peuvent en ajouter */
-  function derouler(E: Array<() => unknown>): void {
+  function derouler(E: Array<() => unknown>, ms: number): void {
     const j = ++jeton;
     let i = 0;
     const suite = (): void => {
@@ -709,7 +709,7 @@ export function monterPelote(h: HotePelote): Pelote {
           else PEL.erreur = String((e as Error)?.stack ?? e);
         }
         if (!encore) i++;
-      } while (i < E.length && horloge().maintenant() - t0 < TRANCHE_MS);
+      } while (i < E.length && horloge().maintenant() - t0 < ms);
       if (i < E.length)
         horloge().image(() => {
           horloge().minuteur(suite, 0);
@@ -841,7 +841,7 @@ export function monterPelote(h: HotePelote): Pelote {
       quitte = () => {
         document.removeEventListener('pointerdown', stop, true);
       };
-      derouler(etapesOuverture(pret));
+      derouler(etapesOuverture(pret), TRANCHE_MS.avant);
     },
     reprendre() {
       const L = h.tenues();
@@ -886,7 +886,7 @@ export function monterPelote(h: HotePelote): Pelote {
           rCle = '';
         },
       );
-      derouler(E);
+      derouler(E, TRANCHE_MS.ouverte);
     },
     couleurs() {
       const C = ctx();
