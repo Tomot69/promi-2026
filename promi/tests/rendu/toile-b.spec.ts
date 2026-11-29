@@ -374,7 +374,7 @@ const PIEGE_DECOUPE = (lo: number, hi: number): string => `(() => {
       try { if (cv && nom === 'dalleTrame') cv.__enCours = 1; r = f.apply(this, arguments); } finally { try { if (cv) cv.__enCours = 0; } catch (_) {} }
       // H · le monde (v34) : « tout suit le Studio » — hors de l'Aura, une dalle se peint dans le monde COURANT, sauf un aperçu qui le déclare (« courant »).
       // EXCEPTION NOMMÉE : l'Aura (lot 6) — les îles de la Pelote et « Ce que tu as tenu » gardent le monde de plantation ; elles passent par la seule
-      // « facade.dalleIle », qui le déclare sur le canevas AVANT de le peindre (« __aura ») ; préparées au repos sur l'accueil (C-135), comme le prototype
+      // « facade.dalleIle », qui le déclare sur le canevas AVANT de le peindre (« __aura »)
       try { if (nom === 'dalleTrame' && r && cv.__dalleInfo && cv.__dalleInfo.monde && !cv.__dalleInfo.courant && !cv.__aura && avant) { const M = cv.__dalleInfo.monde;
         if (avant.m !== M.m || avant.p !== M.p || (+avant.h || 0) !== (+M.h || 0)) note('H·monde', ligne(), { m: 'MONDE', cible: 'Studio ' + [avant.m, avant.p, +avant.h || 0].join('/') + ' · peinte ' + [M.m, M.p, +M.h || 0].join('/') }); } } catch (_) {}
       try { if (cv && (nom !== 'dalleTrame' || r)) { cv[PEINT[nom]] = 1; if (nom === 'dalleTrame') { cv.__toile = 0; cv.__porte = 0; } } } catch (_) {}

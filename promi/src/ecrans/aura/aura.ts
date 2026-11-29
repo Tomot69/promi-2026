@@ -507,6 +507,20 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     }
   });
 
+  /** C-308 : l'apostrophe clignote AVEC le I de PROMI — la phase recopiée sur la sienne (une animation repart de zéro quand son écran se montre) */
+  const caler = (): void => {
+    const de = (s: string): Animation | undefined =>
+      document
+        .querySelector(s)
+        ?.getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === 'promiBlink');
+    const I = de('.acc-mm i');
+    const A = de('#auraScreen .au-apo');
+    if (I?.currentTime != null && A) A.currentTime = I.currentTime;
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && G.ouvert()) horloge().image(caler);
+  });
   let couvre: number | null = null;
   /** la Pelote se prépare, puis l'Aura glisse, la Pelote pleine dès sa première image (C-135) ; `avant` : ce qui se referme à cet instant */
   function ouvrir(avant?: () => void): void {
@@ -519,6 +533,11 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
       avant?.();
       G.ouvrir();
       placer();
+      caler();
+      horloge().image(() => {
+        caler();
+        horloge().minuteur(caler, 500);
+      });
       // R3 : l'Aura arrivée (la glissière : 420 ms), la Toile dessous ne dessine plus
       couvre = horloge().minuteur(() => {
         couvre = null;

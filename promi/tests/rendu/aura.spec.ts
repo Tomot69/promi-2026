@@ -26,7 +26,7 @@ const L: Liste = {
   menu: '#aucunMenu',
   res: RES,
   autres: '#auraScreen .au-bx, #auraScreen .au-vis',
-  carte: { zone: [74, 132, 242, 243], d: 4 },
+  carte: { zone: [74, 132, 242, 243], d: 4, n: 12 },
 };
 
 /** la composition B (v126) : les cotes de la colonne pour une phrase de deux lignes, en dur */

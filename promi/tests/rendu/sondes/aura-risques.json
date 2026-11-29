@@ -9,13 +9,21 @@
     "test": "R1 : aucun travail de Pelote Aura fermée",
     "defaut": "une préparation de la Pelote au repos, l'Aura fermée"
   },
-  { "nom": "aura-boucles", "test": "R2 : une seule boucle d’images", "defaut": "une seconde boucle peint la Pelote" },
+  {
+    "nom": "aura-boucles",
+    "test": "R2 : une seule boucle d’images",
+    "defaut": "une seconde boucle peint la Pelote"
+  },
   {
     "nom": "aura-toile",
     "test": "R3 : la Toile ne dessine rien sous l’Aura",
     "defaut": "la Toile dessine sous l'Aura"
   },
-  { "nom": "aura-images", "test": "R4 : la rotation suit le temps", "defaut": "la rotation comptée en images" },
+  {
+    "nom": "aura-images",
+    "test": "R4 : la rotation suit le temps",
+    "defaut": "la rotation comptée en images"
+  },
   {
     "nom": "aura-frange",
     "test": "R5 : aucune frange autour de la Pelote — l’anneau qui la suit est le fond exact : sombre",
@@ -50,5 +58,10 @@
     "nom": "aura-fuite",
     "test": "R11 : dix allers-retours entre l’Aura et la Toile",
     "defaut": "un canevas oublié à chaque ouverture"
+  },
+  {
+    "nom": "aura-phase",
+    "test": "C-308 : l’apostrophe de « L’AURA » clignote avec le I de PROMI",
+    "defaut": "l'apostrophe hors de phase de 400 ms"
   }
 ]

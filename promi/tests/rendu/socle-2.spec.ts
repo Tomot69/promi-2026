@@ -1163,7 +1163,8 @@ for (const moitie of [0, 1] as const)
  * zéro, et un recouvrement VOULU s'écrit nommément dans RECOUVREMENTS_VOULUS (aucun sur l'accueil).
  * D excuse un texte d'une rangée qui DÉFILE et le déclare (`data-glisse`, C-196 : le rail du pinceau de la page +) : il sort de l'écran
  * par construction, on l'atteint en glissant (la même exception que joignable et redteam_ecrans).
- * C l'excuse de même (lot 6) : un texte coupé au bord d'une colonne qui défile et le déclare (la colonne de l'Aura, l'aide) s'atteint en glissant.
+ * C l'excuse de même (lot 6) : un texte coupé au bord d'une colonne qui défile et le déclare (la colonne de l'Aura, l'aide) s'atteint en glissant —
+ * seulement si elle défile VRAIMENT (son contenu dépasse sa boîte) ; D et le juge du joignable, eux, y glissent jusqu'à lui.
  */
 /**
  * lot 4 — la carte de l'Index (et de la fiche d'une personne), reprise du prototype au pixel (index.spec, personne.spec) : la boîte de police du
@@ -1197,7 +1198,7 @@ const RELEVE_APP = `(() => { const W = innerWidth, H = innerHeight, out = { D: [
     if (!hit || !(hit === e || e.contains(hit) || hit.contains(e))) continue;
     if (!vis(e)) continue; const it = { e, v: v.slice(0, 40), r, rs }; T.push(it);
     if ((r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) && !e.closest('[data-glisse]')) out.D.push([nom(e), it.v, Math.round(r.left), Math.round(r.right), Math.round(r.top)]);
-    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; if (x.hasAttribute('data-glisse')) break; const xr = x.getBoundingClientRect();
+    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; if (x.hasAttribute('data-glisse') && (x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1)) break; const xr = x.getBoundingClientRect();
       if (r.right > xr.right + 2 || r.left < xr.left - 2 || r.bottom > xr.bottom + 2 || r.top < xr.top - 2) { if (!/…$/.test(v) && s.textOverflow !== 'ellipsis') out.C.push([nom(e), it.v, nom(x)]); }
       break; } }
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;

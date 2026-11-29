@@ -549,6 +549,46 @@ for (const [nom, faire] of [
     expect(erreurs).toEqual([]);
   });
 
+test('C-308 : l’apostrophe de « L’AURA » clignote avec le I de PROMI, au bleu exact — rien de figé', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  await vraieApp(page, LS());
+  await page.waitForTimeout(370);
+  await ev(page, `${P_}.nav.ouvrir('aura')`);
+  await page.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 90000 });
+  await page.waitForTimeout(1200);
+  // la sonde : l'apostrophe repart de zéro, hors de phase
+  if (sonde('aura-phase'))
+    await page.evaluate(() => {
+      for (const a of document.querySelector('#auraScreen .au-apo')!.getAnimations())
+        a.currentTime = (a.currentTime as number) + 400;
+    });
+  const r = await page.evaluate(async () => {
+    const I = document.querySelector('.acc-mm i')!;
+    const A = document.querySelector('#auraScreen .au-apo')!;
+    const t = (e: Element): number => Number(e.getAnimations()[0]?.currentTime ?? NaN);
+    const vus = new Set<string>();
+    let ecart = 0;
+    const fin = performance.now() + 2600;
+    while (performance.now() < fin) {
+      await new Promise((s) => requestAnimationFrame(s));
+      ecart = Math.max(ecart, Math.abs(t(I) - t(A)));
+      vus.add(getComputedStyle(A).opacity);
+    }
+    return {
+      ecart,
+      vus: [...vus].sort(),
+      noms: [I, A].map((e) => getComputedStyle(e).animationName),
+      coul: [I, A].map((e) => getComputedStyle(e).color),
+    };
+  });
+  expect(r.noms).toEqual(['promiBlink', 'promiBlink']);
+  expect(r.ecart, 'la même phase (ms)').toBeLessThan(20);
+  expect(r.vus.length, 'elle clignote').toBeGreaterThan(1);
+  expect(r.coul, 'le bleu exact #82AEF8').toEqual(['rgb(130, 174, 248)', 'rgb(130, 174, 248)']);
+});
+
 test('R11 : dix allers-retours entre l’Aura et la Toile, puis l’arrière-plan : l’état est intact', async ({ page }) => {
   test.setTimeout(240000);
   await vraieApp(page, LS(), 0);

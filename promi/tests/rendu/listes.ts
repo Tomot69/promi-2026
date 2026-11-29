@@ -22,9 +22,10 @@ export interface Liste {
   /**
    * EXCEPTION NOMMÉE, HORS DU MAC DE TOM SEULEMENT : une zone peinte par la CARTE GRAPHIQUE (la Pelote, WebGL 2) — la carte de la machine de la CI
    * arrondit autrement ses couleurs (relevé sur la CI de 5776b51 : 2 à 3 pixels voisins à 3 niveaux, au cœur de la Pelote, exacts sur le Mac). La
-   * zone est jugée à part, à `d` niveaux au plus ; le reste de l'écran, comme partout.
+   * zone est jugée à part : `d` niveaux au plus, `n` pixels au plus au-delà de 2 niveaux, et aucun dans un aplat (chacun est au bord d'un poil : un
+   * de ses voisins s'en écarte d'au moins 6 niveaux dans l'image du prototype) ; le reste de l'écran, comme partout.
    */
-  carte?: { zone: Zone; d: number };
+  carte?: { zone: Zone; d: number; n: number };
 }
 
 export async function image(pg: Page): Promise<Buffer> {
@@ -97,11 +98,13 @@ export async function juger(P: Page, A: Page, L: Liste, nom: string): Promise<vo
   writeFileSync(join(L.res, `${nom}-prototype.png`), ip);
   writeFileSync(join(L.res, `${nom}-app.png`), ia);
   if (L.carte && !MAC_DE_TOM) {
-    const d = ecartMax(ip, ia, L.carte.zone);
+    const c = ecartCarte(ip, ia, L.carte.zone);
     expect(
-      d,
+      c.max,
       `${nom} : la zone peinte par la carte graphique, à ${String(L.carte.d)} niveaux au plus`,
     ).toBeLessThanOrEqual(L.carte.d);
+    expect(c.n, `${nom} : pixels de la carte graphique au-delà de 2 niveaux`).toBeLessThanOrEqual(L.carte.n);
+    expect(c.aplats, `${nom} : aucun d'eux dans un aplat`).toEqual([]);
     [ip, ia] = [masquer(ip, [L.carte.zone]), masquer(ia, [L.carte.zone])];
   }
   const e = ecart(ip, ia);
@@ -111,18 +114,28 @@ export async function juger(P: Page, A: Page, L: Liste, nom: string): Promise<vo
   ).toEqual({ n: 0, boite: null });
 }
 
-/** le plus grand écart (niveaux, sur un canal) entre deux images dans une zone (pt de l'appareil) */
-export function ecartMax(a: Buffer, b: Buffer, [x, y, w, h]: Zone): number {
+/** dans une zone (pt de l'appareil), les écarts de `b` à `a` : le plus grand (niveaux, sur un canal), combien de pixels au-delà de 2 niveaux, et ceux
+ *  d'entre eux qui sont dans un aplat de `a` (aucun voisin à 6 niveaux ou plus) */
+export function ecartCarte(a: Buffer, b: Buffer, [x, y, w, h]: Zone): { max: number; n: number; aplats: number[][] } {
   const A = PNG.sync.read(a);
   const B = PNG.sync.read(b);
   const k = A.width / 390;
-  let m = 0;
-  for (let j = Math.max(0, Math.floor(y * k)); j < Math.min(A.height, Math.ceil((y + h) * k)); j++)
-    for (let i = Math.max(0, Math.floor(x * k)); i < Math.min(A.width, Math.ceil((x + w) * k)); i++) {
+  const r = { max: 0, n: 0, aplats: [] as number[][] };
+  const de = (D: Buffer, q: number, E: Buffer, p: number): number =>
+    Math.max(...[0, 1, 2].map((c) => Math.abs(D[q + c]! - E[p + c]!)));
+  for (let j = Math.max(1, Math.floor(y * k)); j < Math.min(A.height - 1, Math.ceil((y + h) * k)); j++)
+    for (let i = Math.max(1, Math.floor(x * k)); i < Math.min(A.width - 1, Math.ceil((x + w) * k)); i++) {
       const q = (j * A.width + i) * 4;
-      for (let c = 0; c < 3; c++) m = Math.max(m, Math.abs(A.data[q + c]! - B.data[q + c]!));
+      const d = de(A.data, q, B.data, q);
+      r.max = Math.max(r.max, d);
+      if (d <= 2) continue;
+      r.n++;
+      const bord = [-1, 0, 1].some((dj) =>
+        [-1, 0, 1].some((di) => de(A.data, q, A.data, ((j + dj) * A.width + i + di) * 4) >= 6),
+      );
+      if (!bord) r.aplats.push([i / k, j / k, d]);
     }
-  return m;
+  return r;
 }
 
 /** le centre d'un élément, en pt de l'appareil */
