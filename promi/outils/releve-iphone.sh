@@ -10,6 +10,9 @@ B="$(find "$D" -name localstorage.sqlite3 | head -1)"
 sqlite3 "$B" "select hex(value) from ItemTable where key='promi_releve';" | xxd -r -p | iconv -f UTF-16LE -t UTF-8 | sed 's/},{/},\
 {/g'
 echo
+echo "RENDU DE LA PELOTE (C-338)"
+sqlite3 "$B" "select hex(value) from ItemTable where key='promi_rendu';" | xxd -r -p | iconv -f UTF-16LE -t UTF-8
+echo
 echo "ÉTAPES DE CRÉATION (C-336)"
 sqlite3 "$B" "select hex(value) from ItemTable where key='promi_etapes';" | xxd -r -p | iconv -f UTF-16LE -t UTF-8 | tr ',' '\n'
 echo

@@ -68,5 +68,10 @@
     "nom": "secours-ton",
     "test": "le secours au processeur : il peint, aux tons et à la silhouette",
     "defaut": "le secours tire d'autres tons que la carte graphique"
+  },
+  {
+    "nom": "secours-libre",
+    "test": "C-338 : le secours ne peint que si WebGL 2 est absent",
+    "defaut": "le secours peint alors que WebGL 2 est là"
   }
 ]

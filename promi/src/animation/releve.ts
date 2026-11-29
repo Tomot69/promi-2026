@@ -44,6 +44,19 @@ export function noterEtape(nom: string): void {
   }
 }
 
+/** le rendu de la Pelote (C-338 : « le relevé doit dire WebGL 2 ») : noté à sa première image, et s'il change */
+const CLE_RENDU = 'promi_rendu';
+let renduNote = '';
+export function noterRendu(r: string): void {
+  if (r === renduNote) return;
+  renduNote = r;
+  try {
+    localStorage.setItem(CLE_RENDU, `${r} ${new Date().toISOString()}`);
+  } catch {
+    /* stockage refusé : rien */
+  }
+}
+
 let courant = 0;
 /** relève les images pendant `ms` ; un relevé neuf remplace celui en cours */
 export function relever(nom: string, ms: number, attente = 0): void {

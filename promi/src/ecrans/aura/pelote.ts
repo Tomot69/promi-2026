@@ -16,6 +16,7 @@ import type { MondeDalle, Parole } from '../../donnees/schema.ts';
 import { chargerPelote, type MoteurPelote, type OptionsPelote, type SemisPelote } from '../../moteur/pelote.ts';
 import { tranchesEtat } from '../../moteur/pelote-etat.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { noterRendu } from '../../animation/releve.ts';
 import { AUTO, borne, creerDerive, type Derive, type PasDerive } from '../../metier/derive.ts';
 import type { AccesPelote, Empreinte, Trace } from './gestes.ts';
 // Ingénu : la rampe de chaque nature (Q297, v18–v19 : `RAMPE` de lot-V18), tirée des jetons — la même que les cartes de l'Index
@@ -542,8 +543,12 @@ export function monterPelote(h: HotePelote): Pelote {
   function peintUne(): boolean {
     try {
       const o = opts();
+      // C-338 (chef de chantier, 29 nov. 2026) : le secours au processeur ne s'active QUE si WebGL 2 est absent (le moteur le dit : pas de carte, ou
+      // perdue sans retour) ; la carte là, une image manquée laisse celle d'avant. Le relevé dit lequel peint
       PEL.gl = !!M().peintGL(cv, o);
-      if (!PEL.gl) M().peint(cv, o);
+      const absent = !PEL.gl && !M().glDispo();
+      if (absent) M().peint(cv, o);
+      if (PEL.gl || absent) noterRendu(PEL.gl ? 'WebGL 2' : 'secours au processeur (WebGL 2 absent)');
       PEL.peints++;
       return true;
     } catch (e) {

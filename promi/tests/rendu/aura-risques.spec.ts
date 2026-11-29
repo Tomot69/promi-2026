@@ -706,3 +706,39 @@ for (const theme of ['sombre', 'clair'] as const) {
     expect(Math.max(...moy.map(Math.abs)), `l'écart moyen (${moy.join()})`).toBeLessThanOrEqual(1);
   });
 }
+
+test('C-338 : le secours ne peint que si WebGL 2 est absent, et le relevé dit quel rendu peint', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const jouer = async (avant: string): Promise<{ note: string; secours: number; gl: boolean }> => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.addInitScript(avant);
+    // le moteur, posé sur la fenêtre : ce qui peint au processeur est compté (pas le calcul du creux, `seulementEtat`, que la carte demande elle-même)
+    await page.addInitScript(`(() => { let M; window.__sec = 0; Object.defineProperty(window, 'PeloteMoteur', { configurable: true, get: () => M, set(v) {
+      const p = v.peint; v.peint = function (cv, o) { if (!o.seulementEtat) window.__sec++; return p.apply(this, arguments); };
+      if (window.__rate) { v.peintGL = () => false; }
+      if (${String(sonde('secours-libre'))}) v.glDispo = () => false;
+      M = v; } }); })()`);
+    await vraieApp(page, LS(), 0);
+    await ev(page, `${P_}.nav.ouvrir('aura')`);
+    for (let k = 0; k < 3; k++) await images(page, 30);
+    const r = {
+      note: (await ev<string | null>(page, `localStorage.getItem('promi_rendu')`)) ?? '',
+      secours: await ev<number>(page, 'window.__sec'),
+      gl: await ev<boolean>(page, `${AURA}.pelote().etat().gl`),
+    };
+    await ctx.close();
+    return r;
+  };
+  const la = await jouer('');
+  test.skip(!la.gl, 'la carte graphique n’est pas disponible ici');
+  expect(la.note, 'le relevé').toMatch(/^WebGL 2 /);
+  expect(la.secours, 'la carte peint : le processeur jamais').toBe(0);
+  const rate = await jouer('window.__rate = true;');
+  expect(rate.secours, 'la carte là mais une image manquée : le processeur ne peint pas').toBe(0);
+  const absent = await jouer('window._peloteGL = false;');
+  expect(absent.note, 'WebGL 2 absent').toMatch(/^secours au processeur/);
+  expect(absent.secours).toBeGreaterThan(0);
+});
