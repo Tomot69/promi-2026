@@ -73,6 +73,8 @@ export function monterPeaufinerFiche(o: {
   chevron: HTMLElement;
   magasin: Magasin;
   parole: () => Parole | null;
+  /** Peaufiner est parti (ses flaques finies) */
+  parti?: () => void;
   /** LA COULEUR : celle de la dalle de la parole, telle que la Toile la peint (null : « au hasard ») */
   couleur: (p: Parole) => string | null;
   /** SUPPRIMER (la confirmation, la pierre tombale : lot 3b-1b) — tant qu'il n'est pas branché, sa rangée se déclare inactive */
@@ -558,6 +560,7 @@ export function monterPeaufinerFiche(o: {
       corps.hidden = true;
       corps.replaceChildren();
       fi.classList.remove('dpd-corps-ouv');
+      o.parti?.();
     };
     if (!anime || reduit()) {
       for (const e of [corps, chevron]) {
