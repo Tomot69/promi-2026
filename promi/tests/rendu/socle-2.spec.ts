@@ -19,6 +19,7 @@
  *   redteam_pastilles     → « le contrôle qui touche… »
  *   redteam_secs2         → « aucun changement sec : le symbole recadrer… »
  */
+import { LOTS_CLOS } from './lots.ts';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -1496,12 +1497,20 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
  * bouton de cette liste qui a un effet aussi (sa ligne se retire avec son lot).
  */
 const EN_ATTENTE: ReadonlyArray<[ecran: RegExp, bouton: string, lot: string]> = [
-  [/^accueil$/, 'span « Ma Parole ! »', "l'offre, lot 8"],
-  [/^accueil$/, '#shareBtn', "l'écran Partager, lot 8"],
-  [/^accueil$/, '#settingsBtn', 'les Réglages, lot 8'],
-  [/^accueil$/, '#studioBtn', 'le Studio, lot 7'],
-  [/^Aura$/, '#auPartage', "l'écran Partager, lot 8 (C-337 : Tom, « partager ma pelote fait rien »)"],
+  [/^accueil$/, 'span « Ma Parole ! »', '8'], // l'offre
+  [/^accueil$/, '#shareBtn', '6c'], // l'écran Partager
+  [/^accueil$/, '#settingsBtn', '8'], // les Réglages
+  [/^accueil$/, '#studioBtn', '7'], // le Studio
+  // C-337, ÉCART NOMMÉ (chef de chantier, 29 nov. 2026) : « PARTAGER MA PELOTE » ouvre l'écran Partager dans v214b ; sans effet jusqu'au lot 6c
+  [/^Aura$/, '#auPartage', '6c'],
 ];
+
+test('aucun bouton n’attend un lot clos (C-337)', () => {
+  const clos = sonde('lot-6c-clos') ? [...LOTS_CLOS, '6c'] : LOTS_CLOS;
+  expect(
+    EN_ATTENTE.filter((a) => clos.includes(a[2])).map((a) => `${a[1]} attend encore le lot ${a[2]}, clos`),
+  ).toEqual([]);
+});
 
 test('le contrôle qui touche : chaque commande des écrans portés est atteignable au doigt et a un effet (redteam_pastilles)', async ({
   browser,
@@ -1617,7 +1626,7 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
       const att = EN_ATTENTE.find(([e, b]) => e.test(ecran.nom) && c.quoi.startsWith(b));
       if (att) vues.add(att);
       if (ap === av && !sans && !att) fautes.push(`${q} : 2 · aucun effet`);
-      if (ap !== av && att) fautes.push(`${q} : il a un effet, il n'attend plus ${att[2]}`);
+      if (ap !== av && att) fautes.push(`${q} : il a un effet, il n'attend plus le lot ${att[2]}`);
       // l'écran a changé : on repart d'un écran neuf (les commandes sont rendues dans le même ordre)
       if (
         ap.split('##').slice(0, 2).join() !== av.split('##').slice(0, 2).join() ||

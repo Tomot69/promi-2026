@@ -263,6 +263,12 @@ du magasin (`noterPelote` écrit sans publier). Reste au lot 8 : le partage de l
 
 ---
 
+## Lot 6c · L'écran Partager (remonté du lot 8 par le chef de chantier, 29 nov. 2026 ; juste après la validation du lot 6, avant le Studio)
+- L'écran Partager complet de v214b, ses sujets (« Ma Toile », « Mes Promi », « Ma Pelote », le Folio…), ouvert par l'accueil, par « PARTAGER MA
+  PELOTE » (C-337, sujet « Ma Pelote ») et par le rond Partager d'une fiche ; R12 (l'image partagée non vide, aux couleurs de la palette, la feuille
+  ouverte dans le geste du doigt).
+- À la clôture : « 6c » entre dans `promi/tests/rendu/lots.ts` — les boutons qui l'attendent encore rougissent.
+
 ## Lot 7 · Le Studio et les achats
 
 **(a) Porté** — SPEC-ECRANS §12 (vingt mondes, 24 palettes, aperçus vivants, jauge, Sombre/Clair, Avec/Sans texte, pagination en barrettes) ; SPEC-GESTE §6.4 geste de couleur (480 ms, 390 px = un tour, 48 px = une palette, C-010) ; murs du Studio (C-092, C-198) ; achats : « Adopte ce design pour 4 € / 6 € » (C-216), « Avant d'acheter » / « Plus tard » (C-190), flou en flaques puis net dès la validation (C-170), déverrouillage sans image périmée ; StoreKit (C-026) ; fluidité (C-175, Q577).
@@ -383,3 +389,8 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 2. **Ramage** (C-187) — reporté à son lot (Tom, 20 nov.) : sa référence de rendu attend ton œil ; dans la vraie app il entrera dans la comparaison au lot 7 (le Studio prépare sa silhouette, ce qui laisse un état dans le moteur).
 3. **Le prix de Ma Parole !** (C-090) — reporté à son lot : l'abonnement n'est pas dans le fichier StoreKit tant qu'il n'est pas fixé.
 4. **La re-signature hebdomadaire** — le compte développeur : reporté à son lot : avec le profil gratuit, l'app cesse de s'ouvrir au bout de 7 jours ; la reconstruire et la réinstaller (une commande, PREUVE-CAPACITOR.md) — ou ouvrir le compte développeur.
+
+## Le lot moteur futur (moteur de la Pelote et de la Toile : on n'y touche pas d'ici là)
+- C-338 : le secours au processeur de la Pelote garde la composition d'avant v202a (exception acceptée par le chef de chantier, 29 nov. 2026, bornée :
+  seulement si WebGL 2 est absent ; le relevé dit lequel peint).
+- Déjà reportés : C-175, C-241, C-272 (Q573, Q575, Q577, Q580).
