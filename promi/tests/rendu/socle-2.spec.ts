@@ -1623,13 +1623,15 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
       // l'écran d'arrivée, relu une fois tout mouvement fini : c'est lui qui décide si l'on repart d'un écran neuf
       if (ap !== av) ap = (await E.page.evaluate(SIGNATURE)) as string;
       touchees++;
-      const att = EN_ATTENTE.find(([e, b]) => e.test(ecran.nom) && c.quoi.startsWith(b));
+      const att = EN_ATTENTE.find(([e, b]) => e.test(ecran.nom) && c.quoi.replace(/\s/g, ' ').startsWith(b));
       if (att) vues.add(att);
       if (ap === av && !sans && !att) fautes.push(`${q} : 2 · aucun effet`);
       if (ap !== av && att) fautes.push(`${q} : il a un effet, il n'attend plus le lot ${att[2]}`);
       // l'écran a changé : on repart d'un écran neuf (les commandes sont rendues dans le même ordre)
+      // (une porte qui a répondu compte : sur une machine lente son écran n'est pas encore peint à la relecture, et il couvrirait les commandes
+      // suivantes — CI d'e3cd00c, l'Index)
       if (
-        ap.split('##').slice(0, 2).join() !== av.split('##').slice(0, 2).join() ||
+        ap.split('##').slice(0, 3).join() !== av.split('##').slice(0, 3).join() ||
         ap.split('##')[3] !== av.split('##')[3]
       ) {
         await E.fermer();
