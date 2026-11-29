@@ -820,11 +820,9 @@ test('le contrat visuel : les 25 propriétés de chaque élément porté égales
             !(/^#(indexSheet|feedView)$/.test(cle) && (k === 'paddingTop' || k === 'paddingBottom')) &&
             // … et la hauteur de leur liste : 648 dans le prototype, 8 pt sous le bas de l'écran ; ici jusqu'au bas, pas au-delà (redteam_ecrans)
             !(/^#(indexList|feedList)$/.test(cle) && k === '_px') &&
-            // EXCEPTIONS NOMMÉES (lot 6) : la boîte rendue de la Pelote — elle ROULE (`.au-rot`, le roulis, en temps réel) : sa boîte dépend de
-            // l'instant (aura.spec la juge au pixel, le roulis posé à 0 des deux côtés) ; et la couleur de « PARTAGER MA PELOTE », un ton TIRÉ AU
-            // HASARD à chaque ouverture (Tom, v124 : aura.spec pose le tirage du prototype dans l'app)
-            !(/^#auBoule(GL)?$/.test(cle) && k === '_px') &&
-            !(cle === '#auPartage' && k === 'color')
+            // EXCEPTION NOMMÉE (lot 6) : la boîte rendue de la Pelote — elle ROULE (`.au-rot`, le roulis, en temps réel) : sa boîte dépend de
+            // l'instant (aura.spec la juge au pixel, le roulis posé à 0 des deux côtés)
+            !(/^#auBoule(GL)?$/.test(cle) && k === '_px')
           )
             ecarts.push(`${ecran.nom}, ${theme} · ${cle} · ${k} : ${a} → ${b}`);
         }
@@ -1478,7 +1476,8 @@ test("le contrôle qui remplit : chaque champ des écrans portés est atteignabl
  * redteam_pastilles (« LE CONTRÔLE QUI TOUCHE » : une pastille est bonne quand 1 elle est ATTEIGNABLE — visible, non nulle, dans le cadre,
  * le doigt la prend — et 2 elle a un EFFET : l'état de l'app n'est plus le même après). Sur chaque écran porté : chaque commande à l'écran
  * (`role="button"`, `button`, les rôles de choix, `.chip`) est touchée au doigt ; l'effet se lit sur l'écran (ses mots, ses classes), la
- * donnée (le magasin) ou la navigation (une demande d'écran : au lot 1 aucun écran destinataire n'existe, la demande EST l'effet).
+ * donnée (le magasin) ou la navigation (une demande d'écran à laquelle une porte RÉPOND ; C-337, 29 nov. 2026 — jusque-là la demande seule comptait :
+ * « PARTAGER MA PELOTE » ne faisait rien et passait). Les boutons dont l'écran n'est pas encore porté : `EN_ATTENTE`, nommés, chacun avec son lot.
  * Les réglages de Peaufiner (un à un) et la phrase de la page + : s'étendent aux lots 2 et 3b par ECRANS_PORTES.
  */
 const COMMANDES =
@@ -1490,16 +1489,40 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
     if (e.id) cls.push(e.id + ':' + [...e.classList].sort().join('.'));
     let t = ''; e.childNodes.forEach((x) => { if (x.nodeType === 3) t += x.nodeValue; }); if (t.trim()) mots.push(Math.round(r.top) + ':' + t.trim().slice(0, 24)); }
   for (const e of document.querySelectorAll('[data-cmd]')) cls.push('cmd' + e.getAttribute('data-cmd') + ':' + [...e.classList].sort().join('.') + ':' + (e.getAttribute('aria-pressed') || ''));
-  return mots.sort().join('|') + '##' + cls.sort().join('|') + '##' + ${P_}.nav.journal().length + '##' + JSON.stringify(${P_}.magasin.etat()); })()`;
+  return mots.sort().join('|') + '##' + cls.sort().join('|') + '##' + ${P_}.nav.journal().filter((d) => d.prise).length + '##' + JSON.stringify(${P_}.magasin.etat()); })()`;
+
+/**
+ * LES BOUTONS SANS EFFET AUJOURD'HUI, chacun nommé : leur écran n'est pas encore porté. Un bouton absent de cette liste et sans effet fait rougir ; un
+ * bouton de cette liste qui a un effet aussi (sa ligne se retire avec son lot).
+ */
+const EN_ATTENTE: ReadonlyArray<[ecran: RegExp, bouton: string, lot: string]> = [
+  [/^accueil$/, 'span « Ma Parole ! »', "l'offre, lot 8"],
+  [/^accueil$/, '#shareBtn', "l'écran Partager, lot 8"],
+  [/^accueil$/, '#settingsBtn', 'les Réglages, lot 8'],
+  [/^accueil$/, '#studioBtn', 'le Studio, lot 7'],
+  [/^Aura$/, '#auPartage', "l'écran Partager, lot 8 (C-337 : Tom, « partager ma pelote fait rien »)"],
+];
 
 test('le contrôle qui touche : chaque commande des écrans portés est atteignable au doigt et a un effet (redteam_pastilles)', async ({
   browser,
 }) => {
   const fautes: string[] = [];
   let touchees = 0;
-  for (const ecran of ECRANS_PORTES) {
+  const vues = new Set<unknown>();
+  // la sonde : un bouton sans action dans l'Aura (elle seule est touchée)
+  const vide = sonde('bouton-sans-action');
+  for (const ecran of vide ? ECRANS_PORTES.filter((e) => e.nom === 'Aura') : ECRANS_PORTES) {
     let E = await ouvrirEcran(browser, ecran);
     const sondeMorte = async (pg: Page): Promise<void> => {
+      if (vide)
+        await pg.evaluate(() => {
+          const b = document.createElement('div');
+          b.setAttribute('role', 'button');
+          b.setAttribute('aria-label', 'sans action');
+          b.style.cssText =
+            'position:absolute;left:150px;top:640px;width:90px;height:44px;z-index:50;background:#fb4c0d';
+          document.getElementById('auraScreen')!.appendChild(b);
+        });
       if (sonde('pastille-morte'))
         await pg.evaluate(() => {
           for (const t of ['pointerdown', 'pointerup', 'click'])
@@ -1591,7 +1614,10 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
       // l'écran d'arrivée, relu une fois tout mouvement fini : c'est lui qui décide si l'on repart d'un écran neuf
       if (ap !== av) ap = (await E.page.evaluate(SIGNATURE)) as string;
       touchees++;
-      if (ap === av && !sans) fautes.push(`${q} : 2 · aucun effet`);
+      const att = EN_ATTENTE.find(([e, b]) => e.test(ecran.nom) && c.quoi.startsWith(b));
+      if (att) vues.add(att);
+      if (ap === av && !sans && !att) fautes.push(`${q} : 2 · aucun effet`);
+      if (ap !== av && att) fautes.push(`${q} : il a un effet, il n'attend plus ${att[2]}`);
       // l'écran a changé : on repart d'un écran neuf (les commandes sont rendues dans le même ordre)
       if (
         ap.split('##').slice(0, 2).join() !== av.split('##').slice(0, 2).join() ||
@@ -1607,6 +1633,7 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
     }
     await E.fermer();
   }
+  if (!vide) for (const a of EN_ATTENTE) if (!vues.has(a)) fautes.push(`en attente, jamais vu : ${a[1]} (${a[2]})`);
   expect(touchees, 'des commandes touchées').toBeGreaterThan(8);
   expect(fautes).toEqual([]);
 });

@@ -23,6 +23,8 @@ export interface Demande {
   vers: Destination;
   arg?: string | number;
   t: number;
+  /** une porte y a répondu (faux : l'écran n'est pas encore porté) */
+  prise: boolean;
 }
 
 export interface Navigation {
@@ -36,7 +38,8 @@ export function creerNavigation(maintenant: () => number): Navigation {
   const notes: Demande[] = [];
   return {
     ouvrir(vers, arg) {
-      notes.push(arg === undefined ? { vers, t: maintenant() } : { vers, arg, t: maintenant() });
+      const prise = portes.has(vers);
+      notes.push(arg === undefined ? { vers, t: maintenant(), prise } : { vers, arg, t: maintenant(), prise });
       if (notes.length > 100) notes.shift();
       portes.get(vers)?.(arg);
     },

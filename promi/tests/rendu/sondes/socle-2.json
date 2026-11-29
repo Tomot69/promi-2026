@@ -98,5 +98,10 @@
     "nom": "secs-recadre",
     "test": "aucun changement sec : le symbole « recadrer » naît et part en flaques, jamais de 0 à 1 d'une image à l'autre (redteam_secs2, C-271)",
     "defaut": "le symbole « recadrer » paraît et part d'un coup (le passage en flaques caché, le symbole net d'emblée)"
+  },
+  {
+    "nom": "bouton-sans-action",
+    "test": "le contrôle qui touche : chaque commande des écrans portés est atteignable au doigt et a un effet (redteam_pastilles)",
+    "defaut": "un bouton visible dans l'Aura que rien n'écoute"
   }
 ]
