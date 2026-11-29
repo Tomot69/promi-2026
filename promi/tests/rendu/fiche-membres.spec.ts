@@ -2,6 +2,8 @@
  * LOT 6b, D2 (C-334) ET D3 (C-335) — LES DISQUES ET LE + D'UNE FICHE QUAND ON EST SEUL (Tom, 29 nov. 2026). Écarts voulus au prototype :
  *  · D2 : « Moi » n'a jamais de petit disque (à côté de « Toi »), ni seul, ni avec d'autres ; le gros disque ne bouge pas ; un disque ajouté ou retiré
  *    dans Peaufiner change sous les yeux, Peaufiner parti (en flaques ; ceux qui restent glissent) ;
+ *  · D3 : seul, le « + » est k × 78 de haut (k = sa hauteur d'ordinaire / 58), centré sur « Toi », sa graisse, son écart et sa zone × 78/58, immobile ;
+ *    une personne ajoutée ou retirée, il va à sa taille et à sa place d'ordinaire (C-254) d'un seul mouvement, sans saut.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -166,4 +168,137 @@ test('D2 : une personne ajoutée ou retirée dans Peaufiner paraît et part en f
     expect((await lire(page)).petits).toEqual([...noms]);
     expect(await page.locator('#dAura .kr-part').count(), 'rien d’oublié').toBe(0);
   }
+});
+
+interface Plus {
+  x: number;
+  cy: number;
+  s: number;
+  z: number;
+  trait: number;
+  gros: { droite: number; cy: number };
+  petit: { droite: number; cy: number } | null;
+  bord: number;
+}
+/** le « + » et les disques, en points de la fiche (l'encre du signe : la largeur de son svg, dont le trait va de 3,08 − 3,08 à 18,92 + 3,08) */
+const plus = (pg: Page): Promise<Plus> =>
+  pg.evaluate(() => {
+    const fi = document.getElementById('detailPoster')!;
+    const F = fi.getBoundingClientRect();
+    const k = F.width / fi.offsetWidth;
+    const b = fi.querySelector<HTMLElement>('.fi-plus-membres')!;
+    const sv = b.querySelector('svg')!.getBoundingClientRect();
+    const d = (e: Element | null | undefined): { droite: number; cy: number } | null => {
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { droite: (r.right - F.left) / k, cy: (r.top + r.height / 2 - F.top) / k };
+    };
+    const W = [...fi.querySelectorAll('#dAura .kring:not(.kr-part) .kr-wrap')];
+    const r = b.getBoundingClientRect();
+    return {
+      x: (sv.left - F.left) / k,
+      cy: (sv.top + sv.height / 2 - F.top) / k,
+      s: sv.height / k,
+      z: r.height / k,
+      trait: ((sv.height / k) * 6.16) / 22,
+      gros: d(W[0])!,
+      petit: W.length > 1 ? d(W[W.length - 1]) : null,
+      bord: fi.offsetWidth - 24 - (sv.right - F.left) / k,
+    };
+  });
+
+for (const [w, h] of [
+  [390, 844],
+  [330, 714],
+  [320, 693],
+  [430, 932],
+] as const)
+  for (const nat of NATS)
+    test(`D3 : seul, le + invite — plus gros, centré sur « Toi » — ${nat}, ${String(w)} pt`, async ({ page }) => {
+      test.setTimeout(180000);
+      await page.setViewportSize({ width: w, height: h });
+      const id = (await seul(page, nat, { ...stockageFiches(true), promi_prenom: 'Tom' } as Ls))!;
+      await ouvrir(page, nat, id);
+      // la sonde : le « + » à sa petite taille, seul
+      if (sonde('plus-petit'))
+        await page.evaluate(() => {
+          const s = document.querySelector('.fi-plus-membres svg')!;
+          for (const a of ['width', 'height']) s.setAttribute(a, String(+s.getAttribute(a)! / (78 / 58)));
+        });
+      const a = await plus(page);
+      await changer(page, nat, id, ['Rachel']);
+      await page.waitForTimeout(900);
+      const b = await plus(page);
+      const f = 78 / 58;
+      const k = b.s / 58;
+      expect(b.petit, 'avec quelqu’un : un petit disque').not.toBeNull();
+      expect(Math.abs(b.x - b.petit!.droite - 26), 'avec quelqu’un : 26 pt après le dernier petit disque').toBeLessThan(
+        0.5,
+      );
+      expect(Math.abs(b.cy - b.petit!.cy), 'centré sur lui').toBeLessThan(0.5);
+      expect(Math.abs(a.s / 78 / k - 1), `seul : sa hauteur / 78 = k (${k.toFixed(4)})`).toBeLessThan(0.02);
+      expect(Math.abs(a.cy - a.gros.cy), 'seul : centré sur le gros disque').toBeLessThan(0.5);
+      expect(Math.abs(a.z / b.z - f), 'sa zone × f').toBeLessThan(0.02);
+      expect(Math.abs(a.trait / b.trait - f), 'sa graisse × f').toBeLessThan(0.02);
+      expect(Math.abs(a.x - (a.petit ?? a.gros).droite - 26 * f), 'son écart × f').toBeLessThan(0.5);
+      expect(a.bord, 'entier, 24 pt du bord').toBeGreaterThanOrEqual(0);
+      await changer(page, nat, id, []);
+      await page.waitForTimeout(900);
+      const c = await plus(page);
+      for (const q of ['x', 'cy', 's', 'z'] as const) expect(Math.abs(c[q] - a[q]), `retirée : ${q}`).toBeLessThan(0.3);
+      // immobile au repos
+      await page.waitForTimeout(1500);
+      expect(await plus(page), 'immobile').toEqual(c);
+    });
+
+test('D3 : une personne ajoutée puis retirée, le + change de taille et de place d’un seul mouvement, sans saut, même interrompu', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  const id = (await seul(page, 'Promi', { ...stockageFiches(true), promi_prenom: 'Tom' } as Ls))!;
+  await ouvrir(page, 'Promi', id);
+  // la sonde : le « + » posé d'un coup
+  if (sonde('plus-saute')) await page.emulateMedia({ reducedMotion: 'reduce' });
+  const a = await plus(page);
+  await toucher(page, '.fi-plus-membres');
+  await page.waitForTimeout(1200);
+  await changer(page, 'Promi', id, ['Rachel']);
+  await page.waitForTimeout(200);
+  await toucher(page, BARRE);
+  const L = await page.evaluate(
+    async ([M]) => {
+      const R: Array<{ t: number; x: number; s: number }> = [];
+      const b = document.querySelector<HTMLElement>('.fi-plus-membres svg')!;
+      const t0 = performance.now();
+      let fait = false;
+      while (performance.now() - t0 < 2600) {
+        await new Promise((s) => requestAnimationFrame(s));
+        const r = b.getBoundingClientRect();
+        R.push({ t: performance.now(), x: r.left, s: r.height });
+        // interrompu : à mi-course, la personne est retirée (la fiche se repose)
+        const bouge = R.filter((q, i) => i && Math.abs(q.x - R[i - 1]!.x) > 0.05).length;
+        if (!fait && bouge >= 4) {
+          fait = true;
+          eval(M!);
+        }
+      }
+      return R;
+    },
+    [`${P_}.magasin.peaufiner(${id},{qui:[]},Date.now())`],
+  );
+  expect(
+    L.filter((q, i) => i && Math.abs(q.s - L[i - 1]!.s) > 0.02).length,
+    'il change de taille en plusieurs images',
+  ).toBeGreaterThan(3);
+  // un saut : plus vite que la pointe de la courbe (deux fois la vitesse moyenne) sur l'écart parcouru, à la durée de l'image près
+  // (la course entière, de « Toi » à un petit disque : 66 pt et plus — interrompue, le relevé n'en voit qu'une part)
+  const course = Math.max(66, Math.max(...L.map((q) => q.x)) - Math.min(...L.map((q) => q.x)));
+  for (let i = 1; i < L.length; i++) {
+    const dt = L[i]!.t - L[i - 1]!.t;
+    const max = (course * 2 * 1.15 * Math.max(dt, 16.7) * 1.6) / 360 + 1;
+    expect(Math.abs(L[i]!.x - L[i - 1]!.x), `image ${String(i)} (${dt.toFixed(0)} ms)`).toBeLessThan(max);
+  }
+  await page.waitForTimeout(900);
+  const c = await plus(page);
+  for (const q of ['x', 'cy', 's', 'z'] as const) expect(Math.abs(c[q] - a[q]), `revenu : ${q}`).toBeLessThan(0.3);
 });

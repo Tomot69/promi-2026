@@ -71,7 +71,11 @@ export function pagePlusDeterministe(ls: Record<string, string>): Record<string,
   return o;
 }
 
+// ÉCART VOULU AU PROTOTYPE (D3, C-335, Tom) : seul, le « + » des membres est plus gros dans l'app — transparent des deux côtés dans les images comparées
+// au prototype (il garde sa place et son doigt) ; `fiche-membres.spec` le juge. Le prototype dit « seul » par un attribut que le banc pose (`prototype`).
+const PLUS_SEUL = 'body[data-banc-seul] #cerclePlusMembres svg,.fi-plus-membres.fi-plus-seul svg{opacity:0!important}';
 export const GEL =
+  PLUS_SEUL +
   '*,*::before,*::after{animation:none!important;transition:none!important}' +
   '#device#device#device #createBtn::before,#device#device#device #createBtn::after{animation:none!important;transform:none!important}' +
   '#device#device#device .acc-mm i{animation:none!important;opacity:1!important}' +
@@ -111,6 +115,20 @@ export async function prototype(page: Page, ls: Record<string, string>): Promise
     const t = document.querySelector<HTMLElement>('#indexSheet .scr-ti');
     if (t && w._ENCART) t.style.setProperty('font-size', `${String(w._ENCART.T)}px`, 'important');
     return [w._tailleX(), w._ENCART?.T];
+  });
+  // « seul » sur la fiche ouverte (D3) : aucun autre disque que « Toi », ou un Cercle « Avec toi seulement »
+  await page.evaluate(() => {
+    const d = document.getElementById('detailPoster');
+    if (!d) return;
+    const dire = (): void => {
+      const a = document.getElementById('dAura');
+      const s =
+        /Avec toi seulement/.test(document.getElementById('dptQui')?.textContent ?? '') ||
+        (!!a?.querySelector('.kring') && !a.querySelector('.kring:not(.kring-moi)'));
+      if (s !== document.body.hasAttribute('data-banc-seul')) document.body.toggleAttribute('data-banc-seul', s);
+    };
+    new MutationObserver(dire).observe(d, { childList: true, subtree: true, characterData: true });
+    dire();
   });
   if (x[0] !== x[1]) throw new Error(`le prototype : la taille du X n'est pas celle des titres (${JSON.stringify(x)})`);
 }

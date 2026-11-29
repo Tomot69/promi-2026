@@ -8,5 +8,15 @@
     "nom": "disque-sec",
     "test": "D2 : une personne ajoutée ou retirée dans Peaufiner",
     "defaut": "le disque change d'un coup"
+  },
+  {
+    "nom": "plus-petit",
+    "test": "D3 : seul, le + invite — plus gros, centré sur « Toi »",
+    "defaut": "le + à sa petite taille, seul"
+  },
+  {
+    "nom": "plus-saute",
+    "test": "D3 : une personne ajoutée puis retirée, le + change de taille",
+    "defaut": "le + posé d'un coup"
   }
 ]
