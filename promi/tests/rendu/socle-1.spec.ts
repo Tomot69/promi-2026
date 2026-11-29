@@ -1304,11 +1304,27 @@ test('écrans : l’accueil — la Toile, le Fil et sa pastille, l’anneau du +
  *  · l'ombre de la Pelote (v139, C-083 : « l'ombre revient, dans les deux thèmes » — `lot-V139-OMBRE-css`, deux dégradés, la seule exception de la
  *    liste blanche de redteam_volume) : `.au-ombre` d'aura.css, au rendu `#auPeloteOmbre` ;
  *  · le visage d'un Noyau de l'Aura (`.au-vis`) : le même `fondVisage` que celui d'un mot (Q627).
+ * Les deux de l'Aura sont ACCEPTÉES PAR TOM (29 nov. 2026, vues et jugées bonnes sur l'iPhone), BORNÉES à ces deux éléments : le test suivant.
  */
 const VOLUME_BLANCHE: string[] = [
   'src/ecrans/fiche/mots.ts : radial-gradient(',
   'src/ecrans/aura/aura.css : radial-gradient(',
 ];
+
+test('volume : l’exception de l’Aura est bornée à l’ombre de la Pelote et au visage d’un Noyau (Tom, 29 nov. 2026)', () => {
+  let css = readFileSync(join(SRC, 'ecrans', 'aura', 'aura.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  // la sonde : un dégradé sur le bouton de l'Aura
+  if (sonde('volume-aura')) css += '.au-bt{background:radial-gradient(#000,#fff)}';
+  const regles = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[2]!.includes('gradient('));
+  expect(regles.map((m) => m[1]!.trim()).filter((q) => !/\.au-ombre\b/.test(q))).toEqual([]);
+  expect(regles.length, 'l’ombre, dans les deux thèmes').toBeLessThanOrEqual(2);
+  // le visage : une seule source (`fondVisage`), employée par les mots, la fiche d'une personne et les Noyaux de l'Aura — nulle part ailleurs
+  const emplois = sources(SRC, /\.ts$/)
+    .filter(({ s }) => /fondVisage\(/.test(s.replace(/export function fondVisage\(/, '')))
+    .map(({ f }) => f.replace(SRC, 'src'))
+    .sort();
+  expect(emplois).toEqual(['src/ecrans/aura/aura.ts', 'src/ecrans/fiche/mots.ts', 'src/ecrans/personne/personne.ts']);
+});
 
 test('volume : aucun halo, ombre floue ni dégradé dans les sources de la vraie app', () => {
   const fichiers = [

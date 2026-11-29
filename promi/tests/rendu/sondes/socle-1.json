@@ -93,5 +93,10 @@
     "nom": "secs-texte",
     "test": "changements secs : aucun texte ne change à sa place sans transition, aucune rangée ne saute",
     "defaut": "le nom « Studio » de la barre devient « Studios » d'une image à l'autre, sans transition"
+  },
+  {
+    "nom": "volume-aura",
+    "test": "volume : l’exception de l’Aura est bornée",
+    "defaut": "un dégradé ailleurs dans l'Aura que sous la Pelote et sur un visage"
   }
 ]

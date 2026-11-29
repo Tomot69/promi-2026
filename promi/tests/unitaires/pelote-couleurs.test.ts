@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { palette } from '../../src/design/jetons.ts';
 import {
-  ajuste,
   cederIles,
   cessionIle,
   choixSol,
@@ -851,9 +850,8 @@ describe('la boucle de cession : seulement en sombre, trois tours au plus, un to
 
 /**
  * CHAQUE COULEUR TIRÉE EST UNE VALEUR EXACTE (chef de chantier, 29 nov. 2026 : « sur 200 tirages, chaque couleur tirée est une valeur exacte de la
- * palette des jetons ») — le poil, le corps et le ton de « PARTAGER MA PELOTE ». Les quatre tons d'Ingénu sont relus dans les jetons. EN CLAIR, un ton
- * qui n'a pas 3:1 sur le fond de l'Aura est ajusté dans SA teinte (Tom, v125 : « jamais noir ») : le juge l'exige alors égal à cet ajustement-là et à
- * lui seul, et compte à part combien sont exacts.
+ * palette des jetons ») — le poil, le corps et le ton de « PARTAGER MA PELOTE ». Les quatre tons d'Ingénu sont relus dans les jetons. Un ton qui n'a pas 3:1 sur le fond
+ * de l'Aura est ajusté dans SA teinte (v125, gardée par Tom le 29 nov. 2026) : le juge exige alors exactement cette valeur-là (V125).
  */
 describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la palette', () => {
   const dans = (P: readonly RGB[], c: readonly number[] | null): boolean =>
@@ -863,8 +861,27 @@ describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la 
     for (const [i, k] of (['bleu45', 'framboise54', 'mauve77', 'creme922'] as const).entries())
       expect(PALS['signal']![i], k).toEqual(hex(palette[k]));
   });
+  /**
+   * LA RÈGLE v125 (Tom, reconduite le 29 nov. 2026), relevée en faisant tourner `window._teinte` du PROTOTYPE sur son fond
+   * (la crème de l'encart #F7F0DE en clair, la seiche #050302 en sombre : `fondPage`) :
+   * pour chaque ton, la couleur que le bouton peut prendre — le ton exact s'il tient 3:1, sinon sa clarté ajustée ; un ton kaki : sorti par la chroma.
+   * En dur : un juge ne lit jamais la valeur qu'il vérifie.
+   */
+  const V125: Record<string, string[][]> = {
+    'signal/clair': [['96,138,209'], ['185,119,144'], ['156,123,197'], ['166,133,44']],
+    'signal/sombre': [['130,174,248'], ['255,184,210'], ['201,168,245'], ['239,227,199']],
+    'candide/clair': [['150,126,197'], ['177,127,91'], ['106,149,78'], ['188,119,138']],
+    'candide/sombre': [['205,180,255'], ['255,200,162'], ['189,224,168'], ['255,181,200']],
+    'irascible/clair': [['255,45,26'], ['213,111,0'], ['184,15,46'], ['43,10,10']],
+    'irascible/sombre': [['255,45,26'], ['255,138,28'], ['184,15,46'], ['121,81,78']],
+    'taciturne/clair': [['11,13,79'], ['42,42,212'], ['128,124,238'], ['138,136,163']],
+    'taciturne/sombre': [['68,86,157'], ['53,67,233'], ['143,140,255'], ['228,226,255']],
+    'gouailleur/clair': [['156,74,26'], ['212,111,7'], ['171,133,10'], ['125,139,46']],
+    'gouailleur/sombre': [['156,74,26'], ['224,122,31'], ['233,184,36'], ['125,139,46']],
+  };
   /** le juge d'une ouverture : les couleurs hors palette (vide : toutes exactes) */
   const juger = (
+    nom: string,
     P: readonly RGB[],
     clair: boolean,
     sol: readonly number[],
@@ -875,11 +892,8 @@ describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la 
     if (!dans(P, sol)) f.push(`poil ${sol.join()}`);
     if (!dans(P, co)) f.push(`corps ${String(co)}`);
     if (b.idx < 0 || !P[b.idx]) f.push(`bouton sans ton ${b.rgb.join()}`);
-    else if (!dans(P, b.rgb)) {
-      const C = ctx(P, false, clair);
-      const a = ajuste(P[b.idx]!, fondPage(C), 3);
-      if (contraste(P[b.idx]!, fondPage(C)) >= 3 || a.join() !== [...b.rgb].join()) f.push(`bouton ${b.rgb.join()}`);
-    }
+    else if (!V125[`${nom}/${clair ? 'clair' : 'sombre'}`]![b.idx]!.includes(b.rgb.join()))
+      f.push(`bouton ${b.rgb.join()}`);
     return f;
   };
   for (const nom of Object.keys(PALS))
@@ -894,7 +908,7 @@ describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la 
         for (let k = 0; k < 200; k++) {
           nouvelleOuverture(C, e, H.h, s, T0 + k * 10000);
           fautes.push(
-            ...juger(P, th === 'clair', solEffectif(C, e), corps(C, e, H.h), texteBouton(C, e, H.h)).map(
+            ...juger(nom, P, th === 'clair', solEffectif(C, e), corps(C, e, H.h), texteBouton(C, e, H.h)).map(
               (f) => `${String(k)} : ${f}`,
             ),
           );
@@ -904,10 +918,10 @@ describe('sur 200 ouvertures, chaque couleur tirée est une valeur exacte de la 
   it('la sonde : une couleur hors palette fait rougir', () => {
     const P = PALS['signal']!;
     const bon = { rgb: P[1]!, idx: 1 };
-    expect(juger(P, false, P[0]!, P[2]!, bon)).toEqual([]);
-    expect(juger(P, false, [131, 174, 248], P[2]!, bon)).toHaveLength(1);
-    expect(juger(P, false, P[0]!, [0, 0, 0], bon)).toHaveLength(1);
-    expect(juger(P, false, P[0]!, P[2]!, { rgb: [255, 184, 211], idx: 1 })).toHaveLength(1);
-    expect(juger(P, true, P[0]!, P[2]!, { rgb: [120, 80, 95], idx: 1 })).toHaveLength(1);
+    expect(juger('signal', P, false, P[0]!, P[2]!, bon)).toEqual([]);
+    expect(juger('signal', P, false, [131, 174, 248], P[2]!, bon)).toHaveLength(1);
+    expect(juger('signal', P, false, P[0]!, [0, 0, 0], bon)).toHaveLength(1);
+    expect(juger('signal', P, false, P[0]!, P[2]!, { rgb: [255, 184, 211], idx: 1 })).toHaveLength(1);
+    expect(juger('signal', P, true, P[0]!, P[2]!, { rgb: [120, 80, 95], idx: 1 })).toHaveLength(1);
   });
 });
