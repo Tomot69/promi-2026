@@ -595,7 +595,7 @@ test('R11 : dix allers-retours entre l’Aura et la Toile, puis l’arrière-pla
   const etat = (): Promise<string> =>
     ev(
       page,
-      `(()=>{const e=JSON.parse(JSON.stringify(${P_}.magasin.etat()));for(const k of Object.keys(e.autres))if(k.startsWith('promi_pelote_')||k==='promi_releve')delete e.autres[k];return JSON.stringify(e);})()`,
+      `(()=>{const e=JSON.parse(JSON.stringify(${P_}.magasin.etat()));for(const k of Object.keys(e.autres))if(k.startsWith('promi_pelote_'))delete e.autres[k];return JSON.stringify(e);})()`,
     );
   const avant = await etat();
   const noeuds = (): Promise<number> => page.evaluate(() => document.querySelectorAll('canvas').length);

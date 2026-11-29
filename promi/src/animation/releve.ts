@@ -15,11 +15,21 @@ export interface Releve {
   p95: number;
   lentes: number;
 }
-export type Noter = (r: Releve) => void;
+
+/** les vingt derniers, dans le stockage du téléphone (hors de l'état de l'app : aucun écran ne le montre, rien ne s'y resynchronise) */
+const CLE = 'promi_releve';
+function noter(r: Releve): void {
+  try {
+    const L = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Releve[];
+    localStorage.setItem(CLE, JSON.stringify(L.concat([r]).slice(-20)));
+  } catch {
+    /* stockage refusé : rien */
+  }
+}
 
 let courant = 0;
 /** relève les images pendant `ms` ; un relevé neuf remplace celui en cours */
-export function relever(nom: string, ms: number, noter: Noter, attente = 0): void {
+export function relever(nom: string, ms: number, attente = 0): void {
   const j = ++courant;
   const L: number[] = [];
   let avant = -1;

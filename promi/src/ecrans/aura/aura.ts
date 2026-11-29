@@ -20,7 +20,7 @@ import { palette } from '../../design/jetons.ts';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
 import { fondVisage } from '../fiche/mots.ts';
-import { relever, type Releve } from '../../animation/releve.ts';
+import { relever } from '../../animation/releve.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { donneesAura, type DonneesAura } from '../../metier/aura.ts';
 import { monterPelote, type Pelote } from './pelote.ts';
@@ -142,16 +142,6 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     ecrire: (k: string, v: string) => {
       magasin.noterPelote(k, v);
     },
-  };
-  /** R3 : le relevé de l'ouverture, gardé sur l'appareil (les vingt derniers) */
-  const noterReleve = (x: Releve): void => {
-    let L: unknown[] = [];
-    try {
-      L = JSON.parse(stockage.lire('promi_releve') ?? '[]') as unknown[];
-    } catch {
-      L = [];
-    }
-    stockage.ecrire('promi_releve', JSON.stringify(L.concat([x]).slice(-20)));
   };
   const G = glissiere(sh, dv, false, () => {
     remplir();
@@ -543,7 +533,7 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
         couvre = null;
         facade.couvrirToile(true);
       }, 460);
-      relever('Aura : ouverture', 1500, noterReleve, horloge().maintenant() - t0);
+      relever('Aura : ouverture', 1500, horloge().maintenant() - t0);
     });
   }
   function fermer(): void {
