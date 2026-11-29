@@ -34,6 +34,7 @@ import {
   vraieApp,
   type EcranPorte,
   ecartAdmis,
+  reposerX,
   MAC_DE_TOM,
   fermerIndex,
 } from './aides.ts';
@@ -786,6 +787,7 @@ test('le contrat visuel : les 25 propriétés de chaque élément porté égales
         await E.page.addStyleTag({ content: '#device #accPlat{box-shadow:0 0 0 2px rgb(136,136,136)!important}' });
       await ecran.prototype(P);
       await P.waitForTimeout(400);
+      await reposerX(P);
       const [rp, ra] = (await Promise.all([
         P.evaluate(`(${RELEVE_DESIGN})(${JSON.stringify([PROPS, CIBLES])})`),
         E.page.evaluate(`(${RELEVE_DESIGN})(${JSON.stringify([PROPS, CIBLES])})`),

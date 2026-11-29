@@ -677,9 +677,22 @@ tirages de couleur (le poil, le corps, le bouton : au hasard à chaque ouverture
 chargement) — masquée des deux côtés pour le pixel, jugée à part (place, opacité, dérive). EXCEPTIONS NOMMÉES de l'Aura et de son aide dans le socle (socle-1, socle-2), chacune dite dans le test : la couleur de
 « PARTAGER MA PELOTE » (tirée au hasard à chaque ouverture) et le grain du visage (tiré au hasard) aux juges des couleurs, d'aspect A et B et du
 contrat visuel ; l'ombre de dalle de l'aide (tirée au hasard) ; l'ombre de la Pelote et le visage d'un Noyau dans la liste blanche du volume
-(v139, Q627) ; la boîte rendue de la Pelote (elle roule, en temps réel) au contrat visuel ; « Ce que tu as tenu » à l'aspect B (le prototype ne le peint
-pas dans l'image des textes seuls, cause non nommée ; le texte est jugé au pixel par `aura.spec`). Le X de l'Aura et de l'aide se mesure la Pelote
+(v139, Q627) ; la boîte rendue de la Pelote (elle roule, en temps réel) au contrat visuel. Le X de l'Aura et de l'aide se mesure la Pelote
 figée et l'ombre de dalle immobile. Les colonnes qui défilent (`#auCadre`, `#auraHelp`) se déclarent `data-glisse`.
+
+### Lot 6, reprise (29 nov. 2026)
+
+**Étape 1 — « Fil, clair : X » (aspect B, 1,60 %).** Cause : le X du PROTOTYPE (lot-V157-CROIX) se pose pendant que le Fil glisse et garde sa place
+tant que l'écart reste sous 0,3 px — page au repos 302,547 pt (12 fois sur 12), page chargée 302,39 à 302,66 (4 fois sur 12) : un pixel de l'écran,
+1,60 % de l'encart. Le X de l'app est à 302,547 aux quatre commits bissectés (28148d8 vert, 52cdb16, 5776b51, 5d5da37) : aucun commit de l'app n'est
+fautif. Corrigé dans le banc, sans exception ni seuil : `reposerX` (aides.ts) fait reposer le X du prototype par son propre code, l'écran posé, avant
+le relevé (aspect B, contrat visuel) — le même protocole que `reposerCroix` (24 nov.). À 0,79 le prototype est réduit d'un bloc et l'app est fluide
+(A3) : le pixel ne s'y compare pas ; `listes-a3.spec` › « A3 : le X est à la même place dans son encart à 390 et à 330 » (sombre, clair ; sonde
+`a3-x`) juge la place du X dans l'app aux deux largeurs.
+
+**Étape 2 — « Ce que tu as tenu » sorti de l'aspect B.** Cause : le relevé cherchait ce qui recouvre un texte au CENTRE de sa boîte ; celle de « Ce que
+tu as tenu » dépasse le bas du téléphone, son centre tombait sur les écrans fermés que le prototype gare dessous, et le texte était cru couvert. Un
+centre hors du téléphone ne se juge plus ; le texte est revenu dans l'aspect B, l'exception est retirée.
 
 EXCEPTION NOMMÉE du juge de la découpe (`toile-b.spec`, H) :
 les dalles de l'Aura gardent le monde de plantation (v34) — elles passent par la seule `facade.dalleIle`, qui le déclare (`__aura`).

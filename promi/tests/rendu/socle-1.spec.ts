@@ -25,6 +25,7 @@ import {
   sonde,
   GEL,
   ecartAdmis,
+  reposerX,
 } from './aides.ts';
 
 const THEMES = ['sombre', 'clair'] as const;
@@ -221,7 +222,11 @@ function releverDansPage(): Releve {
     for (const e of dv.querySelectorAll('*')) {
       const r = e.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
-      for (const q of document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)) {
+      // un centre hors de l'appareil ne dit rien : le prototype gare ses écrans fermés sous le téléphone, ils y « couvraient » un bloc qui en
+      // dépasse (« Ce que tu as tenu » de l'Aura, son centre 20 pt sous l'appareil : le texte, bien visible, manquait à l'aspect B)
+      const [mx, my] = [r.left + r.width / 2, r.top + r.height / 2];
+      if (mx < D.left || mx > D.right || my < D.top || my > D.bottom) continue;
+      for (const q of document.elementsFromPoint(mx, my)) {
         if (q === e || e.contains(q) || q.contains(e)) break;
         if (opaque(q)) {
           recouverts.add(e);
@@ -720,6 +725,7 @@ async function releveProto(browser: Browser, theme: Theme, e: EcranPorte): Promi
     await prototype(page, lsDe(theme));
     await e.prototype(page);
     await stable(page);
+    await reposerX(page);
     const r = await page.evaluate(releverDansPage);
     const dv = await page.evaluate(() => {
       const q = document.getElementById('device')!.getBoundingClientRect();
@@ -1730,9 +1736,6 @@ test('aspect B : les textes seuls, au pixel, comme dans le prototype (≤ 0,5 % 
       // EXCEPTION NOMMÉE (Tom, 25 nov. 2026) : hors macOS, le X d'une croix (PromiLate 29,5) est dessiné par les polices de la machine à 1 pt
       // de son encre sur l'iPhone — il est jugé là par « × FERMER est un seul X », à 1 pt près ; sur macOS, ici, au pixel
       if (process.platform !== 'darwin' && p.texte.trim() === 'X') continue;
-      // EXCEPTION NOMMÉE (lot 6) : « Ce que tu as tenu » de l'Aura — le prototype ne le peint pas dans l'image des textes seuls (sa couleur, sa
-      // place et sa visibilité y sont pourtant celles qu'on voit : aspect A) ; cause non nommée. Jugé au pixel par aura.spec, aux deux thèmes
-      if (nom.startsWith('Aura') && p.texte === 'Ce que tu as tenu') continue;
       if (part > 0.005 && !ecartAdmis(nom, p.texte, 'color')) {
         fautes.push(`${nom} : « ${p.texte} » ${(100 * part).toFixed(2)} % des pixels écartés`);
         ecrire(`${nom} ${p.texte}`.replace(/[^\wÀ-ÿ]+/g, '-').slice(0, 60), app.pngTextes, proto!.pngTextes);

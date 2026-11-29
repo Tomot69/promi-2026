@@ -797,6 +797,22 @@ export async function deuxPilotes(
   return { P, A, erreurs };
 }
 
+/**
+ * LE MÊME PROTOCOLE, EN TEMPS RÉEL, pour toute croix visible du prototype (aspect A et B, couleurs, contrat visuel) : il la place pendant que
+ * l'écran glisse, puis garde cette place tant que l'écart est sous 0,3 px (`lot-V157-CROIX`) — au calme 302,547 pt, douze fois sur douze (comme
+ * la vraie app, à chaque commit) ; page chargée, de 302,39 à 302,66 : un pixel de l'écran (« Fil, clair : X », 1,60 %). L'écran posé, le banc lui
+ * fait reposer sa croix par sa propre passe, depuis une place écartée d'un point. Rien d'autre n'est touché.
+ */
+export async function reposerX(P: Page): Promise<void> {
+  await P.evaluate(() => {
+    for (const x of document.querySelectorAll<HTMLElement>('.x157'))
+      for (const c of ['left', 'top'] as const)
+        if (x.style[c]) x.style.setProperty(c, `${String(parseFloat(x.style[c]) + 1)}px`, 'important');
+    (window as unknown as { _croix: { passe(): void } })._croix.passe();
+  });
+  await P.waitForTimeout(150);
+}
+
 /** le protocole nommé du X (ci-dessus) : la croix de la fiche du prototype reposée par sa propre passe, puis vérifiée — aussi après un
  *  changement de la fiche qui la laisse à sa place d'avant (l'instant « tenir », sous Linux : relevé de la CI du 24 nov.) */
 export async function reposerCroix(P: Page): Promise<void> {

@@ -98,3 +98,47 @@ for (const theme of ['sombre', 'clair'] as const)
     }
     expect(fautes).toEqual([]);
   });
+
+/** la place du X dans son encart, quelle que soit la largeur (« Fil, clair : X », lot 6) : à 390 et à 330, la même distance au bord droit et au haut
+ *  de l'encart, sur l'Index, le Fil, l'Aura et son aide (au pixel à 390 : aspect B) */
+for (const theme of ['sombre', 'clair'] as const)
+  test(`A3 : le X est à la même place dans son encart à 390 et à 330, sur l'Index, le Fil, l'Aura et son aide : ${theme}`, async ({
+    page,
+  }) => {
+    const ls = { ...stockageFiches(), promi_prenom: 'Tom', promi_theme: theme === 'clair' ? 'light' : 'dark' };
+    for (const [f, o] of [
+      ['indexSheet', `${P_}.index().ouvrir()`],
+      ['feedView', `${P_}.fil().ouvrir()`],
+      ['auraScreen', `${P_}.nav.ouvrir('aura')`],
+      ['auraHelp', `${P_}.nav.ouvrir('aideAura')`],
+    ] as const) {
+      const r: number[][] = [];
+      for (const [w, h] of [
+        [390, 844],
+        [330, 714],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await vraieApp(page, ls);
+        // la sonde (sur « … clair ») : le X du Fil décalé d'un pixel de l'écran à la petite largeur
+        if (sonde('a3-x') && w === 330)
+          await page.addStyleTag({
+            content: '#feedView .closeb{margin-right:0.34px!important;transform:translateX(0.34px)}',
+          });
+        await page.evaluate(o);
+        await page.waitForTimeout(900);
+        r.push(
+          await page.evaluate((f) => {
+            const p = document.querySelector(`#${f} .enh`)!.getBoundingClientRect();
+            const x = document.querySelector(`#${f} .cb-mot`)!.getBoundingClientRect();
+            return [p.right - x.right, x.top - p.top, p.right - x.left];
+          }, f),
+        );
+      }
+      r[0]!.forEach((v, i) => {
+        expect(
+          Math.abs(v - r[1]![i]!),
+          `${f} : la cote ${String(i)} du X, à 390 (${String(v)}) et à 330 (${String(r[1]![i]!)})`,
+        ).toBeLessThan(0.1);
+      });
+    }
+  });
