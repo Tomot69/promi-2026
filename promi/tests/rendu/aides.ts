@@ -73,7 +73,7 @@ export function pagePlusDeterministe(ls: Record<string, string>): Record<string,
 
 // ÉCART VOULU AU PROTOTYPE (D3, C-335, Tom) : seul, le « + » des membres est plus gros dans l'app — transparent des deux côtés dans les images comparées
 // au prototype (il garde sa place et son doigt) ; `fiche-membres.spec` le juge. Le prototype dit « seul » par un attribut que le banc pose (`prototype`).
-const PLUS_SEUL = 'body[data-banc-seul] #cerclePlusMembres,.fi-plus-membres.fi-plus-seul{opacity:0!important}';
+const PLUS_SEUL = 'body[data-banc-seul] #cerclePlusMembres svg,.fi-plus-membres.fi-plus-seul svg{opacity:0!important}';
 export const GEL =
   PLUS_SEUL +
   '*,*::before,*::after{animation:none!important;transition:none!important}' +
@@ -118,17 +118,16 @@ export async function prototype(page: Page, ls: Record<string, string>): Promise
   });
   // « seul » sur la fiche ouverte (D3) : aucun autre disque que « Toi », ou un Cercle « Avec toi seulement »
   await page.evaluate(() => {
-    const q = document.getElementById('dptQui');
-    const a = document.getElementById('dAura');
-    if (!q || !a) return;
+    const d = document.getElementById('detailPoster');
+    if (!d) return;
     const dire = (): void => {
+      const a = document.getElementById('dAura');
       const s =
-        /Avec toi seulement/.test(q.textContent ?? '') ||
-        (!!a.querySelector('.kring') && !a.querySelector('.kring:not(.kring-moi)'));
+        /Avec toi seulement/.test(document.getElementById('dptQui')?.textContent ?? '') ||
+        (!!a?.querySelector('.kring') && !a.querySelector('.kring:not(.kring-moi)'));
       if (s !== document.body.hasAttribute('data-banc-seul')) document.body.toggleAttribute('data-banc-seul', s);
     };
-    const o = new MutationObserver(dire);
-    for (const e of [q, a]) o.observe(e, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(dire).observe(d, { childList: true, subtree: true, characterData: true });
     dire();
   });
   if (x[0] !== x[1]) throw new Error(`le prototype : la taille du X n'est pas celle des titres (${JSON.stringify(x)})`);
@@ -449,7 +448,8 @@ const LISTE = (nom: string, feuille: string, app: string, proto: string, horsApp
   ...(horsAppareil ? { horsAppareil: true as const } : {}),
   ouvrir: async (p) => {
     await p.evaluate(app);
-    await p.waitForFunction((f) => !!document.querySelector(`#${f}.couvre`), feuille, { timeout: 10000 });
+    // (l'Aura se prépare avant de glisser, R1 : sous une machine chargée, plusieurs secondes)
+    await p.waitForFunction((f) => !!document.querySelector(`#${f}.couvre`), feuille, { timeout: 60000 });
     await p.waitForTimeout(500);
   },
   prototype: async (p) => {
@@ -505,7 +505,8 @@ export const ECRANS_PORTES: EcranPorte[] = [
   LISTE(
     'aide de l’Aura',
     'auraHelp',
-    `(() => { ${P_}.nav.ouvrir('aura'); ${P_}.nav.ouvrir('aideAura'); })()`,
+    // (l'Aura arrivée, comme pour qui la touche : son « i » n'existe que sur elle)
+    `(async () => { ${P_}.nav.ouvrir('aura'); while (!${P_}.aura().ouvert()) await new Promise((s) => setTimeout(s, 50)); ${P_}.nav.ouvrir('aideAura'); })()`,
     `(() => { document.getElementById('souffleBtn').click(); setTimeout(() => document.getElementById('auraInfoBtn').click(), 1200); })()`,
   ),
 ];

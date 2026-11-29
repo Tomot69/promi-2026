@@ -70,6 +70,8 @@ const JOUR_PX = 3;
 
 export interface Aura {
   ouvrir(avant?: () => void): void;
+  /** on revient de l'aide : la même Pelote, tout de suite */
+  revenir(avant: () => void): void;
   fermer(): void;
   ouvert(): boolean;
   /** pour les juges : la Pelote (figer la vue, poser une vue, peindre), la colonne posée */
@@ -521,20 +523,30 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     const t0 = horloge().maintenant();
     pel.ouvrir(() => {
       avant?.();
-      G.ouvrir();
-      placer();
-      caler();
-      horloge().image(() => {
-        caler();
-        horloge().minuteur(caler, 500);
-      });
-      // R3 : l'Aura arrivée (la glissière : 420 ms), la Toile dessous ne dessine plus
-      couvre = horloge().minuteur(() => {
-        couvre = null;
-        facade.couvrirToile(true);
-      }, 460);
+      paraitre();
       relever('Aura : ouverture', 1500, horloge().maintenant() - t0);
     });
+  }
+  function revenir(avant: () => void): void {
+    if (!G.ouvert() && pel.reprendre()) {
+      avant();
+      paraitre();
+    } else ouvrir(avant);
+  }
+  /** l'Aura glisse, la Pelote pleine */
+  function paraitre(): void {
+    G.ouvrir();
+    placer();
+    caler();
+    horloge().image(() => {
+      caler();
+      horloge().minuteur(caler, 500);
+    });
+    // R3 : l'Aura arrivée (la glissière : 420 ms), la Toile dessous ne dessine plus
+    couvre = horloge().minuteur(() => {
+      couvre = null;
+      facade.couvrirToile(true);
+    }, 460);
   }
   function fermer(): void {
     if (couvre != null) horloge().annuleMinuteur(couvre);
@@ -546,7 +558,7 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
   nav.poser('aura', () => {
     ouvrir();
   });
-  return { ouvrir, fermer, ouvert: G.ouvert, pelote: () => pel, colonne: () => col };
+  return { ouvrir, revenir, fermer, ouvert: G.ouvert, pelote: () => pel, colonne: () => col };
 }
 
 /** le grain d'un visage (`_NOISE` : un bruit 96 × 96) — tiré d'une graine fixe : la même image d'une ouverture à l'autre */
