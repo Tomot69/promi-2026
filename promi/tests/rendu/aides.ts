@@ -625,7 +625,9 @@ export async function fermerFiche(page: Page): Promise<void> {
  * redescendent ou repartent à droite, 0,4 s) ; lot 6 : l'Aura de même
  */
 export async function fermerIndex(page: Page): Promise<void> {
+  // l'Aura touchée mais encore en préparation (R1 : elle ne glisse qu'ensuite) : son ouverture est annulée, sinon elle arriverait plus tard
   const ouvert = (await page.evaluate(`(() => { let o = false;
+    if (${P_}.aura && ${P_}.aura() && !${P_}.aura().ouvert()) ${P_}.aura().fermer();
     for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()]]) { const e = document.getElementById(id);
       if (e && !e.hidden && !e.classList.contains('ix-bas') && f) { f.fermer(); o = true; } }
     return o; })()`)) as boolean;
