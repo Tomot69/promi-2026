@@ -1611,10 +1611,16 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     const fin = { base: mise.base, amp: mise.amp, hz: mise.hz };
     const H0 = av.base + av.amp + 60 + av.hz;
     const H1 = fin.base + fin.amp + 60 + fin.hz;
-    const t0 = h.maintenant();
+    // C-234 (v180b) : l'avancée bornée à 34 ms par image — une image longue ne fait pas sauter la phrase (l'app l'avait perdu : le juge de la saisie
+    // le prenait, par intermittence, sous la charge)
+    let acc = 0;
+    let tp = h.maintenant();
     const bas = cs.offsetHeight - av.ph;
     const pas = (): void => {
-      const p = Math.min(1, (h.maintenant() - t0) / DUREE_MV);
+      const tn = h.maintenant();
+      acc += Math.min(34, tn - tp);
+      tp = tn;
+      const p = Math.min(1, acc / DUREE_MV);
       const e = doux(p);
       const l = (a: number, b: number): number => a + (b - a) * e;
       vue = { base: l(av.base, fin.base), amp: l(av.amp, fin.amp), hz: l(av.hz, fin.hz) };

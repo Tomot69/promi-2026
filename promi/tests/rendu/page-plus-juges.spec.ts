@@ -1154,25 +1154,13 @@ for (const nat of ['promi', 'chiche', 'nuee'] as const)
         Math.abs(ouvert[i0]!.ph - phPosee),
         'la première image qui bouge n’est pas la place finale',
       ).toBeGreaterThan(course * 0.3);
-      // ⚑ 28 nov. 2026 (Tom : « aucun test instable ; nomme la cause ») — LA CAUSE DE L'INSTABILITÉ : le mouvement suit l'HORLOGE (360 ms) ;
-      // sous une charge du Mac (40 à 130 relevés : un autre projet), une image dure 100 à 250 ms et le mouvement y avance d'autant — un pas
-      // de 40 à 50 % de la course, sans qu'aucune image n'ait sauté. Un pas ne se juge donc que sur une image PROPRE (34 ms au plus) — ce que
-      // `sauts` de page-plus-2c fait déjà — ; moins de trois images propres pendant le mouvement : la cadence n'est pas jugée (C-227 §5), et
-      // le test le dit (son annotation), il ne passe pas en silence.
-      const propres = ouvert
-        .slice(i0)
-        .map((m, k, a) => (k && m.t - a[k - 1]!.t <= 34 ? Math.abs(m.ph - a[k - 1]!.ph) : null))
-        .filter((x): x is number => x != null);
-      if (propres.length < 3)
-        test.info().annotations.push({
-          type: 'non jugé',
-          description: `cadence du mouvement de la saisie (${nat}) : ${String(propres.length)} image(s) propre(s) — la machine chargée`,
-        });
-      else
-        expect(
-          Math.max(...propres),
-          `aucun pas au-delà de 35 % de la course (${course.toFixed(0)} pt), sur une image propre`,
-        ).toBeLessThanOrEqual(course * 0.35 + 0.5);
+      // ⚑ 29 nov. 2026 — LA CAUSE DE L'INSTABILITÉ ÉTAIT DANS L'APP : le mouvement avançait de toute la durée d'une image longue (C-234, v180b : 34 ms
+      // au plus par image, perdu au portage). Corrigé ; le pas se juge de nouveau sur TOUTES les images, quelle que soit la charge : 34 ms font
+      // 19 % de la course au plus fort de la courbe (36 ms deux fois de suite : 35 %)
+      expect(
+        Math.max(...ouvert.slice(i0).map((m, k, a) => (k ? Math.abs(m.ph - a[k - 1]!.ph) : 0))),
+        `aucun pas au-delà de 35 % de la course (${course.toFixed(0)} pt)`,
+      ).toBeLessThanOrEqual(course * 0.35 + 0.5);
     }
     if (nat !== 'nuee') {
       const d = await page.evaluate(() => {
