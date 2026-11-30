@@ -1,0 +1,680 @@
+/**
+ * L'ÉCRAN PARTAGER (lot 6c ; le prototype : `#shareScreen` refondu — lot-PARTAGE-PLEIN, la feuille, lot-V15, v117, v137, v141, v164b) — l'image entière,
+ * coins pleins, la plus grande possible entre le titre et les boutons (Tom, 18 sept. et 30 nov. 2026) ; sous elle la ligne « Ma Toile · Story », qui monte
+ * et découvre ses réglages ; « Inviter », « Partager ». L'image du partage est l'aperçu, peint à 3840 (Q114) : elle se prépare au repos (jamais pendant une
+ * animation, jamais sous un doigt), et la feuille du téléphone ne s'ouvre que dans le geste.
+ */
+import './partager.css';
+import type { Facade } from '../../moteur/facade.ts';
+import type { Magasin } from '../../etat/magasin.ts';
+import type { Navigation } from '../../navigation/navigation.ts';
+import type { Parole } from '../../donnees/schema.ts';
+import type { Dessin } from '../page-plus/dessin.ts';
+import { dessinPose } from '../page-plus/dessin.ts';
+import { dessinsCercles } from '../../metier/cercle.ts';
+import {
+  boiteApercu,
+  cadrer,
+  FORMATS,
+  placePelote,
+  taille,
+  type Boite,
+  type CleFormat,
+  type Folio,
+  type Sujet,
+} from '../../metier/partage.ts';
+import { el, surToucher } from '../commun.ts';
+import { encart, glissiere } from '../liste/ecran-liste.ts';
+import { toast } from '../feuilles/feuilles.ts';
+import { horloge } from '../../animation/horloge.ts';
+import { mouvementPlie, reduit } from '../../animation/plie.ts';
+import { chargerTrace } from '../../animation/trace/trace.ts';
+import { relever } from '../../animation/releve.ts';
+import { partagerImage, partagerTexte } from '../../natif/partage.ts';
+import { TEXTES_PARTAGER as TXT } from '../../textes/partager.ts';
+import { oublierTampons, peindreImage, type DemandeImage } from './image.ts';
+
+export interface Partager {
+  ouvrir(arg?: string | number): void;
+  fermer(): void;
+  ouvert(): boolean;
+  /** le juge : l'image du partage, telle qu'elle partira ; et où en est sa préparation */
+  image(): HTMLCanvasElement;
+  etat(): { sujet: Sujet; format: CleFormat; pret: boolean; panneau: boolean; prepares: number; folio: Folio | null };
+}
+export interface HotePartager {
+  /** l'image de la Pelote (null : pas encore prête) ; la préparer, puis rappeler */
+  pelote(): { image(): HTMLCanvasElement | null; preparerImage(pret: () => void): void } | null;
+}
+/** la ligne : fermée, son haut à 158 du bas ; ouverte, à 120 du haut */
+const LIGNE = { bas: 158, haut: 120 } as const;
+/** l'appui qui prend la Pelote dans le Folio (v15), et ce qu'un doigt bouge avant d'être un glissé */
+const APPUI = 420;
+const JEU = 10;
+/** le calme avant de préparer l'image du partage */
+const CALME = 500;
+
+export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation, hote: HotePartager): Partager {
+  const dv = facade.appareil();
+  const h = horloge();
+  const clair = (): boolean => dv.classList.contains('light');
+  const sh = el('div', { id: 'shareScreen', class: 'ecran-liste ecran-partager', role: 'dialog' });
+  sh.hidden = true;
+  const { plateau, titre, croix, poserEncart } = encart(TXT.titre, true);
+  const zone = el('div', { id: 'shWrap', class: 'sh-image', role: 'img', 'aria-label': TXT.apercu });
+  const cv = el('canvas', { id: 'shCanvas' });
+  const aide = el('div', { class: 'sh-aide' });
+  zone.append(cv, aide);
+  const ligne = el('div', { id: 'shcPeaufiner', class: 'sh-ligne', role: 'button', 'aria-expanded': 'false' });
+  const mot = el('span', { class: 'shp-t' });
+  const chev = el('i', { class: 'shp-c', 'aria-hidden': 'true' });
+  chev.textContent = TXT.chevron;
+  ligne.append(mot, chev);
+  const panneau = el('div', { id: 'shcPile', class: 'sh-panneau', 'data-glisse': '', 'data-defile': '1' });
+  panneau.hidden = true;
+  const bInviter = el('button', { id: 'shInviteBtn', type: 'button', class: 'sh-bouton' });
+  bInviter.textContent = TXT.inviter;
+  const bPartager = el('button', { id: 'shShareBtn', type: 'button', class: 'sh-bouton plein' });
+  bPartager.textContent = TXT.partager;
+  sh.append(zone, panneau, ligne, bInviter, bPartager, plateau);
+  dv.appendChild(sh);
+
+  // ── CE QU'ON PARTAGE ──
+  const S = {
+    sujet: 'toile' as Sujet,
+    format: 'story' as CleFormat,
+    fondClair: false,
+    texte: true,
+    qr: false,
+    pelote: null as { r: number; c: number } | null,
+    place: { r: 1, c: 0 },
+    zoom: { zoom: 1, fx: 0, fy: 0 },
+    tenue: null as { x: number; y: number } | null,
+  };
+  /** le partage d'une fiche (C-097, v117) : une parole, ou un Cercle */
+  let fiche: { id?: number; cercle?: string } | null = null;
+  let panneauOuvert = false;
+  let boite: Boite = boiteApercu('story', false);
+  const ecranL = (): number => sh.offsetWidth || dv.offsetWidth || 390;
+  const ecranH = (): number => sh.offsetHeight || dv.offsetHeight || 844;
+  const placeDe = (o: boolean): Boite => boiteApercu(S.format, o, ecranL(), ecranH());
+  let folio: Folio | null = null;
+
+  const plantees = (): Parole[] => magasin.etat().paroles.filter((p) => !p.draft && !p.suite?.['req']);
+  const masques = (): Record<string, true> => magasin.etat().partageMasque as Record<string, true>;
+  const sujet = (): Sujet => (fiche ? 'folio' : S.sujet);
+  const mention = (): boolean => magasin.etat().autres['promi_dessin_mention'] !== '0';
+  const montree = (d: Dessin | null | undefined): Dessin | null => (d && dessinPose(d) && !d.masque ? d : null);
+  const dessinDe = (p: Parole): Dessin | null => montree(p.suite?.['dessin'] as Dessin | undefined);
+  function paroles(): Parole[] {
+    const L = plantees();
+    if (fiche?.id != null) return L.filter((p) => p.id === fiche!.id);
+    if (fiche?.cercle) return L.filter((p) => p.nuee === fiche!.cercle);
+    const m = masques();
+    return L.filter((p) => !m[String(p.id)]);
+  }
+  function dessinSeul(): DemandeImage['dessin'] {
+    if (!fiche) return null;
+    if (fiche.cercle) {
+      const d = montree(dessinsCercles(magasin.etat().autres)[fiche.cercle] as Dessin | undefined);
+      return d ? { d, nature: TXT.natures.nuee, mention: mention() } : null;
+    }
+    const p = plantees().find((q) => q.id === fiche!.id);
+    const d = p ? dessinDe(p) : null;
+    return p && d ? { d, nature: p.chiche ? TXT.natures.chiche : TXT.natures.promi, mention: mention() } : null;
+  }
+  function demande(W: number, H: number, k: number, pour: DemandeImage['pour']): DemandeImage {
+    return {
+      pour,
+      geste: pour === 'apercu' && ptrs.size > 0,
+      sujet: sujet(),
+      W,
+      H,
+      k,
+      clair: clair(),
+      fondClair: S.fondClair,
+      texte: S.texte,
+      qr: S.qr,
+      paroles: paroles(),
+      masques: masques(),
+      zoom: S.zoom,
+      pelote: fiche ? null : S.pelote,
+      tenue: S.tenue,
+      dessin: dessinSeul(),
+      imagePelote: () => hote.pelote()?.image() ?? null,
+      vide: TXT.vide,
+    };
+  }
+  const dpr = (): number => Math.min(3, window.devicePixelRatio || 1);
+  function apercu(c: HTMLCanvasElement = cv): void {
+    const k = dpr();
+    folio = peindreImage(c, demande(Math.round(boite.w * k), Math.round(boite.h * k), k, 'apercu'), facade, dessinDe);
+    perimer();
+  }
+  function image(): HTMLCanvasElement {
+    const { W, H } = taille(S.format);
+    const c = (grand ??= document.createElement('canvas'));
+    peindreImage(c, demande(W, H, W / placeDe(false).w, 'partage'), facade, dessinDe);
+    return c;
+  }
+  let grand: HTMLCanvasElement | null = null;
+
+  // ── L'IMAGE DU PARTAGE SE PRÉPARE AU REPOS ──
+  let pret: string | null = null;
+  let jeton = 0;
+  let prepares = 0;
+  let doigts = 0;
+  let tDoigt = 0;
+  const bouge = (): boolean =>
+    doigts > 0 ||
+    h.maintenant() - tDoigt < CALME ||
+    !h.libre() ||
+    sh.getAnimations({ subtree: true }).some((a) => a.effect?.getTiming().iterations !== Infinity);
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const)
+    sh.addEventListener(
+      t,
+      () => {
+        tDoigt = h.maintenant();
+        if (t === 'pointerdown') doigts++;
+        else if (t !== 'pointermove') doigts = Math.max(0, doigts - 1);
+      },
+      { capture: true, passive: true },
+    );
+  /** l'image a changé : celle qui était prête ne vaut plus */
+  function perimer(): void {
+    pret = null;
+    const j = ++jeton;
+    const essai = (): void => {
+      if (j !== jeton || sh.hidden) return;
+      if (bouge()) {
+        h.minuteur(essai, 250);
+        return;
+      }
+      prepares++;
+      image().toBlob((b) => {
+        if (!b || j !== jeton) return;
+        const r = new FileReader();
+        r.onload = () => {
+          if (j === jeton && typeof r.result === 'string') pret = r.result.split(',')[1] ?? null;
+        };
+        r.readAsDataURL(b);
+      }, 'image/png');
+    };
+    h.minuteur(essai, CALME);
+  }
+
+  // ── L'IMAGE CHANGE : la neuve se découvre de gauche à droite sur l'ancienne (C-271), sa boîte va en douceur à sa place ──
+  let copie: HTMLCanvasElement | null = null;
+  let arrete: (() => void) | null = null;
+  function poser(b: Boite): void {
+    boite = b;
+    zone.style.left = `${String(b.x)}px`;
+    zone.style.top = `${String(b.y)}px`;
+    zone.style.width = `${String(b.w)}px`;
+    zone.style.height = `${String(b.h)}px`;
+  }
+  function changer(): void {
+    arrete?.();
+    copie?.remove();
+    const de = boite;
+    const vers = placeDe(panneauOuvert);
+    copie = el('canvas', { class: 'sh-avant', 'aria-hidden': 'true' });
+    copie.width = cv.width;
+    copie.height = cv.height;
+    copie.getContext('2d')?.drawImage(cv, 0, 0);
+    const c = copie;
+    zone.insertBefore(c, cv.nextSibling);
+    boite = vers;
+    apercu();
+    arrete = mouvementPlie(
+      (e) => {
+        poser({
+          x: de.x + (vers.x - de.x) * e,
+          y: de.y + (vers.y - de.y) * e,
+          w: de.w + (vers.w - de.w) * e,
+          h: de.h + (vers.h - de.h) * e,
+        });
+        c.style.clipPath = `inset(0 0 0 ${(e * 100).toFixed(2)}%)`;
+      },
+      () => {
+        c.remove();
+        if (copie === c) copie = null;
+        poser(vers);
+      },
+    );
+  }
+
+  // ── LA LIGNE ET SES RÉGLAGES ──
+  const motLigne = (): string =>
+    panneauOuvert ? TXT.peaufiner : `${TXT.sujets[sujet()]} · ${FORMATS.find((f) => f[0] === S.format)![1]}`;
+  // le mot se détrace, puis le neuf se trace ; deux touchers rapprochés : il finit, puis passe au dernier voulu (jamais une ligne vide)
+  let enTransition = false;
+  function direLigne(): void {
+    if (enTransition) return;
+    const ancien = mot.textContent;
+    const neuf = motLigne();
+    if (neuf === ancien) return;
+    if (reduit() || !ancien) {
+      mot.textContent = neuf;
+      return;
+    }
+    const t = chargerTrace();
+    enTransition = true;
+    const fin = (): void => {
+      if (!enTransition) return;
+      enTransition = false;
+      direLigne();
+    };
+    t.trace(mot, null, {
+      inverse: true,
+      surFin: () => {
+        mot.textContent = motLigne();
+        t.trace(mot, null, { surFin: fin });
+      },
+    });
+  }
+  let pPanneau = 0;
+  let arretePanneau: (() => void) | null = null;
+  function ouvrirPanneau(o: boolean): void {
+    if (o === panneauOuvert) return;
+    panneauOuvert = o;
+    ligne.setAttribute('aria-expanded', String(o));
+    if (o) {
+      batirPanneau();
+      panneau.hidden = false;
+      panneau.scrollTop = 0;
+    }
+    direLigne();
+    arretePanneau?.();
+    const p0 = pPanneau;
+    const p1 = o ? 1 : 0;
+    const de = boite;
+    const vers = placeDe(o);
+    const monte = LIGNE.haut - (ecranH() - LIGNE.bas);
+    relever(`Partager : réglages ${o ? 'ouverts' : 'fermés'}`, 460);
+    arretePanneau = mouvementPlie(
+      (e) => {
+        pPanneau = p0 + (p1 - p0) * e;
+        ligne.style.transform = `translateY(${(pPanneau * monte).toFixed(2)}px)`;
+        chev.style.transform = `rotate(${(-90 * pPanneau).toFixed(1)}deg)`;
+        panneau.style.clipPath = `inset(${((1 - pPanneau) * 100).toFixed(2)}% 0 0 0 round 30px)`;
+        poser({
+          x: de.x + (vers.x - de.x) * e,
+          y: de.y + (vers.y - de.y) * e,
+          w: de.w + (vers.w - de.w) * e,
+          h: de.h + (vers.h - de.h) * e,
+        });
+      },
+      () => {
+        poser(vers);
+        if (o) panneau.style.clipPath = '';
+        else panneau.hidden = true;
+        apercu();
+      },
+    );
+  }
+  /** une rangée : son libellé, ses pastilles (`on` : choisie) */
+  function rangee(cle: string, lab: string, cls: string): { r: HTMLElement; p: HTMLElement } {
+    const r = el('div', { class: 'sh-reg', 'data-reg': cle });
+    const l = el('div', { class: 'l' });
+    l.textContent = lab;
+    const p = el('div', { class: `sh-pastilles ${cls}` });
+    r.append(l, p);
+    return { r, p };
+  }
+  function pastille(mots: string | readonly [string, string], on: boolean, f: (b: HTMLElement) => void): HTMLElement {
+    const b = el('button', { type: 'button', class: `sh-p${on ? ' on' : ''}`, 'aria-pressed': String(on) });
+    if (typeof mots === 'string') b.textContent = mots;
+    else {
+      b.classList.add('deux');
+      const t = el('b');
+      t.textContent = mots[0];
+      const s = el('em');
+      s.textContent = mots[1];
+      b.append(t, s);
+    }
+    surToucher(b, () => {
+      f(b);
+    });
+    return b;
+  }
+  const mettre = (b: HTMLElement, on: boolean): void => {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  };
+  const un = (p: HTMLElement, b: HTMLElement): void => {
+    for (const x of p.children) mettre(x as HTMLElement, x === b);
+  };
+  /** un choix parmi plusieurs */
+  function choix<T>(
+    p: HTMLElement,
+    L: ReadonlyArray<readonly [T, string | readonly [string, string]]>,
+    v: T,
+    f: (x: T) => void,
+  ): void {
+    for (const [x, m] of L)
+      p.appendChild(
+        pastille(m, x === v, (b) => {
+          if (b.classList.contains('on')) return;
+          un(p, b);
+          f(x);
+        }),
+      );
+  }
+  /** les rangées qui ne valent que pour un sujet : elles se plient et se déplient (C-348) */
+  function rangeesDuSujet(anime: boolean): void {
+    for (const [cle, oui] of [
+      ['image', sujet() === 'folio'],
+      ['fond', sujet() !== 'toile'],
+    ] as const) {
+      const r = panneau.querySelector<HTMLElement>(`[data-reg="${cle}"]`);
+      if (!r || (r.dataset['montre'] === '1') === oui) continue;
+      r.dataset['montre'] = oui ? '1' : '0';
+      const de = r.hidden ? 0 : r.offsetHeight;
+      r.hidden = false;
+      r.style.height = '';
+      const plein = r.offsetHeight;
+      const fin = (): void => {
+        r.hidden = !oui;
+        r.style.height = r.style.overflow = r.style.paddingTop = '';
+      };
+      if (!anime || reduit()) {
+        fin();
+        continue;
+      }
+      r.style.overflow = 'hidden';
+      mouvementPlie((e) => {
+        r.style.height = `${(de + ((oui ? plein : 0) - de) * e).toFixed(2)}px`;
+      }, fin);
+    }
+  }
+  function batirPanneau(): void {
+    panneau.replaceChildren();
+    const e = magasin.etat();
+    if (!fiche) {
+      const a = rangee('sujet', TXT.rangees.sujet, 'sujets');
+      choix(a.p, Object.entries(TXT.sujets) as Array<[Sujet, string]>, S.sujet, (x) => {
+        S.sujet = x;
+        S.zoom = { zoom: 1, fx: 0, fy: 0 };
+        rangeesDuSujet(true);
+        dire(x === 'toile');
+        if (x === 'pelote') avecPelote(changer);
+        else changer();
+      });
+      const im = rangee('image', TXT.rangees.image, 'petites');
+      im.p.appendChild(
+        pastille(TXT.pelote, !!S.pelote, (b) => {
+          S.pelote = S.pelote ? null : { ...S.place };
+          mettre(b, !!S.pelote);
+          if (S.pelote) avecPelote(changer);
+          else changer();
+        }),
+      );
+      const q = rangee('promi', TXT.rangees.promi, 'petites');
+      const m = masques();
+      for (const p of plantees())
+        q.p.appendChild(
+          pastille(p.title || '', !m[String(p.id)], (b) => {
+            const on = !b.classList.contains('on');
+            mettre(b, on);
+            magasin.masquerAuPartage(p.id, !on);
+            changer();
+          }),
+        );
+      panneau.append(a.r, im.r, q.r);
+    }
+    const f = rangee('format', TXT.rangees.format, 'formats');
+    choix(
+      f.p,
+      FORMATS.map(([k, n, r]) => [k, [n, r]] as const),
+      S.format,
+      (x) => {
+        S.format = x;
+        changer();
+      },
+    );
+    const fd = rangee('fond', TXT.rangees.fond, 'petites');
+    choix(fd.p, [[false, TXT.fonds[0]] as const, [true, TXT.fonds[1]] as const], S.fondClair, (x) => {
+      S.fondClair = x;
+      changer();
+    });
+    const qr = rangee('qr', TXT.rangees.qr, 'petites');
+    qr.p.appendChild(
+      pastille(TXT.qr, S.qr, (b) => {
+        S.qr = !S.qr;
+        mettre(b, S.qr);
+        changer();
+      }),
+    );
+    const t = rangee('texte', TXT.rangees.texte, 'petites');
+    choix(t.p, [[true, TXT.textes[0]] as const, [false, TXT.textes[1]] as const], S.texte, (x) => {
+      S.texte = x;
+      changer();
+    });
+    const mt = rangee('mention', TXT.rangees.mention, 'petites');
+    choix(
+      mt.p,
+      [[true, TXT.mentions[0]] as const, [false, TXT.mentions[1]] as const],
+      e.autres['promi_dessin_mention'] !== '0',
+      (x) => {
+        magasin.mentionDessin(x);
+        changer();
+      },
+    );
+    panneau.append(f.r, fd.r, qr.r, t.r, mt.r);
+    for (const c of ['image', 'fond']) {
+      const r = panneau.querySelector<HTMLElement>(`[data-reg="${c}"]`);
+      if (r) r.dataset['montre'] = '1';
+    }
+    rangeesDuSujet(false);
+  }
+  /** la Pelote prête (elle se prépare avant de paraître : jamais une image vide) */
+  function avecPelote(f: () => void): void {
+    const P = hote.pelote();
+    if (!P) f();
+    else P.preparerImage(f);
+  }
+
+  // ── « pince pour zoomer · glisse pour placer » : elle se trace quand on choisit Ma Toile, et se détrace au premier toucher de l'image ──
+  let aidee = false;
+  function dire(oui: boolean): void {
+    if (oui === aidee) return;
+    aidee = oui;
+    const t = reduit() ? null : chargerTrace();
+    if (oui) {
+      aide.textContent = TXT.aide;
+      aide.classList.add('la');
+      t?.trace(aide, null);
+      return;
+    }
+    const fin = (): void => {
+      if (aidee) return;
+      aide.classList.remove('la');
+      aide.textContent = '';
+    };
+    if (t) t.trace(aide, null, { inverse: true, surFin: fin });
+    else fin();
+  }
+
+  // ── LES GESTES DE L'IMAGE : Ma Toile se pince et se place ; dans le Folio, un appui prend la Pelote ──
+  const ptrs = new Map<number, { x: number; y: number }>();
+  let base: { dist: number; x: number; y: number; z: typeof S.zoom } | null = null;
+  let m: number | null = null;
+  let image1: number | null = null;
+  let boug = false;
+  const local = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
+    const r = zone.getBoundingClientRect();
+    const k = r.width / boite.w || 1;
+    return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+  };
+  const milieu = (): { x: number; y: number; d: number } => {
+    const L = [...ptrs.values()];
+    const a = L[0]!;
+    const b = L[1] ?? a;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  const partir = (): void => {
+    if (!ptrs.size) {
+      base = null;
+      return;
+    }
+    const c = milieu();
+    base = { dist: c.d, x: c.x, y: c.y, z: { ...S.zoom } };
+  };
+  const repeindre = (): void => {
+    image1 ??= h.image(() => {
+      image1 = null;
+      apercu();
+    });
+  };
+  zone.addEventListener('pointerdown', (e) => {
+    dire(false);
+    ptrs.set(e.pointerId, local(e));
+    try {
+      zone.setPointerCapture(e.pointerId);
+    } catch {
+      /* un doigt synthétique */
+    }
+    if (sujet() === 'toile') partir();
+    else if (folio?.bloc && S.pelote) {
+      const p = local(e);
+      const b = folio.bloc;
+      if (p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) return;
+      m = h.minuteur(() => {
+        m = null;
+        S.tenue = p;
+        repeindre();
+      }, APPUI);
+    }
+  });
+  zone.addEventListener('pointermove', (e) => {
+    const av = ptrs.get(e.pointerId);
+    if (!av) return;
+    const p = local(e);
+    if (m != null && Math.hypot(p.x - av.x, p.y - av.y) > JEU) {
+      h.annuleMinuteur(m);
+      m = null;
+    }
+    if (S.tenue && folio) {
+      S.tenue = p;
+      S.pelote = S.place = placePelote(folio, p.x, p.y);
+      repeindre();
+      return;
+    }
+    if (sujet() !== 'toile' || !base) return;
+    boug = true;
+    ptrs.set(e.pointerId, p);
+    const c = milieu();
+    const { W, H } = taille(S.format);
+    const t = facade.tailleToile();
+    S.zoom = cadrer(
+      {
+        zoom: ptrs.size > 1 && base.dist ? base.z.zoom * (c.d / base.dist) : base.z.zoom,
+        fx: base.z.fx + (c.x - base.x) / boite.w,
+        fy: base.z.fy + (c.y - base.y) / boite.h,
+      },
+      W,
+      H,
+      t.l,
+      t.h,
+    );
+    repeindre();
+  });
+  const lever = (e: PointerEvent): void => {
+    if (!ptrs.delete(e.pointerId)) return;
+    if (m != null) h.annuleMinuteur(m);
+    m = null;
+    if (S.tenue) {
+      S.tenue = null;
+      repeindre();
+    }
+    partir();
+    // le geste fini, la Toile se rend à son échelle (nette)
+    if (!ptrs.size && sujet() === 'toile' && boug) repeindre();
+    if (!ptrs.size) boug = false;
+  };
+  zone.addEventListener('pointerup', lever);
+  zone.addEventListener('pointercancel', lever);
+
+  // ── LES BOUTONS ──
+  surToucher(ligne, () => {
+    ouvrirPanneau(!panneauOuvert);
+  });
+  surToucher(bInviter, () => {
+    partagerTexte(TXT.invitation, () => {
+      toast(dv, TXT.invitationPrete);
+    });
+  });
+  // la feuille ne s'ouvre qu'ici, dans le geste : l'image prête (au repos), sinon peinte à l'instant
+  surToucher(bPartager, () => {
+    relever('Partager : la feuille', 400);
+    partagerImage(pret ?? image().toDataURL('image/png').split(',')[1]!);
+  });
+
+  const G = glissiere(sh, dv, false, () => {
+    poserEncart();
+    apercu();
+  });
+  function paraitre(): void {
+    sh.hidden = false;
+    poser(placeDe(false));
+    sh.hidden = true;
+    enTransition = false;
+    mot.textContent = motLigne();
+    G.ouvrir();
+    caler();
+    relever('Partager : ouverture', 800);
+  }
+  /** le R de PARTAGER clignote AVEC le I de PROMI (la phase recopiée sur la sienne) */
+  function caler(): void {
+    const de = (s: string): Animation | undefined =>
+      document
+        .querySelector(s)
+        ?.getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === 'promiBlink');
+    const I = de('.acc-mm i');
+    const R = de('#shareScreen .ti-x');
+    if (I?.currentTime != null && R) R.currentTime = I.currentTime;
+  }
+  function ouvrir(arg?: string | number): void {
+    if (G.ouvert()) return;
+    fiche = typeof arg === 'number' ? { id: arg } : arg?.startsWith('cercle:') ? { cercle: arg.slice(7) } : null;
+    if (arg === 'pelote') S.sujet = 'pelote';
+    panneauOuvert = false;
+    pPanneau = 0;
+    panneau.hidden = true;
+    ligne.style.transform = chev.style.transform = '';
+    S.zoom = { zoom: 1, fx: 0, fy: 0 };
+    S.tenue = null;
+    titre.style.opacity = '';
+    if (sujet() === 'pelote' || (sujet() === 'folio' && !fiche && S.pelote)) avecPelote(paraitre);
+    else paraitre();
+  }
+  function fermer(): void {
+    jeton++;
+    pret = null;
+    dire(false);
+    G.fermer();
+    fiche = null;
+    // l'image à 3840 rend sa mémoire
+    if (grand) grand.width = grand.height = 0;
+    grand = null;
+    oublierTampons();
+  }
+  surToucher(croix, fermer);
+  nav.poser('partager', ouvrir);
+  return {
+    ouvrir,
+    fermer,
+    ouvert: G.ouvert,
+    image,
+    etat: () => ({
+      sujet: sujet(),
+      format: S.format,
+      pret: pret != null,
+      panneau: panneauOuvert,
+      prepares,
+      folio,
+    }),
+  };
+}

@@ -131,6 +131,10 @@ export interface Pelote {
   ouvrir(pret: () => void): void;
   /** la prochaine ouverture se prépare au repos (C-350, R1 : jamais pendant une animation ni une plantation) ; ce qui est déjà prêt le reste */
   avancer(): void;
+  /** l'image de la Pelote, peinte à l'instant et recopiée (R12 : le canevas de la carte graphique se vide une fois montré) ; null : pas prête */
+  image(): HTMLCanvasElement | null;
+  /** l'image partagée (lot 6c) : la Pelote prête, sans ouvrir l'Aura, puis `pret` */
+  preparerImage(pret: () => void): void;
   /** le juge : où en est la préparation d'avance */
   avance(): { prete: boolean; garde: boolean | null; ouvrier: string };
   /** on revient de l'aide : la Pelote est encore prête, la même (rien à préparer) — faux si quelque chose a changé */
@@ -878,6 +882,7 @@ export function monterPelote(h: HotePelote): Pelote {
         PEL.pret = true;
         PEL.souffleT = -SOUFFLE.DEPART;
         peintUne();
+        clePrete = cleAvance();
       },
       pret,
     );
@@ -909,6 +914,20 @@ export function monterPelote(h: HotePelote): Pelote {
       PEL.vise,
       window.devicePixelRatio,
     ]);
+  /** la première image est prête pour cet état-là */
+  let clePrete = '';
+  function tampon(): { ecrits: Map<string, string>; depot: StockageCouleurs } {
+    const ecrits = new Map<string, string>();
+    return {
+      ecrits,
+      depot: {
+        lire: (k) => ecrits.get(k) ?? h.stockage.lire(k),
+        ecrire: (k, v) => {
+          ecrits.set(k, v);
+        },
+      },
+    };
+  }
   const arreterAvance = (): void => {
     jetonA++;
     enCours = false;
@@ -919,13 +938,7 @@ export function monterPelote(h: HotePelote): Pelote {
     if (AVANCE?.cle === cle && PEL.pret) return;
     enCours = true;
     const j = ++jetonA;
-    const ecrits = new Map<string, string>();
-    const depot: StockageCouleurs = {
-      lire: (k) => ecrits.get(k) ?? h.stockage.lire(k),
-      ecrire: (k, v) => {
-        ecrits.set(k, v);
-      },
-    };
+    const { ecrits, depot } = tampon();
     // (les étapes s'insèrent elles-mêmes dans cette liste : c'est la sienne)
     let E: Array<() => unknown> = [];
     const fin = (): void => {
@@ -1005,6 +1018,32 @@ export function monterPelote(h: HotePelote): Pelote {
       );
     },
     avancer: avancerOuverture,
+    image() {
+      if (!PEL.pret || !peintUne()) return null;
+      const c = document.createElement('canvas');
+      const gl = (cv as HTMLCanvasElement & { __glc?: HTMLCanvasElement }).__glc;
+      const src = PEL.gl && gl ? gl : cv;
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext('2d')?.drawImage(src, 0, 0);
+      return c;
+    },
+    preparerImage(pret) {
+      if (PEL.pret && clePrete === cleAvance()) {
+        pret();
+        return;
+      }
+      if (raf != null || quitte) return;
+      arreterAvance();
+      const { ecrits, depot } = tampon();
+      derouler(
+        etapesOuverture(() => {
+          AVANCE = { cle: cleAvance(), ecrits };
+          pret();
+        }, depot),
+        TRANCHE_MS.avant,
+      );
+    },
     avance: () => ({
       prete: !!AVANCE && PEL.pret && AVANCE.cle === cleAvance(),
       garde,

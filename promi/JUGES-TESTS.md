@@ -766,3 +766,7 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 **C-349** : `cercle-disques.spec` (1 à 12 membres, 320, 390, 430 ; sondes `prenom-decale`, `membres-repart-de-zero`). ÉCART VOULU : `cercle-gestes` › Peaufiner excepte la valeur et le signe de la ligne MEMBRES.
 **C-350** : `aura-avance.spec` (cache absent, présent, périmé ; R1 au repos seulement ; l'ouvrier absent ; sondes `aura-avance-absente`, `aura-avance-perimee`, `aura-avance-anime`, `aura-ouvrier-faux`).
 **C-345** : `cercle-recents.spec` (sonde `cercle-sans-date`), `index.test`, `cercle.test` (migration 3 → 4).
+
+### Lot 6c (30 nov. 2026) — Partager
+
+**C-344** : `partager.spec` (chaque sujet, clair et sombre : dimensions, quatre coins, aucun pixel transparent, le bord au fond exact, l'image non vide ; l'aperçu à trois tailles d'écran ; le R de PARTAGER ; la feuille dans le geste réel ; l'image bornée et dix partages de suite ; la préparation au repos ; le partage d'une fiche ; les gestes ; les fichiers temporaires et le texte des Photos ; treize sondes), `partager-identite.spec` (au pixel contre le prototype, l'image exceptée ; sonde `partage-decale`), `partage.test` (formats, cadrage, composition). Le contrôle qui touche compte l'ouverture de la feuille comme un effet et n'a plus d'exception pour « PARTAGER MA PELOTE » ni pour le bouton de l'accueil.

@@ -1351,8 +1351,8 @@ test("l'inventaire des fonctions de l'accueil : chaque geste a son résultat dan
       fautes.push(`${f.geste} : la navigation a reçu ${JSON.stringify(j)} au lieu de ${JSON.stringify(voulu)}`);
     // lot 2a : une pilule OUVRE la page + (elle couvre l'accueil) — son X la referme avant le geste suivant
     if (f.vers === 'pagePlus') await refermerPagePlus(pg);
-    // lot 4 : INDEX ouvre l'Index, FIL le Fil (ils couvrent l'accueil) — refermés avant le geste suivant
-    if (f.vers === 'index' || f.vers === 'fil' || f.vers === 'aura') await fermerIndex(pg);
+    // lot 4 : INDEX ouvre l'Index, FIL le Fil, lot 6c : Partager (ils couvrent l'accueil) — refermés avant le geste suivant
+    if (f.vers === 'index' || f.vers === 'fil' || f.vers === 'aura' || f.vers === 'partager') await fermerIndex(pg);
     if (f.vers === 'compte') {
       const a1 = (await pg.evaluate(`${P_}.magasin.etat().autres`)) as Record<string, string>;
       if (a1['promi_rappel_n'] !== String((+(JSON.parse(a0) as Record<string, string>)['promi_rappel_n']! || 0) + 1))
@@ -1491,7 +1491,7 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
     if (e.id) cls.push(e.id + ':' + [...e.classList].sort().join('.'));
     let t = ''; e.childNodes.forEach((x) => { if (x.nodeType === 3) t += x.nodeValue; }); if (t.trim()) mots.push(Math.round(r.top) + ':' + t.trim().slice(0, 24)); }
   for (const e of document.querySelectorAll('[data-cmd]')) cls.push('cmd' + e.getAttribute('data-cmd') + ':' + [...e.classList].sort().join('.') + ':' + (e.getAttribute('aria-pressed') || ''));
-  return mots.sort().join('|') + '##' + cls.sort().join('|') + '##' + ${P_}.nav.journal().filter((d) => d.prise).length + '##' + JSON.stringify(${P_}.magasin.etat()); })()`;
+  return mots.sort().join('|') + '##' + cls.sort().join('|') + '##' + ${P_}.nav.journal().filter((d) => d.prise).length + '##' + JSON.stringify(${P_}.magasin.etat()) + '##' + (window.__feuilles || 0); })()`;
 
 /**
  * LES BOUTONS SANS EFFET AUJOURD'HUI, chacun nommé : leur écran n'est pas encore porté. Un bouton absent de cette liste et sans effet fait rougir ; un
@@ -1499,15 +1499,12 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
  */
 const EN_ATTENTE: ReadonlyArray<[ecran: RegExp, bouton: string, lot: string]> = [
   [/^accueil$/, 'span « Ma Parole ! »', '8'], // l'offre
-  [/^accueil$/, '#shareBtn', '6c'], // l'écran Partager
   [/^accueil$/, '#settingsBtn', '8'], // les Réglages
   [/^accueil$/, '#studioBtn', '7'], // le Studio
-  // C-337, ÉCART NOMMÉ (chef de chantier, 29 nov. 2026) : « PARTAGER MA PELOTE » ouvre l'écran Partager dans v214b ; sans effet jusqu'au lot 6c
-  [/^Aura$/, '#auPartage', '6c'],
 ];
 
 test('aucun bouton n’attend un lot clos (C-337)', () => {
-  const clos = sonde('lot-6c-clos') ? [...LOTS_CLOS, '6c'] : LOTS_CLOS;
+  const clos = sonde('lot-8-clos') ? [...LOTS_CLOS, '8'] : LOTS_CLOS;
   expect(
     EN_ATTENTE.filter((a) => clos.includes(a[2])).map((a) => `${a[1]} attend encore le lot ${a[2]}, clos`),
   ).toEqual([]);

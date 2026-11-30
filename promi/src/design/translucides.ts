@@ -12,6 +12,8 @@ const TEINTES: Record<string, [Jeton, number]> = {
   // l'aide de l'Aura (`#auraHelp` : le sous-titre, l'étiquette « En gratuit », les cartes, le cercle des illustrations)
   'creme952-60': ['creme952', 0.6],
   'brun09-55': ['brun09', 0.55],
+  // l'aide de l'image partagée
+  'brun09-60': ['brun09', 0.6],
   'mauve12-18': ['mauve12', 0.18],
   'mauve12-30': ['mauve12', 0.3],
   'bleu45-12': ['bleu45', 0.12],

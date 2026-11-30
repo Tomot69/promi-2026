@@ -498,6 +498,9 @@ export const CERCLE: EcranPorte = {
  */
 const HASARD_FIXE =
   "Math.random=()=>0.13;(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='promi_pelote_vue'?null:g.call(this,k);};})();";
+/** la feuille du téléphone (`navigator.share`), comptée au lieu d'être ouverte : son ouverture est l'effet de « Partager » et d'« Inviter » */
+const FEUILLE =
+  "window.__feuilles=0;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:()=>{window.__feuilles++;return Promise.resolve();}});";
 export const ECRANS_PORTES: EcranPorte[] = [
   { nom: 'accueil', ouvrir: async () => {}, prototype: async () => {} },
   { nom: 'accueil, menu du + ouvert', ouvrir: ouvrirPlus, prototype: ouvrirPlus },
@@ -523,6 +526,8 @@ export const ECRANS_PORTES: EcranPorte[] = [
     `(async () => { ${P_}.nav.ouvrir('aura'); while (!${P_}.aura().ouvert()) await new Promise((s) => setTimeout(s, 50)); ${P_}.nav.ouvrir('aideAura'); })()`,
     `(() => { document.getElementById('souffleBtn').click(); setTimeout(() => document.getElementById('auraInfoBtn').click(), 1200); })()`,
   ),
+  // lot 6c : Partager — sa structure n'est pas celle du prototype (une feuille refondue par six lots) : il se compare au pixel (partager.spec)
+  { ...LISTE('Partager', 'shareScreen', `${FEUILLE}${P_}.nav.ouvrir('partager')`, `openShare()`), reposAuPixel: true },
 ];
 
 /**
@@ -636,7 +641,7 @@ export async function fermerIndex(page: Page): Promise<void> {
   // l'Aura touchée mais encore en préparation (R1 : elle ne glisse qu'ensuite) : son ouverture est annulée, sinon elle arriverait plus tard
   const ouvert = (await page.evaluate(`(() => { let o = false;
     if (${P_}.aura && ${P_}.aura() && !${P_}.aura().ouvert()) ${P_}.aura().fermer();
-    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()]]) { const e = document.getElementById(id);
+    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()], ['shareScreen', ${P_}.partager && ${P_}.partager()]]) { const e = document.getElementById(id);
       if (e && !e.hidden && !e.classList.contains('ix-bas') && f) { f.fermer(); o = true; } }
     return o; })()`)) as boolean;
   if (ouvert) await page.waitForTimeout(450);

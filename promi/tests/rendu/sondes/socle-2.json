@@ -105,9 +105,9 @@
     "defaut": "un bouton visible dans l'Aura que rien n'écoute"
   },
   {
-    "nom": "lot-6c-clos",
+    "nom": "lot-8-clos",
     "test": "aucun bouton n’attend un lot clos (C-337)",
-    "defaut": "le lot 6c est clos et « PARTAGER MA PELOTE » ne fait toujours rien"
+    "defaut": "le lot 8 est clos et « PARTAGER MA PELOTE » ne fait toujours rien"
   },
   {
     "nom": "secs-peaufiner",

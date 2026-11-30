@@ -22,6 +22,7 @@ import { monterFil, type Fil } from './ecrans/fil/fil.ts';
 import { monterPersonne, type Personne } from './ecrans/personne/personne.ts';
 import { monterAura, type Aura } from './ecrans/aura/aura.ts';
 import { monterAideAura, type AideAura } from './ecrans/aura/aide.ts';
+import { monterPartager, type Partager } from './ecrans/partager/partager.ts';
 import { creerNavigation } from './navigation/navigation.ts';
 import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
@@ -65,6 +66,7 @@ let fil: Fil | null = null;
 let personne: Personne | null = null;
 let aura: Aura | null = null;
 let aideAura: AideAura | null = null;
+let partager: Partager | null = null;
 
 /**
  * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
@@ -84,7 +86,7 @@ function repos(): boolean {
   const t = h.maintenant();
   const seul =
     !document.hidden &&
-    ![index, fil, personne, aura, aideAura].some((e) => e?.ouvert()) &&
+    ![index, fil, personne, aura, aideAura, partager].some((e) => e?.ouvert()) &&
     ['detailPoster', 'createSheet'].every((i) => document.getElementById(i)?.hidden !== false);
   const anime =
     !h.libre() ||
@@ -127,6 +129,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     aura = monterAura(facade, magasin, nav, repos);
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
+    partager = monterPartager(facade, magasin, nav, { pelote: () => aura?.pelote() ?? null });
     fiche = monterFiche(facade, magasin, nav);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
@@ -155,6 +158,7 @@ if (q.get('banc') != null) {
     personne: () => personne,
     aura: () => aura,
     aideAura: () => aideAura,
+    partager: () => partager,
     demarrer,
     chargerTrace,
     chargerFlaques,

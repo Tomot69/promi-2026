@@ -70,7 +70,16 @@ export interface Facade {
     monde?: MondeDalle;
   }): string | null;
   /** la Toile entière, rendue à l'échelle `ech` (banc de rendu, partage) */
-  rendre(cv: HTMLCanvasElement, ech: number, clair: boolean, vue?: boolean): boolean;
+  rendre(
+    cv: HTMLCanvasElement,
+    ech: number,
+    clair: boolean,
+    vue?: boolean,
+    /** l'image partagée : avec ou sans titres, les paroles masquées (leur titre ne paraît pas) */
+    partage?: { labels: boolean; masques: Readonly<Record<string, true>> },
+  ): boolean;
+  /** la taille de la Toile à l'écran (pt), pour cadrer une image qui la montre */
+  tailleToile(): { l: number; h: number };
   lecture(): ReturnType<MoteurFonctions['Toile_lecture']>;
   redessiner(): void;
   /** le recadrage du moteur (le symbole « recadrer » de l'accueil, le double toucher) */
@@ -334,7 +343,22 @@ export function creerFacade(magasin: Magasin): Facade {
               .toUpperCase(),
         );
     },
-    rendre: (cv, ech, clair, vue) => toile().renderTo(cv, ech, clair, vue ? { vue: true } : undefined),
+    rendre(cv, ech, clair, vue, partage) {
+      const av = [w['_shLabels'], w['shareHidden']];
+      if (partage) {
+        w['_shLabels'] = partage.labels;
+        w['shareHidden'] = partage.masques;
+      }
+      try {
+        return toile().renderTo(cv, ech, clair, vue ? { vue: true } : undefined);
+      } finally {
+        if (partage) [w['_shLabels'], w['shareHidden']] = av;
+      }
+    },
+    tailleToile() {
+      const c = document.getElementById('toileCv') as HTMLCanvasElement | null;
+      return { l: c?.clientWidth || 390, h: c?.clientHeight || 844 };
+    },
     lecture() {
       if (!w.Toile_lecture) throw new Error("façade : le moteur n'est pas chargé");
       return w.Toile_lecture();

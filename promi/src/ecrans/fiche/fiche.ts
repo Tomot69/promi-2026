@@ -167,8 +167,12 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   barreTog.append(barreLab, barreChev, partage);
   // sur un Cercle, le prototype écrit « Peaufiner » à même la barre (`_nueePeaufiner`), sans enveloppe : le même texte, nu (lot 5)
   const barreLabCercle = document.createTextNode(TXT.peaufiner);
-  // pas encore porté (lot 8 : Partager) : il se déclare inactif (`aria-disabled`), et le retire quand son lot le branche
-  partage.setAttribute('aria-disabled', 'true');
+  // lot 6c : l'image de cette parole, ou de ce Cercle (C-097, v117) ; son toucher n'ouvre pas Peaufiner
+  surToucher(partage, (ev) => {
+    ev.stopPropagation();
+    if (cercle) nav.ouvrir('partager', `cercle:${cercle}`);
+    else if (courant) nav.ouvrir('partager', courant.id);
+  });
   // le fil d'un Cercle (lot 5), dans la couche qui défile ; sa tête (« Un mot… », « Planter dans le Cercle ») collée au bas, hors d'elle
   const fil = el('div', { id: 'dpNueeFil', class: 'fi-fil' });
   fil.hidden = true;

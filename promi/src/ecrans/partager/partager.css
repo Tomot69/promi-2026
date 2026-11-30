@@ -1,0 +1,203 @@
+/* L'ÉCRAN PARTAGER (lot 6c) — les cotes relevées sur le prototype rendu (WebKit, 390 × 844, clair et sombre, 30 nov. 2026 : scratchpad/lot5b/inv6c.py) :
+   le champ #82AEF8 ; l'image dans la bande 112 → 674 ; la ligne 24 / 686, 342 × 62 ; les boutons 168 × 62 à 758 ; le panneau 24 / 198, 342 × 502. */
+.ecran-liste.ecran-partager,
+.device.light .ecran-liste.ecran-partager {
+  background: var(--c-bleu45);
+  border-radius: 22px;
+}
+.ecran-partager .enh-t .ti-x {
+  color: var(--c-bleu45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ecran-partager .enh-t .ti-x {
+    animation: promiBlink 1.15s steps(1, end) infinite;
+  }
+}
+.ecran-partager .enh,
+.sh-ligne,
+.sh-bouton,
+.sh-panneau {
+  --sh-fond: var(--c-seiche10);
+  --sh-encre: var(--c-creme95);
+  --sh-lab: var(--c-mauve75);
+}
+.device.light .ecran-partager .enh,
+.device.light .sh-ligne,
+.device.light .sh-bouton,
+.device.light .sh-panneau {
+  --sh-fond: var(--c-creme95);
+  --sh-encre: var(--c-brun09);
+  --sh-lab: var(--c-bleu08);
+}
+.sh-image {
+  position: absolute;
+  overflow: hidden;
+  touch-action: none;
+}
+.sh-image > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.sh-aide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  text-align: center;
+  font: 400 13px/17px var(--f-texte);
+  letter-spacing: 0.04em;
+  color: var(--c-creme95);
+  pointer-events: none;
+}
+.sh-aide.la {
+  padding: 8px 0;
+  background: var(--tr-brun09-60);
+}
+.sh-ligne {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 96px;
+  height: 62px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 26px;
+  border: 2px solid var(--sh-encre);
+  border-radius: 31px;
+  background: var(--sh-fond);
+  color: var(--sh-encre);
+  z-index: 3;
+  cursor: pointer;
+}
+.sh-ligne .shp-t {
+  font: 700 19px/27px var(--f-libelle);
+  letter-spacing: -0.01em;
+}
+.sh-ligne .shp-c {
+  font: 700 21px/29px var(--f-libelle);
+  font-style: normal;
+}
+.sh-bouton {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  width: calc((100% - 54px) / 2);
+  height: 62px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid var(--sh-encre);
+  border-radius: 31px;
+  background: var(--sh-fond);
+  color: var(--sh-encre);
+  -webkit-text-fill-color: currentcolor;
+  font: 700 19px/19px var(--f-libelle);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  z-index: 3;
+}
+.sh-bouton.plein {
+  left: auto;
+  right: 24px;
+  border-color: var(--c-creme95);
+  background: var(--c-creme95);
+  color: var(--c-seiche10);
+}
+.device.light .sh-bouton.plein {
+  color: var(--c-bleu08);
+}
+.sh-panneau {
+  position: absolute;
+  left: 24px;
+  top: 198px;
+  right: 24px;
+  bottom: 144px;
+  box-sizing: border-box;
+  padding: 22px 22px;
+  border: 2px solid var(--sh-encre);
+  border-radius: 30px;
+  background: var(--sh-fond);
+  color: var(--sh-encre);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  z-index: 2;
+}
+.sh-panneau::-webkit-scrollbar {
+  display: none;
+}
+.sh-panneau[hidden],
+.sh-reg[hidden] {
+  display: none;
+}
+.sh-reg {
+  box-sizing: border-box;
+  padding: 18px 0 16px;
+  border-bottom: 2px solid color-mix(in srgb, var(--sh-encre) 16%, transparent);
+}
+.sh-reg:last-child {
+  border-bottom: 0;
+}
+.sh-reg .l {
+  margin-bottom: 12px;
+  font: 500 13px/17px var(--f-texte);
+  letter-spacing: 0.18em;
+  color: var(--sh-lab);
+}
+.sh-pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sh-p {
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid var(--sh-encre);
+  border-radius: 19px;
+  background: transparent;
+  color: var(--sh-encre);
+  -webkit-text-fill-color: currentcolor;
+  font: 700 13px/1.2 var(--f-libelle);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.26s,
+    color 0.26s;
+}
+.sh-p.on {
+  background: var(--sh-encre);
+  color: var(--sh-fond);
+}
+.sh-pastilles.sujets {
+  flex-wrap: nowrap;
+}
+.sh-pastilles.sujets .sh-p {
+  flex: 1;
+  height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  font-size: 14.5px;
+}
+.sh-p.deux {
+  height: 53px;
+  padding: 0 16px;
+  border-radius: 26.5px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+.sh-p.deux b,
+.sh-p.deux em {
+  font: 700 13px/19px var(--f-libelle);
+  font-style: normal;
+}
+.sh-p.deux em {
+  opacity: 0.66;
+}

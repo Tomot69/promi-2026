@@ -10,6 +10,8 @@ import json, io, re, sys, collections
 J = json.load(io.open('PROMI-TOKENS.json', encoding='utf-8'), object_pairs_hook=collections.OrderedDict)
 VERIFIE = '--verifie' in sys.argv
 SORTIES = {}
+# les couleurs que seule la vraie app nomme (des valeurs du prototype, écrites en dur chez lui ; son bloc de jetons est figé) : lot 6c
+APP = J.get('palette_app', {})
 
 def camel(s):
     p = re.split(r'[-_]', s)
@@ -99,7 +101,7 @@ L.append("}")
 SORTIES['Promi+Design.swift'] = '\n'.join(L) + '\n'
 # ── le CSS de la vraie app : la palette fixe, les rôles (clair par défaut, sombre sous [data-theme="sombre"]), les niveaux ──
 C = ['/* promi/src/design/jetons.css — GÉNÉRÉ depuis PROMI-TOKENS.json par outils/jetons_engendrer.py. Ne pas modifier à la main. */', ':root{']
-C += ['  %s:%s;' % (k, v) for k, v in J['palette_fixe'].items()]
+C += ['  %s:%s;' % (k, v) for k, v in list(J['palette_fixe'].items()) + list(APP.items())]
 C += ['  --f-%s:%s;' % (k, v['css']) for k, v in J['polices'].items()]   # L0 : les familles, comme dans le prototype (lot-TOKENS-css)
 C += ['  --p-%s:%s;' % (k, v['clair']) for k, v in J['roles'].items()]
 M = J.get('mise_en_page')
@@ -114,7 +116,7 @@ for nom, d in J['niveaux'].items():
 SORTIES['promi/src/design/jetons.css'] = '\n'.join(C) + '\n'
 # ── le TypeScript de la vraie app ──
 T = ['// promi/src/design/jetons.ts — GÉNÉRÉ depuis PROMI-TOKENS.json par outils/jetons_engendrer.py. Ne pas modifier à la main.', '']
-T.append('export const palette = ' + json.dumps(collections.OrderedDict((camel(k.replace('--c-', '')), v) for k, v in J['palette_fixe'].items()), ensure_ascii=False, indent=2) + ' as const;')
+T.append('export const palette = ' + json.dumps(collections.OrderedDict((camel(k.replace('--c-', '')), v) for k, v in list(J['palette_fixe'].items()) + list(APP.items())), ensure_ascii=False, indent=2) + ' as const;')
 T.append('export type CouleurFixe = keyof typeof palette;')
 T.append('export const familles = ' + json.dumps(collections.OrderedDict((k, v['css']) for k, v in J['polices'].items()), ensure_ascii=False, indent=2) + ' as const;')
 T.append('export const roles = ' + json.dumps(collections.OrderedDict((camel(k), {'clair': v['clair'], 'sombre': v['sombre']}) for k, v in J['roles'].items()), ensure_ascii=False, indent=2) + ' as const;')

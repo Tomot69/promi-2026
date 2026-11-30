@@ -40,6 +40,9 @@ export interface Actions {
    * sous leur nom ; seules les clés `promi_pelote_*` s'écrivent ici
    */
   noterPelote(cle: string, valeur: string): void;
+  /** l'image partagée (lot 6c) : une parole masquée ou montrée ; la mention sur un dessin partagé (`promi_dessin_mention`) */
+  masquerAuPartage(id: number, masque: boolean): void;
+  mentionDessin(affichee: boolean): void;
   /** l'exemple « promets-moi » : le rang du prénom (v211, C-309, `promi_ex_prenom`) — il avance d'un cran et rend le nouveau rang */
   avancerPrenom(): number;
   /**
@@ -306,6 +309,15 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       if (t.suivant.sac !== sac) b['promi_ex_sac_' + type] = JSON.stringify(t.suivant.sac);
       valider('tirerExemple', { ...e, autres: b });
       return t.rang;
+    },
+    masquerAuPartage(id, masque) {
+      const m = { ...e.partageMasque };
+      if (masque) m[String(id)] = true;
+      else Reflect.deleteProperty(m, String(id));
+      valider('masquerAuPartage', { ...e, partageMasque: m });
+    },
+    mentionDessin(affichee) {
+      valider('mentionDessin', { ...e, autres: { ...e.autres, promi_dessin_mention: affichee ? '1' : '0' } });
     },
     noterPelote(cle, valeur) {
       if (!cle.startsWith('promi_pelote_') || e.autres[cle] === valeur) return;

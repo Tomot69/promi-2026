@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "partage-coin",
+    "test": "l’image partagée est un rectangle plein, folio, clair",
+    "defaut": "un coin arrondi, transparent"
+  },
+  {
+    "nom": "partage-pelote-vide",
+    "test": "l’image partagée est un rectangle plein, pelote, sombre",
+    "defaut": "l'image de la Pelote est vide"
+  },
+  {
+    "nom": "partage-apercu-petit",
+    "test": "l’aperçu est entier, coins pleins, le pl",
+    "defaut": "l'aperçu est petit, aux coins ronds"
+  },
+  {
+    "nom": "partage-r",
+    "test": "le R de PARTAGER : #82AEF8, calé sur les",
+    "defaut": "le R est décalé de 2 pt, d'un autre bleu"
+  },
+  {
+    "nom": "partage-sans-doigt",
+    "test": "la feuille de partage ne s’ouvre que dans",
+    "defaut": "la feuille attend un doigt qui ne vient pas"
+  },
+  {
+    "nom": "partage-fuit",
+    "test": "l’image est bornée : 3840 au plus, 12 Mo",
+    "defaut": "un canevas de plus à chaque partage"
+  },
+  {
+    "nom": "partage-lourd",
+    "test": "l’image est bornée : 3840 au plus, 12 Mo",
+    "defaut": "une image de 7680"
+  },
+  {
+    "nom": "partage-prepare-tot",
+    "test": "l’image du partage se prépare au repos s",
+    "defaut": "elle se prépare sans attendre"
+  },
+  {
+    "nom": "partage-fiche-sourd",
+    "test": "le partage d’une fiche : sa parole seule",
+    "defaut": "le rond Partager d'une fiche ne fait rien"
+  },
+  {
+    "nom": "partage-reste",
+    "test": "les fichiers temporaires s’effacent aprè",
+    "defaut": "le fichier du partage reste"
+  },
+  {
+    "nom": "partage-photos",
+    "test": "les fichiers temporaires s’effacent aprè",
+    "defaut": "le texte des Photos n'est pas en français"
+  },
+  {
+    "nom": "partage-geste-rend",
+    "test": "Ma Toile se place et se pince : le conte",
+    "defaut": "la Toile est rendue à chaque image du geste"
+  }
+]

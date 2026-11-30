@@ -1,0 +1,506 @@
+/**
+ * LOT 6c — L'ÉCRAN PARTAGER, ET L'IMAGE QU'IL PARTAGE (C-344, Tom, 30 nov. 2026 : « j'ai les coins arrondis du coup ça va pas, mets full screen coin
+ * plein » ; image entière, la plus grande possible entre le titre et les boutons) — chaque sujet, clair et sombre : un rectangle plein, opaque jusqu'aux
+ * quatre bords, aux couleurs exactes ; et les risques du lot, un test et sa sonde chacun.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { vraieApp, images, sonde, stockageFiches, RACINE, P_ } from './aides.ts';
+
+const PART = `${P_}.partager()`;
+type Sujet = 'toile' | 'folio' | 'pelote';
+const LS = (theme: string): Record<string, string> => ({
+  ...stockageFiches(true),
+  promi_prenom: 'Tom',
+  promi_theme: theme === 'clair' ? 'light' : 'dark',
+});
+async function tap(pg: Page, sel: string, i = 0): Promise<void> {
+  await pg.evaluate(
+    ([s, k]) => {
+      const b = document.querySelectorAll<HTMLElement>(s)[k]!;
+      const r = b.getBoundingClientRect();
+      for (const t of ['pointerdown', 'pointerup'])
+        b.dispatchEvent(
+          new PointerEvent(t, {
+            bubbles: true,
+            pointerId: 3,
+            clientX: r.left + r.width / 2,
+            clientY: r.top + r.height / 2,
+          }),
+        );
+    },
+    [sel, i] as const,
+  );
+}
+const RANG: Record<Sujet, number> = { toile: 0, folio: 1, pelote: 2 };
+async function choisir(pg: Page, s: Sujet): Promise<void> {
+  await tap(pg, '#shcPeaufiner');
+  await images(pg, 40);
+  await tap(pg, '#shcPile .sujets .sh-p', RANG[s]);
+  for (let k = 0; k < 8; k++) await images(pg, 30);
+  await tap(pg, '#shcPeaufiner');
+  await images(pg, 60);
+}
+interface Lue {
+  W: number;
+  H: number;
+  coins: number[][];
+  alphas: number;
+  bord: Record<string, number>;
+  milieu: number;
+  tons: Record<string, number>;
+}
+/** l'image du partage, lue : ses coins, ses pixels non opaques, les couleurs de son bord, la variété de son milieu */
+const lire = (pg: Page, coin: boolean): Promise<Lue> =>
+  pg.evaluate(
+    ([code, ronge]) => {
+      const c = (0, eval)(code) as HTMLCanvasElement;
+      // une copie qui garde la transparence : c'est elle qui dit si un pixel manque
+      const k = document.createElement('canvas');
+      k.width = c.width;
+      k.height = c.height;
+      const g = k.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(c, 0, 0);
+      // la sonde : un coin arrondi
+      if (ronge) g.clearRect(0, 0, 12, 12);
+      const d = g.getImageData(0, 0, k.width, k.height).data;
+      const px = (x: number, y: number): number[] => {
+        const i = (y * k.width + x) * 4;
+        return [d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!];
+      };
+      let alphas = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) alphas++;
+      const bord: Record<string, number> = {};
+      for (let x = 0; x < k.width; x += 3)
+        for (const y of [0, k.height - 1]) bord[px(x, y).join()] = (bord[px(x, y).join()] ?? 0) + 1;
+      for (let y = 0; y < k.height; y += 3)
+        for (const x of [0, k.width - 1]) bord[px(x, y).join()] = (bord[px(x, y).join()] ?? 0) + 1;
+      const vus = new Set<string>();
+      const tons: Record<string, number> = {};
+      for (let y = Math.round(k.height * 0.4); y < k.height * 0.6; y += 7)
+        for (let x = Math.round(k.width * 0.3); x < k.width * 0.7; x += 7) {
+          const q = px(x, y).slice(0, 3).join();
+          vus.add(q);
+          tons[q] = (tons[q] ?? 0) + 1;
+        }
+      return {
+        W: k.width,
+        H: k.height,
+        coins: [px(0, 0), px(k.width - 1, 0), px(0, k.height - 1), px(k.width - 1, k.height - 1)],
+        alphas,
+        bord,
+        milieu: vus.size,
+        tons,
+      };
+    },
+    [`${PART}.image()`, coin] as const,
+  );
+const rgb = (h: string): number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** le fond attendu : Mon Folio (#201502), Ma Pelote (#100D0B) — le fond choisi est « Sombre » par défaut, dans les deux thèmes */
+const FOND: Record<'folio' | 'pelote', string> = { folio: '#201502', pelote: '#100D0B' };
+const FOND_CLAIR: Record<'folio' | 'pelote', string> = { folio: '#E8D3B0', pelote: '#F7F0DE' };
+
+for (const theme of ['clair', 'sombre'] as const)
+  for (const s of ['toile', 'folio', 'pelote'] as const)
+    test(`l’image partagée est un rectangle plein, ${s}, ${theme} : quatre coins opaques, aucun pixel transparent, les couleurs exactes (C-344)`, async ({
+      page,
+    }) => {
+      test.setTimeout(240000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await vraieApp(page, LS(theme), 123456);
+      await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+      await images(page, 60);
+      if (s !== 'toile') await choisir(page, s);
+      // la sonde : la Pelote vide (son canevas lu une fois la carte graphique passée)
+      if (sonde('partage-pelote-vide')) await page.evaluate(`${P_}.aura().pelote().image = () => null`);
+      for (const [cle, W, H] of [
+        ['story', 2160, 3840],
+        ['storyfull', 1772, 3840],
+        ['square', 3840, 3840],
+        ['wide', 3840, 2160],
+        ['edito', 3072, 3840],
+      ] as const) {
+        if (cle !== 'story') {
+          if (theme === 'sombre') continue;
+          await tap(page, '#shcPeaufiner');
+          await images(page, 40);
+          await tap(page, '#shcPile .formats .sh-p', ['storyfull', 'story', 'square', 'wide', 'edito'].indexOf(cle));
+          await images(page, 60);
+          await tap(page, '#shcPeaufiner');
+          await images(page, 60);
+        }
+        const L = await lire(page, sonde('partage-coin'));
+        expect([L.W, L.H], `${cle} : ses dimensions`).toEqual([W, H]);
+        expect(L.alphas, `${cle} : aucun pixel transparent`).toBe(0);
+        for (const c of L.coins) expect(c[3], `${cle} : un coin opaque`).toBe(255);
+        if (s === 'toile') {
+          // la Toile va jusqu'aux bords : ses coins sont ceux que le moteur rend lui-même là
+          expect(Object.keys(L.bord).length, 'la matière de la Toile au bord').toBeGreaterThan(8);
+        } else {
+          expect(Object.keys(L.bord), `${cle} : tout le bord au fond exact`).toEqual([[...rgb(FOND[s]), 255].join()]);
+        }
+        expect(L.milieu, `${cle} : l’image n’est pas vide`).toBeGreaterThan(s === 'pelote' ? 200 : 4);
+        if (s === 'pelote' && cle === 'story') {
+          // les tons dominants du milieu sont ceux de la palette (le poil, rendu)
+          const t = Object.entries(L.tons)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([c]) => c.split(',').map(Number));
+          const pal = (await page.evaluate(
+            `(() => { const C = ${P_}.aura().pelote().couleurs(); return [C.sol, C.corps]; })()`,
+          )) as number[][];
+          const proche = t.filter((c) => pal.some((p) => Math.hypot(c[0]! - p[0]!, c[1]! - p[1]!, c[2]! - p[2]!) < 40));
+          expect(proche.length, `le poil à son ton (${JSON.stringify([t, pal])})`).toBeGreaterThanOrEqual(3);
+        }
+      }
+      if (s !== 'toile') {
+        // le fond clair
+        await tap(page, '#shcPeaufiner');
+        await images(page, 40);
+        await tap(page, '#shcPile [data-reg="fond"] .sh-p', 1);
+        await images(page, 60);
+        const L = await lire(page, false);
+        expect(Object.keys(L.bord)).toEqual([[...rgb(FOND_CLAIR[s]), 255].join()]);
+      }
+    });
+
+test('l’aperçu est entier, coins pleins, le plus grand possible entre le titre et les boutons ; la ligne, les boutons, les réglages à leur place (Tom, 18 sept. et 30 nov.)', async ({
+  page,
+}) => {
+  for (const [w, h] of [
+    [390, 844],
+    [330, 714],
+    [390, 692],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await vraieApp(page, LS('clair'), 123456);
+    await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await images(page, 60);
+    // (la glissière de l'écran est une transition du navigateur : elle finit en temps réel)
+    await page.waitForTimeout(700);
+    if (sonde('partage-apercu-petit'))
+      await page.addStyleTag({ content: '#shWrap{width:200px!important;border-radius:12px}' });
+    const R = (): Promise<Record<string, number[]>> =>
+      page.evaluate(() => {
+        const D = document.getElementById('device')!.getBoundingClientRect();
+        const k = 1;
+        return Object.fromEntries(
+          ['#shWrap', '#shcPeaufiner', '#shInviteBtn', '#shShareBtn', '#shareScreen .enh', '#shcPile'].map((s) => {
+            const r = document.querySelector(s)!.getBoundingClientRect();
+            return [
+              s,
+              [(r.left - D.left) / k, (r.top - D.top) / k, r.width / k, r.height / k].map((v) => Math.round(v)),
+            ];
+          }),
+        );
+      });
+    const r = await R();
+    // l'image : la bande de 112 à 170 du bas, au rapport 9:16, la plus grande possible, centrée
+    const iw = Math.min(w, Math.round(((h - 282) * 9) / 16));
+    expect(r['#shWrap'], `${String(w)} × ${String(h)} : l’image`).toEqual([Math.round((w - iw) / 2), 112, iw, h - 282]);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.getElementById('shWrap')!).borderRadius),
+      'coins pleins',
+    ).toBe('0px');
+    expect(r['#shcPeaufiner']).toEqual([24, h - 158, w - 48, 62]);
+    expect(r['#shInviteBtn']).toEqual([24, h - 86, (w - 54) / 2, 62]);
+    expect(r['#shShareBtn']).toEqual([w - 24 - (w - 54) / 2, h - 86, (w - 54) / 2, 62]);
+    await tap(page, '#shcPeaufiner');
+    // à chaque image : la ligne monte sans saut, l'image recule avec elle
+    let y = h - 158;
+    for (let k = 0; k < 24; k++) {
+      await images(page, 1);
+      const v = (await R())['#shcPeaufiner']![1]!;
+      expect(y - v, 'la ligne glisse').toBeLessThan(62);
+      expect(v).toBeLessThanOrEqual(y + 1);
+      y = v;
+    }
+    await images(page, 30);
+    const o = await R();
+    expect(o['#shcPeaufiner']).toEqual([24, 120, w - 48, 62]);
+    expect(o['#shcPile']).toEqual([24, 198, w - 48, h - 342]);
+    const ih = Math.min(h - 284, Math.round((Math.round(w * 0.9) * 16) / 9));
+    expect(
+      [o['#shWrap']![1]! + o['#shWrap']![3]!, o['#shWrap']![3]],
+      'elle recule, entière, calée à 92 du bas',
+    ).toEqual([h - 92, ih]);
+  }
+});
+
+test('le R de PARTAGER : #82AEF8, calé sur les autres lettres, il clignote avec le I de PROMI (C-281)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ['clair', 'sombre']) {
+    await vraieApp(page, LS(theme));
+    await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await page.waitForTimeout(900);
+    if (sonde('partage-r'))
+      await page.addStyleTag({ content: '#shareScreen .ti-x{position:relative;top:2px;color:#82AEF7!important}' });
+    const v = await page.evaluate(() => {
+      const R = document.querySelector<HTMLElement>('#shareScreen .enh-t .ti-x')!;
+      const t = document.querySelector<HTMLElement>('#shareScreen .enh-t')!;
+      const g = document.createRange();
+      g.selectNodeContents(t.firstChild!);
+      const de = (e: Element): number =>
+        Number(e.getAnimations().find((a) => (a as CSSAnimation).animationName === 'promiBlink')?.currentTime ?? -1) %
+        1150;
+      const c = getComputedStyle(R);
+      return {
+        couleur: c.color,
+        remplie: c.webkitTextFillColor,
+        ombre: c.textShadow,
+        police:
+          [c.fontFamily, c.fontSize, c.fontWeight].join() ===
+          [getComputedStyle(t).fontFamily, getComputedStyle(t).fontSize, getComputedStyle(t).fontWeight].join(),
+        dy: R.getBoundingClientRect().top - g.getBoundingClientRect().top,
+        phase: Math.abs(de(R) - de(document.querySelector('.acc-mm i')!)),
+      };
+    });
+    expect([v.couleur, v.remplie, v.ombre], theme).toEqual(['rgb(130, 174, 248)', 'rgb(130, 174, 248)', 'none']);
+    expect(v.police, 'la même police, la même taille').toBe(true);
+    expect(Math.abs(v.dy), 'sur la même ligne').toBeLessThan(0.5);
+    expect(Math.min(v.phase, 1150 - v.phase), 'avec le I de PROMI').toBeLessThan(40);
+  }
+});
+
+/** la feuille du navigateur, guettée : ce qu'on lui donne, et si un geste est en cours */
+const GUET = (): void => {
+  const w = window as unknown as { __feuille: Array<{ actif: boolean; type: string; octets: number }> };
+  w.__feuille = [];
+  Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: (d: { files?: File[] }) => {
+      w.__feuille.push({
+        actif: (navigator as unknown as { userActivation?: { isActive: boolean } }).userActivation?.isActive ?? true,
+        type: d.files?.[0]?.type ?? 'texte',
+        octets: d.files?.[0]?.size ?? 0,
+      });
+      return Promise.resolve();
+    },
+  });
+};
+test('la feuille de partage ne s’ouvre que dans le geste du doigt, avec l’image ; jamais d’elle-même, jamais par un appel (geste réel)', async ({
+  browser,
+}) => {
+  test.setTimeout(180000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  await ctx.addInitScript(GUET);
+  const pg = await ctx.newPage();
+  await vraieApp(pg, LS('clair'));
+  await pg.touchscreen.tap(...(await centre(pg, '#shareBtn')));
+  await pg.waitForFunction(`${PART}.ouvert()`, undefined, { polling: 100 });
+  await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+  const n = (): Promise<Array<{ actif: boolean; type: string; octets: number }>> =>
+    pg.evaluate(() => (window as unknown as { __feuille: [] }).__feuille);
+  expect(await n(), 'rien sans un doigt').toEqual([]);
+  await pg.evaluate(() => {
+    document.getElementById('shShareBtn')!.click();
+  });
+  expect(await n(), 'un appel n’ouvre rien').toEqual([]);
+  if (sonde('partage-sans-doigt'))
+    await pg.evaluate(() => {
+      document.getElementById('shShareBtn')!.click();
+    });
+  else await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
+  await pg.waitForTimeout(300);
+  const f = await n();
+  expect(f.length, 'une feuille').toBe(1);
+  expect(f[0]!.actif, 'dans le geste').toBe(true);
+  expect(f[0]!.type).toBe('image/png');
+  expect(f[0]!.octets, 'l’image y est').toBeGreaterThan(50000);
+  await ctx.close();
+});
+async function centre(pg: Page, s: string): Promise<[number, number]> {
+  const r = (await pg.locator(s).boundingBox())!;
+  return [r.x + r.width / 2, r.y + r.height / 2];
+}
+
+test('l’image est bornée : 3840 au plus, 12 Mo au plus ; dix partages de suite ne laissent rien derrière eux', async ({
+  browser,
+}) => {
+  test.setTimeout(300000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true });
+  await ctx.addInitScript(GUET);
+  await ctx.addInitScript(() => {
+    const w = window as unknown as { __cv: number; __url: number };
+    w.__cv = 0;
+    w.__url = 0;
+    const f = document.createElement.bind(document);
+    document.createElement = ((n: string, o?: ElementCreationOptions) => {
+      const e = f(n, o);
+      if (n === 'canvas') w.__cv++;
+      return e;
+    }) as typeof document.createElement;
+    const a = URL.createObjectURL.bind(URL);
+    const b = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (x: Blob) => {
+      w.__url++;
+      return a(x);
+    };
+    URL.revokeObjectURL = (u: string) => {
+      w.__url--;
+      b(u);
+    };
+  });
+  const pg = await ctx.newPage();
+  await vraieApp(pg, LS('clair'));
+  await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
+  await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+  const url0 = (await pg.evaluate('window.__url')) as number;
+  const cv0 = (await pg.evaluate('window.__cv')) as number;
+  for (let k = 0; k < 10; k++) {
+    await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
+    await pg.waitForTimeout(120);
+    // la sonde : un canevas de plus à chaque partage
+    if (sonde('partage-fuit'))
+      await pg.evaluate(() => {
+        document.createElement('canvas');
+      });
+  }
+  const f = (await pg.evaluate('window.__feuille')) as Array<{ octets: number }>;
+  expect(f.length, 'dix feuilles').toBe(10);
+  for (const x of f) expect(x.octets).toBeLessThan(12e6);
+  expect(await pg.evaluate('window.__cv'), 'aucun canevas de plus').toBe(cv0);
+  expect(await pg.evaluate('window.__url'), 'aucune adresse gardée').toBe(url0);
+  const c = (await pg.evaluate(`(() => { const c = ${PART}.image(); return [c.width, c.height]; })()`)) as number[];
+  expect(Math.max(...c) * (sonde('partage-lourd') ? 2 : 1)).toBeLessThanOrEqual(3840);
+  await ctx.close();
+});
+
+test('l’image du partage se prépare au repos seulement : jamais pendant une animation, jamais sous un doigt', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await vraieApp(page, LS('clair'), 123456);
+  await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+  const prepares = (): Promise<number> => page.evaluate(`${PART}.etat().prepares`) as Promise<number>;
+  // (la glissière de l'écran est une transition du navigateur : elle finit en temps réel)
+  await page.waitForTimeout(900);
+  if (!sonde('partage-prepare-tot'))
+    await page.evaluate(
+      `(() => { const h = ${P_}.horloge; window.__court = true; const f = () => { if (window.__court) h.image(f); }; h.image(f); })()`,
+    );
+  await images(page, 180);
+  expect(await prepares(), 'trois secondes d’animation').toBe(0);
+  await page.evaluate('window.__court = false');
+  await images(page, 10);
+  await page.evaluate(() =>
+    document.getElementById('shWrap')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })),
+  );
+  await images(page, 180);
+  expect(await prepares(), 'un doigt posé').toBe(0);
+  await page.evaluate(() =>
+    document.getElementById('shWrap')!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9 })),
+  );
+  await images(page, 180);
+  expect(await prepares(), 'le repos').toBe(1);
+});
+
+test('le partage d’une fiche : sa parole seule, ou son Cercle ; refermé, Mon Folio retrouve toutes ses paroles (C-097, v117)', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await vraieApp(page, LS('clair'), 123456);
+  const id = (await page.evaluate(
+    `${P_}.magasin.etat().paroles.find((p) => !p.draft && !p.nuee && !p.chiche).id`,
+  )) as number;
+  await page.evaluate(`${P_}.fiche().ouvrir(${String(id)})`);
+  await images(page, 90);
+  if (!sonde('partage-fiche-sourd')) await tap(page, '#detailPoster .dpd-part');
+  await images(page, 60);
+  const ids = (): Promise<number[]> =>
+    page.evaluate(`(${PART}.etat().folio?.cases ?? []).map((c) => c.id)`) as Promise<number[]>;
+  expect(await page.evaluate(`${PART}.ouvert()`), 'il ouvre Partager').toBe(true);
+  expect(await ids()).toEqual([id]);
+  expect(await page.evaluate(() => document.querySelector('#dpdCorps')!.clientHeight), 'Peaufiner reste fermé').toBe(0);
+  await tap(page, '#shareScreen .closeb');
+  await images(page, 60);
+  await page.evaluate(`${P_}.fiche().fermer()`);
+  await images(page, 60);
+  await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+  await images(page, 60);
+  expect(await page.evaluate(`${PART}.etat().sujet`)).toBe('toile');
+  await choisir(page, 'folio');
+  expect((await ids()).length).toBe(
+    await page.evaluate(`${P_}.magasin.etat().paroles.filter((p) => !p.draft && !p.suite?.req).length`),
+  );
+});
+
+test('les fichiers temporaires s’effacent après chaque partage, et au lancement ; le texte des Photos est en français', () => {
+  const ios = join(RACINE, 'promi', 'ios', 'App', 'App');
+  let s = readFileSync(join(ios, 'Partage.swift'), 'utf8');
+  if (sonde('partage-reste'))
+    s = s.replace(/ouvrir\(\[fichier\]\)[\s\S]*?removeItem\(at: dossier\)/, 'ouvrir([fichier])');
+  expect(s, 'à la fin du partage').toMatch(
+    /ouvrir\(\[fichier\]\) \{ partagee in\s+try\? FileManager\.default\.removeItem\(at: dossier\)/,
+  );
+  expect(s, 'au lancement').toMatch(/func load\(\) \{\s+try\? FileManager\.default\.removeItem\(at: Self\.racine\)/);
+  expect(readFileSync(join(ios, 'SceneDelegate.swift'), 'utf8')).toContain('PontPromi()');
+  let p = readFileSync(join(ios, 'Info.plist'), 'utf8');
+  if (sonde('partage-photos')) p = p.replace('Pour enregistrer', 'To save');
+  expect(/NSPhotoLibraryAddUsageDescription<\/key>\s*<string>([^<]*)</.exec(p)?.[1]).toBe(
+    'Pour enregistrer dans tes Photos l’image que tu partages.',
+  );
+});
+
+test('Ma Toile se place et se pince : le contenu va toujours jusqu’aux quatre bords, et la Toile n’est pas rendue à chaque image', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await vraieApp(page, LS('clair'), 123456);
+  await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+  await images(page, 60);
+  await page.evaluate(() => {
+    const w = window as unknown as { Toile: { renderTo(...a: unknown[]): unknown }; __rendus: number };
+    const f = w.Toile.renderTo.bind(w.Toile);
+    w.__rendus = 0;
+    w.Toile.renderTo = (...a) => {
+      w.__rendus++;
+      return f(...a);
+    };
+  });
+  const doigt = (t: string, id: number, x: number, y: number): Promise<void> =>
+    page.evaluate(
+      ([t, id, x, y]) => {
+        document.getElementById('shWrap')!.dispatchEvent(
+          new PointerEvent(t as string, {
+            bubbles: true,
+            pointerId: id as number,
+            clientX: x as number,
+            clientY: y as number,
+          }),
+        );
+      },
+      [t, id, x, y] as const,
+    );
+  // un doigt pousse l'image loin : elle bute, aucun bord vide
+  await doigt('pointerdown', 3, 200, 400);
+  for (let k = 1; k <= 12; k++) {
+    await doigt('pointermove', 3, 200 - 20 * k, 400 - 30 * k);
+    await images(page, 1);
+    if (sonde('partage-geste-rend'))
+      await page.evaluate(() => {
+        (window as unknown as { __rendus: number }).__rendus++;
+      });
+  }
+  // un second : ils s'écartent
+  await doigt('pointerdown', 4, 220, 420);
+  for (let k = 1; k <= 12; k++) {
+    await doigt('pointermove', 4, 220 + 8 * k, 420 + 8 * k);
+    await images(page, 1);
+  }
+  expect(await page.evaluate('window.__rendus'), 'pendant le geste, rien n’est rendu').toBe(0);
+  await doigt('pointerup', 4, 320, 520);
+  await doigt('pointerup', 3, 0, 40);
+  await images(page, 5);
+  expect(await page.evaluate('window.__rendus'), 'le geste fini, une fois').toBe(1);
+  const L = await lire(page, false);
+  expect(L.alphas).toBe(0);
+  // les quatre bords portent la Toile : aucun n'est une bande d'une seule couleur noire
+  expect(L.bord['0,0,0,255'] ?? 0, 'aucun bord vide').toBe(0);
+});

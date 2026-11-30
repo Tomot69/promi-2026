@@ -520,5 +520,10 @@
       "marge_prototype": 34,
       "note": "ce qui est ancré en bas (la barre de l'accueil, 710 → 810 sur 844) : max(zone sûre basse, 34) au-dessus du bord"
     }
+  },
+  "palette_app": {
+    "--c-folio-nuit": "#201502",
+    "--c-folio-jour": "#E8D3B0",
+    "--c-qr-encre": "#1C1402"
   }
 }
