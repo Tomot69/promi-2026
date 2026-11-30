@@ -9,7 +9,7 @@
  * Vocabulaire (CLAUDE.md §2) : le code du prototype dit `nuee`, l'écran dit Cercle ; `draft` = gardé de côté.
  */
 
-export const VERSION_SCHEMA = 3 as const;
+export const VERSION_SCHEMA = 4 as const;
 
 /** v173 (C-210) : deux états. `rate` n'existe plus (la migration le rend « en cours »). */
 export type EtatParole = 'encours' | 'tenu';
@@ -65,6 +65,8 @@ export interface InfosCercle {
   fichiers?: string[];
   trait?: string;
   mots?: Mot[];
+  /** C-345 : sa dernière action (ms) — son nom, ses membres, sa description, ses mots, ses pièces jointes */
+  derAct?: number;
 }
 
 /** Une parole (Promi ou Chiche ; un gardé de côté porte `draft: true`). */

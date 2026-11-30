@@ -37,6 +37,14 @@ describe("l'Index", () => {
     // un Cercle sans parole est « gardé de côté » : il ferme la liste
     expect(ids(entreesIndex(e))).toEqual(['n1', 2, 'vide']);
   });
+  it('un Cercle prend aussi sa propre dernière action : un membre, un mot, sa description (C-345)', () => {
+    const e = etatVide();
+    e.cercles = { n1: 'Marseille' };
+    e.paroles = [P(1, { nuee: 'n1' }), P(2, { derAct: 1_800_000_000_000 })];
+    expect(ids(entreesIndex(e))).toEqual([2, 'n1']);
+    e.infosCercles = { n1: { derAct: 1_800_000_000_001 } };
+    expect(ids(entreesIndex(e))).toEqual(['n1', 2]);
+  });
   it('la recherche lit le titre, la personne, celui qui promet et le nom du Cercle ; les filtres', () => {
     const e = etatVide();
     e.cercles = { n1: 'Marseille' };

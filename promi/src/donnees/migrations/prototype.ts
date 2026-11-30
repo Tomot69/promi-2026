@@ -13,6 +13,7 @@
 import type { CouleurDalle, Etat, EvenementFil, Mot, Parole, Place, Reglages, Studio } from '../schema.ts';
 import { VERSION_SCHEMA, etatVide } from '../schema.ts';
 import { figerDalles, poserCles, reparerPlaces, sansTombes } from '../../metier/relecture.ts';
+import { rangerActionsCercles } from './004-cercle-action.ts';
 import { rangerMotsCercles } from './003-infos-cercles.ts';
 
 export type StockagePrototype = Record<string, string>;
@@ -201,7 +202,10 @@ export function importerEtRelire(x: ExportPrototype | StockagePrototype): Etat {
   const infosCercles = { ...e.infosCercles };
   for (const [k, v] of Object.entries(mc.infos))
     infosCercles[k] = { ...(infosCercles[k] ?? {}), mots: v.mots as Mot[] };
-  return { ...e, paroles, placesCercles: r.cercles, infosCercles, autres: mc.autres };
+  // v4 (C-345) : la dernière action des Cercles, comme la migration 3 → 4
+  const ac = rangerActionsCercles(mc.autres);
+  for (const [k, t] of Object.entries(ac.actes)) infosCercles[k] = { ...(infosCercles[k] ?? {}), derAct: t };
+  return { ...e, paroles, placesCercles: r.cercles, infosCercles, autres: ac.autres };
 }
 
 /**

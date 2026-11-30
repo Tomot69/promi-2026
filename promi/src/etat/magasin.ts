@@ -4,7 +4,7 @@
  * Toute modification passe par une ACTION nommée ; aucun écran n'écrit l'état. L'action écrit le stockage tout de suite, dans la tâche du
  * geste (C-226), puis prévient les abonnés. Les abonnés reçoivent l'état et le nom de l'action ; ils comparent avant d'agir.
  */
-import type { Brouillon, CouleurDalle, Etat, MondeDalle, Mot, Parole, Place } from '../donnees/schema.ts';
+import type { Brouillon, CouleurDalle, Etat, MondeDalle, Mot, Parole, Place, InfosCercle } from '../donnees/schema.ts';
 import { tirer } from '../metier/exemples.ts';
 import { etatVide } from '../donnees/schema.ts';
 import { migrer } from '../donnees/migrations/index.ts';
@@ -202,6 +202,11 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     if (!t) return etatVide();
     return migrer(JSON.parse(t));
   }
+  /** C-345 : un Cercle vient d'agir (son nom, ses membres, sa description, un mot, une pièce) : il remonte dans « Récents », comme une parole */
+  const agi = (cle: string, champs: Partial<InfosCercle> = {}, maintenant = Date.now()): Etat['infosCercles'] => ({
+    ...e.infosCercles,
+    [cle]: { ...(e.infosCercles[cle] ?? {}), ...champs, derAct: maintenant },
+  });
   function valider(action: string, suivant: Etat): void {
     // Q621 : chaque parole plantée porte sa clé de plantation, posée à chaque écriture (le prototype : `saveState` enveloppé par lot-V203-CLE) ;
     // C-160 : et sa DATE d'échéance, posée le jour où ses jours sont choisis (le prototype : `saveState` enveloppé par `noteTout`, lot-V151-ECHEANCE)
@@ -450,7 +455,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
             }
           : f,
       );
-      valider('renommerCercle', { ...e, cercles: { ...e.cercles, [cle]: nom }, fil });
+      valider('renommerCercle', { ...e, cercles: { ...e.cercles, [cle]: nom }, fil, infosCercles: agi(cle) });
     },
     effacer(id) {
       const rang = e.paroles.findIndex((q) => q.id === id);
@@ -651,7 +656,12 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       const avant = e.infosCercles[cle] ?? {};
       const neuf = { ...avant, ...champs };
       if (JSON.stringify(neuf) === JSON.stringify(avant)) return;
-      valider('peaufinerCercle', { ...e, infosCercles: { ...e.infosCercles, [cle]: neuf } });
+      // le trait n'est pas une action (le prototype ne le compte pas) ; la description, les pièces jointes le sont
+      const agit = JSON.stringify([neuf.note, neuf.fichiers]) !== JSON.stringify([avant.note, avant.fichiers]);
+      valider('peaufinerCercle', {
+        ...e,
+        infosCercles: agit ? agi(cle, champs) : { ...e.infosCercles, [cle]: neuf },
+      });
     },
     dessinCercle(cle, d) {
       if (!(cle in e.cercles)) return;
@@ -671,7 +681,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       const ligne = ligneFil(fid, 'comment', `Tu as commenté « ${nom} » · ${nom}`, maintenant);
       valider('motCercle', {
         ...e,
-        infosCercles: { ...e.infosCercles, [cle]: { ...info, mots: [...(info.mots ?? []), mot] } },
+        infosCercles: agi(cle, { mots: [...(info.mots ?? []), mot] }, maintenant),
         fil: [ligne, ...e.fil],
         compteurs: { ...e.compteurs, fid: fid + 1 },
       });
@@ -692,7 +702,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       if (!(cle in e.cercles)) return;
       const l = membres.map((x) => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i);
       if (JSON.stringify(l) === JSON.stringify(e.membres[cle] ?? [])) return;
-      valider('membresCercle', { ...e, membres: { ...e.membres, [cle]: l } });
+      valider('membresCercle', { ...e, membres: { ...e.membres, [cle]: l }, infosCercles: agi(cle) });
     },
     dissoudre(cle) {
       if (!(cle in e.cercles)) return null;
@@ -731,6 +741,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
         ...e,
         cercles: { ...e.cercles, [cle]: nom },
         membres: { ...e.membres, [cle]: membres.slice() },
+        infosCercles: agi(cle, {}, maintenant),
         autres,
         fil: [ligneFil(fid, 'nuee', texte, maintenant), ...e.fil],
         compteurs: { ...e.compteurs, fid: fid + 1 },

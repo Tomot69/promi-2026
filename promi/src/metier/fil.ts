@@ -3,6 +3,7 @@
  * invitation à un Cercle, une moitié tracée qui attend la mienne, une demande en attente. Il redescend quand on a agi, jamais parce qu'on a
  * regardé. La pastille du Fil de l'accueil s'allume s'il est au-dessus de zéro. (`_filAttend`, `_filAttente`, `demandesEnAttente`.)
  */
+import { actC } from './index.ts';
 import type { Etat, EvenementFil, Parole } from '../donnees/schema.ts';
 
 type Plat = Record<string, unknown>;
@@ -199,7 +200,7 @@ export function entreesFil(
     // C-245 : la dernière action d'abord (la parole, le Cercle, l'heure de l'événement) ; rien de daté : l'ordre du Fil tel quel
     const k = (x: EntreeFil, i: number): number => {
       let a = x.p ? actP(x.p) : 0;
-      if (x.nk) for (const p of e.paroles) if (p.nuee === x.nk && !p.draft) a = Math.max(a, actP(p));
+      if (x.nk) a = Math.max(a, actC(e, x.nk));
       if (x.f.ts) a = Math.max(a, +x.f.ts);
       return a > 1e12 ? a : -i;
     };

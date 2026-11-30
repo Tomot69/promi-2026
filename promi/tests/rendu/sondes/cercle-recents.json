@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "cercle-sans-date",
+    "test": "un Cercle remonte en tête de l’Index apr",
+    "defaut": "l'action d'un Cercle n'est pas datée : il ne remonte pas"
+  }
+]

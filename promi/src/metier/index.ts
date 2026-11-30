@@ -4,7 +4,7 @@
  *  · une entrée par Cercle (nommé, ou porté par une parole), puis une par parole — une parole plantée dans un Cercle listé n'a pas d'entrée à elle :
  *    le Cercle tient sa place (cadres 72 et 74) ;
  *  · les gardés de côté (et les demandes) ferment la liste ; « Récents » (le défaut) : la dernière action d'abord (`derAct`), sans action connue la
- *    plus récemment plantée (l'id : toujours sous une heure en ms) ; un Cercle : la plus récente de ses paroles.
+ *    plus récemment plantée (l'id : toujours sous une heure en ms) ; un Cercle : la plus récente de la sienne (C-345) et de celles de ses paroles.
  */
 import type { Etat, Parole } from '../donnees/schema.ts';
 import { champ, datePassee } from './fiche.ts';
@@ -47,6 +47,10 @@ const demande = (p: Parole): boolean => !!champ(p, 'req');
 
 /** la dernière action d'une parole (`actP`) : `derAct`, sinon son id */
 const actP = (p: Parole): number => (p.derAct != null ? +p.derAct : +p.id || 0);
+
+/** la dernière action d'un Cercle (`actC`, C-345) : la sienne (son nom, ses membres, sa description, ses mots, ses pièces), ou celle d'une parole plantée */
+export const actC = (e: Readonly<Etat>, k: string): number =>
+  Math.max(e.infosCercles[k]?.derAct ?? 0, ...e.paroles.filter((q) => q.nuee === k && !q.draft).map(actP));
 
 /** `due` comme le prototype le soustrait : null compte 0, absent n'est pas un nombre (la comparaison ne tranche pas) */
 const due = (p: Parole): number => (p.due === null ? 0 : p.due === undefined ? NaN : +p.due);
@@ -122,7 +126,7 @@ export function entreesIndex(
   const plantees = (k: string): Parole[] => P.filter((q) => q.nuee === k && !q.draft);
   const garde = (x: Entree): number =>
     x.kind === 'nuee' ? (plantees(x.k).length ? 0 : 1) : x.p.draft || demande(x.p) ? 1 : 0;
-  const cle = (x: Entree): number => (x.kind === 'nuee' ? Math.max(0, ...plantees(x.k).map(actP)) : actP(x.p));
+  const cle = (x: Entree): number => (x.kind === 'nuee' ? actC(e, x.k) : actP(x.p));
   const ordre = (x: Entree): number => {
     if (x.kind !== 'nuee') return x.p.id;
     const l = P.filter((q) => q.nuee === x.k);

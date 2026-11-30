@@ -69,4 +69,23 @@ describe('la fiche d’un Cercle', () => {
     expect(e2['infosCercles']).toEqual({ n1: { mots: [mot] } });
     expect(e2['autres']).toEqual({ promi_onb: '1' });
   });
+  it('le schéma v4 : la dernière action d’un Cercle passe de la clé de l’appareil à sa place (C-345) ; rien d’autre ne change', () => {
+    const v3 = {
+      schema: 3,
+      cercles: { n1: 'Marseille' },
+      infosCercles: { n1: { note: 'a' } },
+      autres: { promi_cercle_act: JSON.stringify({ n1: ['sig', 1_800_000_000_000], n2: ['sig', 0] }), promi_onb: '1' },
+    };
+    const e = migrer(v3, MIGRATIONS, 4) as unknown as Record<string, unknown>;
+    expect(e).toEqual({
+      schema: 4,
+      cercles: { n1: 'Marseille' },
+      infosCercles: { n1: { note: 'a', derAct: 1_800_000_000_000 } },
+      autres: { promi_onb: '1' },
+    });
+    const illisible = { ...v3, infosCercles: {}, autres: { promi_cercle_act: '{' } };
+    expect((migrer(illisible, MIGRATIONS, 4) as unknown as Record<string, unknown>)['autres']).toEqual(
+      illisible.autres,
+    );
+  });
 });

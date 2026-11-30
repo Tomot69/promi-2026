@@ -758,3 +758,11 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 **C-342** : `cercle-depliee.spec` (le geste réel ; sondes `membres-replie-dehors`, `membres-deplie-sec`).
 **C-339** : `cercle-nom.spec` (identité au prototype, trente fois au doigt, vingt mondes ; sondes `nom-cercle-encart`, `nom-cercle-perdu`, `nom-cercle-resseme`). ÉCART VOULU (ECARTS_ADMIS du fichier) : le nom neuf paraît tout de suite sous le Noyau (C-049).
 **A3 de C-336** : `creation.spec` › « créer au doigt » aussi à 330 × 714 et 390 × 692, trois natures, à froid.
+
+### Retours de Tom sur 54df9a8 (30 nov. 2026)
+
+**C-347** : `peaufiner-tiroir.spec` (la place à chaque image contre la courbe écrite en dur, deux lieux, trois natures, deux thèmes, deux échelles ; sonde `tiroir-sec`) ; `socle-2` › « aucun changement sec : Peaufiner » (le bord lu SUR L'IMAGE ; sonde `secs-peaufiner`) — le juge d'avant ne parcourait que le symbole « recadrer », et ceux de Peaufiner lisaient un attribut, jamais ce qui est peint. `page-plus-juges` : « il monte et redescend » remplace « en flaques ».
+**C-348** : `langage.spec` (la source : une durée et une courbe par type, dans un seul fichier ; le rendu ; chaque rangée à chaque image ; sondes `langage-plie`, `langage-monte`, `langage-sec`, `langage-fil`).
+**C-349** : `cercle-disques.spec` (1 à 12 membres, 320, 390, 430 ; sondes `prenom-decale`, `membres-repart-de-zero`). ÉCART VOULU : `cercle-gestes` › Peaufiner excepte la valeur et le signe de la ligne MEMBRES.
+**C-350** : `aura-avance.spec` (cache absent, présent, périmé ; R1 au repos seulement ; l'ouvrier absent ; sondes `aura-avance-absente`, `aura-avance-perimee`, `aura-avance-anime`, `aura-ouvrier-faux`).
+**C-345** : `cercle-recents.spec` (sonde `cercle-sans-date`), `index.test`, `cercle.test` (migration 3 → 4).
