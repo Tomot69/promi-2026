@@ -1423,6 +1423,32 @@ const POINTS = 2;
 const INTERDITS = ['.topbar', '.footer', '.statusbar'];
 type Image_ = { t: number; m: Record<string, number>; bouge?: string[] };
 
+/**
+ * ⚑ L'IMAGE ET SON ANIMATION, LUES AU MÊME INSTANT (1er déc. 2026, CI 46511679790) : `getAnimations()` se lit sur l'horloge VIVANTE, la place sur le
+ * dernier style calculé. Une image longue (la CI sans carte graphique) plus longue que ce qui reste de la glissière : l'animation se dit finie,
+ * la place est encore au milieu de la course, l'image suivante paraît un saut. Les évènements de transition partent, eux, AVEC l'image qui rend la
+ * place finale : une transition commencée (`transitionrun`) et pas encore finie (`transitionend`, `transitioncancel`) est en cours.
+ */
+function enCours(): void {
+  const M = new Map<EventTarget, Set<string>>();
+  const de = (e: TransitionEvent): void => {
+    if (!e.target) return;
+    const S = M.get(e.target) ?? new Set<string>();
+    S.add(e.propertyName);
+    M.set(e.target, S);
+  };
+  const fin = (e: TransitionEvent): void => {
+    const S = e.target && M.get(e.target);
+    if (!S) return;
+    S.delete(e.propertyName);
+    if (!S.size) M.delete(e.target!);
+  };
+  document.addEventListener('transitionrun', de, true);
+  document.addEventListener('transitionend', fin, true);
+  document.addEventListener('transitioncancel', fin, true);
+  (window as unknown as { __enCours: (e: Element) => boolean }).__enCours = (e) => M.has(e);
+}
+
 function enregistreurFlash(): void {
   const w = window as unknown as {
     __fl?: { on: boolean; frames: Image_[]; t0: number; go(): void; stop(): Image_[]; sonde: number };
@@ -1482,7 +1508,10 @@ function enregistreurFlash(): void {
       if (dv) {
         const L = [...dv.children];
         L.forEach((c, k) => {
-          if (c.getAnimations().some((a) => a.playState === 'running'))
+          if (
+            c.getAnimations().some((a) => a.playState === 'running') ||
+            (window as unknown as { __enCours: (e: Element) => boolean }).__enCours(c)
+          )
             for (const d of L.slice(0, k + 1)) if (!bouge.includes(nom(d))) bouge.push(nom(d));
         });
       }
@@ -1590,6 +1619,7 @@ test('flash : rien ne paraît une fraction de seconde, à l’ouverture et à ch
   for (const theme of THEMES)
     for (const [i, e] of ECRANS_PORTES.entries()) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      await ctx.addInitScript(enCours);
       await ctx.addInitScript(enregistreurFlash);
       await ctx.addInitScript(
         'requestAnimationFrame(function g(){ if(window.__fl) window.__fl.go(); else requestAnimationFrame(g); })',
@@ -1968,6 +1998,7 @@ function enregistreurSecs(): void {
       if (h.__trace || h.__v200) return true;
       const c = h.style && (h.style.clipPath || h.style.getPropertyValue('-webkit-clip-path'));
       if (c && c !== 'none') return true;
+      if ((window as unknown as { __enCours: (e: Element) => boolean }).__enCours(x)) return true;
       if (
         x.getAnimations().some((a) => {
           try {
@@ -2064,6 +2095,7 @@ test('changements secs : aucun texte ne change à sa place sans transition, aucu
   const fautes: string[] = [];
   for (const e of ECRANS_PORTES) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(enCours);
     await ctx.addInitScript(enregistreurSecs);
     const page = await ctx.newPage();
     await vraieApp(page, stockage());
