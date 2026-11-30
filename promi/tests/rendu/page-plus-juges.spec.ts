@@ -1610,6 +1610,15 @@ test('Peaufiner, ses choix : l’échéance, le Cercle (la phrase à tout le mon
       e.dispatchEvent(new MouseEvent('click', o));
     }, lab);
     await page.waitForTimeout(250);
+    await rangeePosee();
+  };
+  // une rangée se plie et se déplie en 360 ms (C-348) : on la lit posée
+  const rangeePosee = async (): Promise<void> => {
+    await page.waitForFunction(
+      () => ![...document.querySelectorAll<HTMLElement>('#csPeauf .s2-reg')].some((r) => r.style.overflow),
+      undefined,
+      { timeout: 10000, polling: 50 },
+    );
   };
   const lit = (
     lab: string,
@@ -1647,6 +1656,7 @@ test('Peaufiner, ses choix : l’échéance, le Cercle (la phrase à tout le mon
     );
     await page.mouse.click(xy[0]!, xy[1]!);
     await page.waitForTimeout(300);
+    await rangeePosee();
     // la valeur change par détracé puis tracé (C-279) : on la lit une fois écrite
     await page.waitForFunction(`!window.TraceLettres?.actif()`, undefined, { timeout: 10000 });
   };
@@ -1726,6 +1736,7 @@ test('Peaufiner, ses choix : l’échéance, le Cercle (la phrase à tout le mon
     document.querySelector<HTMLInputElement>('#dueChips .due-datein')!.dispatchEvent(new Event('blur')),
   );
   await page.waitForTimeout(300);
+  await rangeePosee();
   a = await lit('AVANT');
   expect(a.ouv, 'le calendrier refermé : la rangée se replie').toBe(false);
   expect([(await ph()).due, (await ph()).dueISO], 'une date : dans 10 jours').toEqual([10, iso]);
