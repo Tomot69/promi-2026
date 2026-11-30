@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "nom-cercle-encart",
+    "test": "le nom d’un Cercle se modifie comme le prototype",
+    "defaut": "un contour autour du nom en modification"
+  },
+  {
+    "nom": "nom-cercle-perdu",
+    "test": "le nom d’un Cercle au doigt, trente fois de suite",
+    "defaut": "le nom écrit n'est pas gardé"
+  },
+  {
+    "nom": "nom-cercle-resseme",
+    "test": "renommer un Cercle ne change ni la forme ni la place",
+    "defaut": "la Toile ressemée au renommage"
+  }
+]

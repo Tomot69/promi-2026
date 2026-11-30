@@ -10,14 +10,17 @@ import { ouvrirClavier } from '../../animation/trace/retour.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { sansEmoji } from '../../metier/emoji.ts';
 
-/** 280 caractères pour une parole (C-244 §5.3, `_limiteTexte`) */
+/** 280 caractères pour une parole, 40 pour le nom d'un Cercle (C-244 §5.3, `_limiteTexte`) */
 export const LIMITE_TITRE = 280;
+export const LIMITE_NOM = 40;
 
 export interface HoteTitre {
   defile: HTMLElement;
   titre: HTMLElement;
-  /** le titre entier de la parole ouverte (jamais l'affichage coupé) ; null : aucune */
+  /** le titre entier de la parole ouverte, ou le nom du Cercle ouvert (jamais l'affichage coupé) ; null : aucun */
   long(): string | null;
+  /** la fiche ouverte est celle d'un Cercle : son nom (C-339) */
+  cercle(): boolean;
   /** la fiche reçoit un toucher sur son titre : ouverte, posée, ni l'instant ni le geste en cours */
   actif(): boolean;
   coupe(): boolean;
@@ -48,7 +51,8 @@ export function monterTitre(h: HoteTitre): Titre {
 
   function propre(v: string): string {
     const a = Array.from(sansEmoji(v.replace(/[\r\n]+/g, ' ')));
-    return a.length > LIMITE_TITRE ? a.slice(0, LIMITE_TITRE).join('') : a.join('');
+    const lim = h.cercle() ? LIMITE_NOM : LIMITE_TITRE;
+    return a.length > lim ? a.slice(0, lim).join('') : a.join('');
   }
   function reduit(): boolean {
     return matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,7 +122,7 @@ export function monterTitre(h: HoteTitre): Titre {
     ti.setAttribute('enterkeyhint', 'done');
     ti.setAttribute('autocapitalize', 'off');
     ti.setAttribute('role', 'textbox');
-    ti.setAttribute('aria-label', 'Le titre');
+    ti.setAttribute('aria-label', h.cercle() ? 'Le nom du Cercle' : 'Le titre');
     ti.classList.add('ti-edition');
     ouvrirClavier(ti);
     curseur(x, y);

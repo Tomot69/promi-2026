@@ -113,6 +113,12 @@ export interface Actions {
    */
   renommer(id: number, titre: string, maintenant: number): void;
   /**
+   * C-339 : RENOMMER un Cercle (son nom modifié sur sa fiche ; le prototype : `ecrit` et `sort()` de lot-V203-TITRE, `NUE[clé]`) — le nom neuf
+   * partout ; ses paroles, ses membres, sa dalle et sa place ne changent pas (la clé du Cercle les porte, jamais son nom) ; les lignes du Fil du
+   * Cercle qui le citent, réécrites.
+   */
+  renommerCercle(cle: string, nom: string): void;
+  /**
    * PEAUFINER une parole plantée (lot 3b ; le prototype : les réglages de `lot-S2` sur une fiche) — l'échéance (AVANT : des jours, une date du
    * calendrier, ou « en l’air »), le Cercle, la note, les pièces jointes, le trait. Rien d'autre : une parole tenue le reste (R-005 — le
    * prototype la repassait « en cours » quand on changeait son échéance : un vestige d'avant les deux états, v173).
@@ -427,6 +433,24 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
           : f,
       );
       valider('renommer', { ...e, paroles: e.paroles.map((q) => (q.id === id ? neuve : q)), fil });
+    },
+    renommerCercle(cle, nom) {
+      const avant = e.cercles[cle];
+      if (avant == null || avant === nom || !nom) return;
+      const NB = '\u00a0';
+      const fil = e.fil.map((f) =>
+        (f as { nuee?: unknown }).nuee === cle && typeof f.text === 'string'
+          ? {
+              ...f,
+              text: f.text
+                .split(`«${NB}${avant}${NB}»`)
+                .join(`«${NB}${nom}${NB}»`)
+                .split(`« ${avant} »`)
+                .join(`«${NB}${nom}${NB}»`),
+            }
+          : f,
+      );
+      valider('renommerCercle', { ...e, cercles: { ...e.cercles, [cle]: nom }, fil });
     },
     effacer(id) {
       const rang = e.paroles.findIndex((q) => q.id === id);

@@ -44,7 +44,7 @@ import {
 import { couleurDe, dessinEntier, dessinPose, modeDessinPartage, type Dessin } from '../page-plus/dessin.ts';
 import { origineGardee } from '../../metier/origine.ts';
 import { annulable, confirmer } from '../feuilles/feuilles.ts';
-import { chargerTrace } from '../../animation/trace/trace.ts';
+import { changerTexte, chargerTrace } from '../../animation/trace/trace.ts';
 import { nomPinceau } from '../../animation/trace/pinceau.ts';
 import { haptique } from '../../natif/haptique.ts';
 import {
@@ -414,17 +414,13 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     phrase.textContent = ligneAvec(e.membres[k] ?? [], (t) => largeurRendue(phrase, t) <= phrase.clientWidth);
     phrase.style.top = `${String(yQui)}px`;
     titre.style.top = `${String(yTitre)}px`;
-    titre.textContent = nom;
+    // en modification, le nom est celui que la main écrit (C-339) : on ne réécrit jamais sous le curseur
+    if (!titreEdite) titre.textContent = nom;
     ajusterNom(nom);
-    const hT = Math.round(
-      titre.getBoundingClientRect().height / (fi.getBoundingClientRect().width / fi.offsetWidth || 1),
-    );
-    const yEtat = Math.round(yTitre + (hT > 50 ? hT + 29.2 : 68));
     etatL.textContent = ligneEtatCercle(liste);
     etatL.classList.remove('fi-tenu');
-    etatL.style.top = `${String(yEtat)}px`;
     fil.hidden = false;
-    const listeFil = batirFil(facade, fil, tete, liste, yEtat + 31);
+    const listeFil = batirFil(facade, fil, tete, liste, placerEtatCercle());
     // la tête : « Un mot… » seulement si le Cercle porte des paroles (un Cercle vide : 16 pt seulement entre l'état et « Planter », la ligne y
     // recouvrirait l'état — lot-V145-COMM, Q511)
     tete.hidden = false;
@@ -434,6 +430,24 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     partage.style.borderColor = palette.creme95;
     poserPlus(false);
     listeCercle = listeFil;
+    poserMotsCercle(k);
+  }
+
+  /** la ligne d'état d'un Cercle, sous son nom (68 ; un nom de deux lignes : sa hauteur + 29,2) — rend la place du fil, 31 pt sous elle */
+  function placerEtatCercle(): number {
+    const yTitre = parseFloat(titre.style.top);
+    const hT = Math.round(
+      titre.getBoundingClientRect().height / (fi.getBoundingClientRect().width / fi.offsetWidth || 1),
+    );
+    const yEtat = Math.round(yTitre + (hT > 50 ? hT + 29.2 : 68));
+    etatL.style.top = `${String(yEtat)}px`;
+    return yEtat + 31;
+  }
+  /** C-339 : pendant la frappe, le nom se recompose (sa taille, sa place) et ce qui le suit aussi (son Noyau garde le nom d'avant, comme le prototype) */
+  function recoterCercle(k: string): void {
+    const nom = titre.textContent ?? '';
+    ajusterNom(nom);
+    fil.style.top = `${String(placerEtatCercle())}px`;
     poserMotsCercle(k);
   }
 
@@ -475,6 +489,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     }
     if (lignes() <= 2) return;
     titre.dataset['coupe'] = '1';
+    // déplié ou en modification : le nom entier (C-244, C-280)
+    if (titreDeplie || titreEdite) return;
     let lo = 0;
     let hi = nom.length;
     while (lo < hi) {
@@ -804,6 +820,10 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
    * sous la ligne d'état. Réduire les animations : posé d'un coup.
    */
   function deplier(): void {
+    if (cercle) {
+      deplierNom(cercle);
+      return;
+    }
     if (!courant) return;
     const R = defile.getBoundingClientRect();
     const k = R.width / defile.offsetWidth || 1;
@@ -826,6 +846,32 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const doux = (u: number): number => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
     const f = (): void => {
       const u = Math.min(1, (H.maintenant() - t0) / 360);
+      const v = 1 - doux(u);
+      SUIT.forEach((e, i) => {
+        e.style.transform = u < 1 && dep[i] ? `translateY(${(dep[i] * v).toFixed(2)}px)` : '';
+      });
+      titre.style.clipPath = u < 1 && h1 > h0 ? `inset(0 0 ${((h1 - h0) * v).toFixed(2)}px 0)` : '';
+      if (u < 1) H.image(f);
+    };
+    f();
+  }
+
+  /** le nom coupé d'un Cercle se déplie de même (C-244, C-339) : il se découvre, ce qui le suit glisse */
+  function deplierNom(k: string): void {
+    const ec = defile.getBoundingClientRect().width / defile.offsetWidth || 1;
+    const SUIT = [etatL, fil];
+    const avant = SUIT.map((e) => e.getBoundingClientRect().top);
+    const h0 = titre.getBoundingClientRect().height / ec;
+    titreDeplie = true;
+    titre.textContent = magasin.etat().cercles[k] ?? k;
+    recoterCercle(k);
+    const h1 = titre.getBoundingClientRect().height / ec;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dep = SUIT.map((e, i) => (avant[i]! - e.getBoundingClientRect().top) / ec);
+    const H = horloge();
+    const t0 = H.maintenant();
+    const f = (): void => {
+      const u = Math.min(1, (H.maintenant() - t0) / DUREE);
       const v = 1 - doux(u);
       SUIT.forEach((e, i) => {
         e.style.transform = u < 1 && dep[i] ? `translateY(${(dep[i] * v).toFixed(2)}px)` : '';
@@ -994,8 +1040,10 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   const titreCtl = monterTitre({
     defile,
     titre,
-    long: () => courant?.title ?? null,
-    actif: () => !!courant && !fi.hidden && !fi.classList.contains('fi-bas') && !instantF && !tenir.etat().geste,
+    long: () => courant?.title ?? (cercle ? (magasin.etat().cercles[cercle] ?? null) : null),
+    cercle: () => !courant && !!cercle,
+    actif: () =>
+      (!!courant || !!cercle) && !fi.hidden && !fi.classList.contains('fi-bas') && !instantF && !tenir.etat().geste,
     coupe: () => titre.dataset['coupe'] === '1',
     deplie: () => titreDeplie,
     deplier,
@@ -1009,12 +1057,21 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
       }
     },
     recoter() {
+      if (cercle && !courant) recoterCercle(cercle);
       if (!courant) return;
       coter(!geste.hidden);
       poserMots(courant);
     },
     renommer(v) {
       if (courant) magasin.renommer(courant.id, v, Date.now());
+      else if (cercle) {
+        // son Noyau porte le nom neuf tout de suite (C-049), détracé puis tracé (C-271, C-279)
+        const lab = (): HTMLElement | null => noyaux.querySelector<HTMLElement>('.kring[data-nuee] .kr-n');
+        const avant = lab()?.textContent ?? '';
+        magasin.renommerCercle(cercle, v);
+        const l = lab();
+        if (l) changerTexte(l, avant, l.textContent ?? '');
+      }
     },
     retracer() {
       chargerTrace().trace(titre, null, {});
