@@ -23,6 +23,7 @@ import type { Magasin } from '../../etat/magasin.ts';
 import type { Navigation } from '../../navigation/navigation.ts';
 import type { Brouillon } from '../../donnees/schema.ts';
 import { tiroir } from '../../animation/tiroir.ts';
+import { doux, PLIE } from '../../animation/plie.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace, type ControleTrace } from '../../animation/trace/trace.ts';
 import { masqueFlaques, passageFlaques, type ControlePassage } from '../../animation/flaques/passage.ts';
@@ -854,7 +855,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   //    ni choix ouverts, la page posée) : l'horizon remonte (360 ms, une courbe douce), PUIS le trait naît en flaques sur l'image d'avant
   //    (700 ms), le libellé « trace pour … » se TRACE, le départ CLIGNOTE avec le I de PROMI jusqu'au premier toucher du trait. Redevenue
   //    incomplète : le trait repart en flaques (300 ms), le libellé se détrace, puis l'horizon redescend. ──
-  const HZ_DUREE = 360;
+  const HZ_DUREE = PLIE.duree;
   const inv = {
     vis: false,
     sortie: false,
@@ -1553,10 +1554,9 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     enFlaques(e, 'paraît');
   }
   /** Q598, C-234 : 360 ms, la courbe de l'horizon (aller-retour quadratique) */
-  const DUREE_MV = 360;
+  const DUREE_MV = PLIE.duree;
   /** la barre Peaufiner sort par le bas pendant la saisie, et revient d'où elle est partie (884 → 760 dans le prototype) */
   const BARRE_BAS = 124;
-  const doux = (p: number): number => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
   const ty = (e: HTMLElement): number => {
     const m = /(-?[\d.]+)px\s*$/.exec(e.style.translate || '');
     return m ? +m[1]! : 0;

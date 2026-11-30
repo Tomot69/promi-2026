@@ -12,6 +12,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import type { Etat } from '../../donnees/schema.ts';
 import { el, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { mouvementPlie } from '../../animation/plie.ts';
 import { toast } from '../feuilles/feuilles.ts';
 import { NATTRAIT } from '../page-plus/trait.ts';
 import { motEtat, motQui } from '../../metier/index.ts';
@@ -197,6 +198,7 @@ export function monterFil(facade: Facade, magasin: Magasin, nav: Navigation): Fi
       y += BANDEAU.PAS;
       d.setAttribute('role', 'button');
       d.dataset['fid'] = String(x.f.id);
+      d.dataset['cle'] = cle(x, i);
       if (x.p) d.dataset['pid'] = String(x.p.id);
       if (x.nk) d.dataset['nuee'] = x.nk;
       d.dataset['nonvu'] = x.f.unread ? '1' : '0';
@@ -230,8 +232,7 @@ export function monterFil(facade: Facade, magasin: Magasin, nav: Navigation): Fi
           m = horloge().minuteur(() => {
             m = null;
             longue = true;
-            ouvert = ouvert === k ? null : k;
-            batir(true);
+            deplier(ouvert === k ? null : k);
           }, APPUI);
         });
         for (const t of ['pointerup', 'pointerleave', 'pointercancel'] as const) d.addEventListener(t, desarme);
@@ -241,11 +242,75 @@ export function monterFil(facade: Facade, magasin: Magasin, nav: Navigation): Fi
       }
       grille.appendChild(d);
       if (deplie(x, i)) {
-        grille.appendChild(rangee(x, etat, y - 12));
+        const r = rangee(x, etat, y - 12);
+        r.dataset['cle'] = cle(x, i);
+        grille.appendChild(r);
         y += RANGEE.PAS;
       }
     });
     ajuster();
+  }
+
+  /**
+   * la rangée des gestes se déplie et se replie en douceur (C-348 : ce qui se plie, partout le même mouvement) : elle se découvre du haut vers le
+   * bas, les bandeaux dessous glissent avec elle ; interrompue, elle repart de ce qu'on voit
+   */
+  let arretePli: (() => void) | null = null;
+  function deplier(k: string | null): void {
+    const rangs = (s: string): Array<{ e: HTMLElement; c: string; y: number; h: number }> =>
+      [...grille.querySelectorAll<HTMLElement>(s)].map((e) => ({
+        e,
+        c: e.dataset['cle'] ?? '',
+        y: parseFloat(e.style.top) + (parseFloat(e.style.translate.split(' ')[1] ?? '') || 0),
+        h: e.dataset['vu'] ? parseFloat(e.dataset['vu']) : RANGEE.H,
+      }));
+    const av = new Map(rangs('.s4-carte').map((x) => [x.c, x.y]));
+    const ra = rangs('.s4-actes');
+    const vues = new Map(ra.map((x) => [x.c, x]));
+    const h0 = grille.offsetHeight;
+    arretePli?.();
+    arretePli = null;
+    ouvert = k;
+    batir(true);
+    const h1 = grille.offsetHeight;
+    const B = rangs('.s4-carte');
+    const haut: number = RANGEE.H;
+    const R = rangs('.s4-actes').map((x) => ({ ...x, de: vues.get(x.c)?.h ?? 0, vers: haut, part: false }));
+    // celle qui se referme : elle reste le temps de se refermer
+    for (const x of ra)
+      if (!R.some((y) => y.c === x.c)) {
+        const b = B.find((y) => y.c === x.c);
+        if (!b) continue;
+        x.e.style.pointerEvents = 'none';
+        grille.appendChild(x.e);
+        R.push({ ...x, y: b.y + BANDEAU.PAS - RANGEE.GAP, de: x.h, vers: 0, part: true });
+        x.e.style.top = `${String(b.y + BANDEAU.PAS - RANGEE.GAP)}px`;
+      }
+    const decale = (c: string, y: number): number => (av.get(c) ?? y) - y;
+    arretePli = mouvementPlie(
+      (e) => {
+        grille.style.height = `${(h0 + (h1 - h0) * e).toFixed(2)}px`;
+        for (const b of B) b.e.style.translate = `0 ${(decale(b.c, b.y) * (1 - e)).toFixed(2)}px`;
+        for (const x of R) {
+          const h = x.de + (x.vers - x.de) * e;
+          const b = B.find((y) => y.c === x.c);
+          x.e.dataset['vu'] = h.toFixed(2);
+          x.e.style.translate = `0 ${(b ? decale(b.c, b.y) * (1 - e) : 0).toFixed(2)}px`;
+          x.e.style.clipPath = `inset(0 0 ${(RANGEE.H - h).toFixed(2)}px 0)`;
+        }
+      },
+      () => {
+        arretePli = null;
+        for (const b of B) b.e.style.translate = '';
+        for (const x of R) {
+          if (x.part) x.e.remove();
+          else {
+            delete x.e.dataset['vu'];
+            x.e.style.clipPath = x.e.style.translate = '';
+          }
+        }
+      },
+    );
   }
 
   /** la rangée des gestes d'un bandeau (`_s4Fil`, Q75 : un ajout validé, hors inventaire — elle n'existe qu'au besoin) */
@@ -258,9 +323,8 @@ export function monterFil(facade: Facade, magasin: Magasin, nav: Navigation): Fi
       b.textContent = motGeste(g);
       if (FORT[g]) b.style.setProperty('--acte', etat.col);
       surToucher(b, () => {
-        ouvert = null; // l'ajout se referme dès qu'il a servi
         geste(g, x);
-        batir(true);
+        deplier(null); // l'ajout se referme dès qu'il a servi
       });
       r.appendChild(b);
     }

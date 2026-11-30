@@ -8,7 +8,7 @@
  * Mêmes exceptions que cercle.spec.ts (M1 la matière, M2 le grain des anneaux).
  */
 import { test, expect, type Page } from '@playwright/test';
-import { deuxPilotes, sonde, stockageCercles, vraieApp, P_ } from './aides.ts';
+import { deuxPilotes, sonde, stockageCercles, vraieApp, P_, type Zone } from './aides.ts';
 import { comparer, ouvrirCercle, stockageCerclesIdentite } from './cercles.ts';
 import { toucherDeux, poser } from './listes.ts';
 
@@ -122,7 +122,19 @@ for (const theme of ['sombre', 'clair'] as const)
       await ouvrirCercle(P, A, 'n1');
       await toucherDeux(P, A, '#dpdTog');
       await poser(P, A, 20);
-      await comparer(P, A, `peauf-${theme}`);
+      // ⚑ ÉCART NOMMÉ (C-349, Tom : « une mini indication pour remonter plier ») : le ▾ au bout de la ligne MEMBRES, que le prototype n'a pas — les
+      // prénoms lui font place
+      const signe = async (): Promise<Zone[]> =>
+        (await A.evaluate(() => {
+          const D = document.getElementById('device')!.getBoundingClientRect();
+          const r = document.querySelector('#npMemb .np-lab')!.getBoundingClientRect();
+          const m = document.getElementById('npMemb')!.getBoundingClientRect();
+          const k = D.width / 390 || 1;
+          return [
+            [(r.right - D.left) / k + 2, (m.top - D.top) / k + 6, (m.right - r.right) / k - 8, m.height / k - 12],
+          ];
+        })) as Zone[];
+      await comparer(P, A, `peauf-${theme}`, await signe());
       for (const y of [700, 1400]) {
         const p = await P.evaluate((y) => {
           const c = document.getElementById('dpdCorps')!;
@@ -136,7 +148,7 @@ for (const theme of ['sombre', 'clair'] as const)
         }, y);
         expect(a, `le défilement de Peaufiner (${String(y)})`).toBe(p);
         await poser(P, A, 4);
-        await comparer(P, A, `peauf-${theme}-${String(y)}`);
+        await comparer(P, A, `peauf-${theme}-${String(y)}`, await signe());
       }
       expect(erreurs).toEqual([]);
     } finally {

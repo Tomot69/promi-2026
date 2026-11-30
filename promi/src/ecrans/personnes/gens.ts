@@ -10,6 +10,7 @@
  * Ce que le choix FAIT (qui est choisi, ce que « Moi » veut dire) appartient à l'écran : il le dit dans `CfgGens`.
  */
 import { el, surToucher } from '../commun.ts';
+import { doux } from '../../animation/plie.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
 import { copieA, detracerCopie, ouvrirClavier, remplacer } from '../../animation/trace/retour.ts';
@@ -319,7 +320,6 @@ export function monterAjout(o: {
     const de = dec;
     dec = besoin;
     // l'écran glisse (jamais d'un coup) : le mouvement du clavier, 300 ms
-    const doux = (p: number): number => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
     const t0 = h.maintenant();
     const pas = (): void => {
       const p = reduit() ? 1 : Math.min(1, (h.maintenant() - t0) / 300);

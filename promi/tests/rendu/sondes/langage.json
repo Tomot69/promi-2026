@@ -1,0 +1,18 @@
+[
+  {
+    "nom": "langage-plie",
+    "test": "le même langage : une seule durée et une",
+    "defaut": "une rangée se plie avec sa propre durée et sa propre courbe"
+  },
+  { "nom": "langage-monte", "test": "le même langage : les écrans qui montent", "defaut": "l'Index monte en 0,3 s" },
+  {
+    "nom": "langage-sec",
+    "test": "le même langage : ce qui se plie, à chaq",
+    "defaut": "les rangées se déplient d'un coup"
+  },
+  {
+    "nom": "langage-fil",
+    "test": "le même langage : la rangée des gestes d",
+    "defaut": "la rangée des gestes du Fil paraît d'un coup"
+  }
+]

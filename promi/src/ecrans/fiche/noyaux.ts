@@ -73,6 +73,19 @@ export function noyauxDe(
   return out;
 }
 
+/** les membres d'un Cercle, un petit disque chacun (C-349) : le même compte que sur la fiche d'une parole — ce que je lui promets */
+export function noyauxMembres(membres: readonly string[], toutes: readonly Parole[]): Noyau[] {
+  const miennes = toutes.filter((q) => !q.draft && (!q.from || q.from === 'moi'));
+  return membres
+    .filter((n) => n.trim() && !estMoi(n))
+    .map((n) => ({
+      nom: n,
+      moi: false,
+      tenues: miennes.filter((q) => q.who === n && q.status === 'tenu').length,
+      enCours: miennes.filter((q) => q.who === n && q.status === 'encours').length,
+    }));
+}
+
 const VISAGE = (d: number): string =>
   '<svg viewBox="0 0 ' +
   String(d) +

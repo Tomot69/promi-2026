@@ -20,7 +20,8 @@ import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc, largeurRendue, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { CRETE, peindreLigne, W } from './ligne.ts';
 import { estMoi, noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
-import { changerRangee, doux, DUREE } from './membres.ts';
+import { changerRangee } from './membres.ts';
+import { doux, PLIE } from '../../animation/plie.ts';
 import { relever } from '../../animation/releve.ts';
 import { monterTenir, type Instant } from './tenir.ts';
 import { monterJonction } from './jonction.ts';
@@ -722,10 +723,10 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     }
     relever('fiche : le + des membres', 700);
     const t0 = H.maintenant();
-    plusFin = t0 + DUREE;
+    plusFin = t0 + PLIE.duree;
     const im = (): void => {
       if (j !== plusJ) return;
-      const v = doux(Math.min(1, (H.maintenant() - t0) / DUREE));
+      const v = doux(Math.min(1, (H.maintenant() - t0) / PLIE.duree));
       const e = (k: keyof PlusVu): number => de[k] + (vers[k] - de[k]) * v;
       dessinerPlus({ x: e('x'), y: e('y'), s: e('s'), z: e('z') });
       if (v < 1) H.image(im);
@@ -843,9 +844,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const dep = SUIT.map((e, i) => (avant[i]! - e.getBoundingClientRect().top) / k);
     const H = horloge();
     const t0 = H.maintenant();
-    const doux = (u: number): number => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
     const f = (): void => {
-      const u = Math.min(1, (H.maintenant() - t0) / 360);
+      const u = Math.min(1, (H.maintenant() - t0) / PLIE.duree);
       const v = 1 - doux(u);
       SUIT.forEach((e, i) => {
         e.style.transform = u < 1 && dep[i] ? `translateY(${(dep[i] * v).toFixed(2)}px)` : '';
@@ -871,7 +871,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const H = horloge();
     const t0 = H.maintenant();
     const f = (): void => {
-      const u = Math.min(1, (H.maintenant() - t0) / DUREE);
+      const u = Math.min(1, (H.maintenant() - t0) / PLIE.duree);
       const v = 1 - doux(u);
       SUIT.forEach((e, i) => {
         e.style.transform = u < 1 && dep[i] ? `translateY(${(dep[i] * v).toFixed(2)}px)` : '';
@@ -1202,6 +1202,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     fi,
     barre: barreTog,
     chevron: barreChev,
+    court,
     magasin,
     parole: () => courant,
     parti: peaufinerParti,

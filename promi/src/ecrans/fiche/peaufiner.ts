@@ -19,6 +19,10 @@ import { PINCEAUX } from '../page-plus/pinceaux.ts';
 import { el, largeurRendue, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { tiroir } from '../../animation/tiroir.ts';
+import { doux, PLIE, plier, reduit, vueDe } from '../../animation/plie.ts';
+import { relever } from '../../animation/releve.ts';
+import { changerRangee } from './membres.ts';
+import { palette } from '../../design/jetons.ts';
 import { connus as connusDe, monterAjout, rendreListe } from '../personnes/gens.ts';
 import { motAvant, dateQuand } from '../../metier/echeance.ts';
 import { recue } from '../../metier/fiche.ts';
@@ -27,7 +31,7 @@ import { champSansEmoji } from '../../metier/emoji.ts';
 import { champExemple } from '../../animation/trace/retour.ts';
 import { changerTexte } from '../../animation/trace/trace.ts';
 import { prenomsSurLaLigne } from '../../metier/cercle.ts';
-import { estMoi } from './noyaux.ts';
+import { estMoi, noyauxMembres, peindreNoyaux, rangeeNoyaux } from './noyaux.ts';
 import { batirTete } from './cercle.ts';
 
 const TXT = {
@@ -93,6 +97,8 @@ export function monterPeaufinerFiche(o: {
   dissoudre?: (cle: string) => void;
   /** LA COULEUR d'un Cercle (le mur) : celle de sa dalle (`NUEDALLE`), ou rien */
   couleurCercle?: (cle: string) => string | null;
+  /** un prénom sous son disque : entier s'il tient, sinon six lettres et « . » (la règle de la fiche) */
+  court: (nom: string) => string;
 }): PeaufinerFiche {
   const { fi, barre, chevron, magasin } = o;
   const L = TP.peauf;
@@ -227,6 +233,10 @@ export function monterPeaufinerFiche(o: {
    */
   function batirCercle(k: string): void {
     const e = magasin.etat();
+    // MEMBRES déplié qu'un membre de plus ou de moins rebâtit : ses disques changent sous les yeux, sa hauteur glisse de celle qu'on voit
+    const cmAvant = corps.querySelector<HTMLElement>('#npMemb.np-ouv');
+    const vueAvant = cmAvant ? vueDe(cmAvant, []) : null;
+    poserDisques(k, !!cmAvant);
     const info = e.infosCercles[k] ?? {};
     const liste = el('div', { class: 's2-liste np-liste' });
     const tete = pf.tete(e.cercles[k] ?? k, TP.fermerGlyphe, TP.fermer, () => {
@@ -284,6 +294,10 @@ export function monterPeaufinerFiche(o: {
     // MEMBRES : « Rachel · Marion » — autant de prénoms que la ligne en contient (C-341, posés une fois la carte dans la page) ; déplié : le choix
     // des personnes
     const cm = carte('npMemb', 364, 64, TXT.membres, '');
+    // le signe de ce qui se plie (celui de la barre Peaufiner) : ▾, retourné une fois déplié
+    const signe = el('i', { class: 'np-signe', 'aria-hidden': 'true' });
+    signe.textContent = chevron.textContent;
+    cm.appendChild(signe);
     liste.appendChild(cm);
     // PIÈCES JOINTES : celles du Cercle et de ses paroles ; le sélecteur de fichiers s'ouvre dans le geste
     const n =
@@ -330,11 +344,37 @@ export function monterPeaufinerFiche(o: {
     // MEMBRES déplié : la liste des personnes sous sa rangée (elle le reste quand Peaufiner se rebâtit), ce qui suit descend d'autant
     const ouvreM = (): void => {
       const ctl = el('div', { class: 's2-ctl np-ctl' });
-      ctl.appendChild(gensDuCercle(k));
+      // les disques des membres, leur prénom dessous (C-349), puis le choix des personnes (ajouter, retirer)
+      ctl.append(disquesM, gensDuCercle(k));
       cm.appendChild(ctl);
       cm.classList.add('np-ouv');
     };
-    if (pf.ouverte === TXT.membres) ouvreM();
+    const plierM = (ouvre: boolean): void => {
+      const ctl = cm.querySelector<HTMLElement>('.s2-ctl');
+      if (ouvre) gensCercle = true;
+      plier(
+        cm,
+        ouvre,
+        (o) => {
+          if (o && !cm.querySelector('.s2-ctl')) ouvreM();
+          cm.classList.toggle('np-ouv', o);
+          if (ctl) ctl.hidden = !o;
+        },
+        {
+          parties: [...cm.querySelectorAll<HTMLElement>('.np-lab, .np-val, .np-signe')],
+          suite: descendre,
+          fin: () => {
+            if (!ouvre) ctl?.remove();
+          },
+        },
+      );
+      relever(`MEMBRES : ${ouvre ? 'déplié' : 'replié'}`, PLIE.duree + 100);
+      retourner(signe, () => signe.classList.toggle('np-retourne', ouvre));
+    };
+    if (pf.ouverte === TXT.membres) {
+      ouvreM();
+      signe.classList.add('np-retourne');
+    }
     // C-342 (Tom, 30 nov. 2026 : « si je retouche quelque part ça remet en texte ») : dépliée, elle le reste — seule LA LIGNE elle-même (son libellé,
     // ses prénoms) la replie, ou la fermeture de la fiche. Écart voulu au prototype : toute la carte la repliait (les marges, l'air entre les
     // pastilles). Un doigt qui arrête l'élan du défilement n'est pas un toucher.
@@ -344,12 +384,10 @@ export function monterPeaufinerFiche(o: {
     });
     surToucher(cm, (ev) => {
       if (elanArrete) return;
-      if (!cm.classList.contains('np-ouv')) {
+      if (pf.ouverte !== TXT.membres) {
         pf.ouverte = TXT.membres;
         membresOuverts = k;
-        const de = cm.offsetHeight;
-        ouvreM();
-        glisserMembres(cm, de, cm.offsetHeight);
+        plierM(true);
         return;
       }
       const R = cm.getBoundingClientRect();
@@ -358,10 +396,7 @@ export function monterPeaufinerFiche(o: {
       membresOuverts = null;
       gensCercle = false;
       ajout.remettre();
-      glisserMembres(cm, cm.offsetHeight, 64, () => {
-        cm.classList.remove('np-ouv');
-        cm.querySelector('.s2-ctl')?.remove();
-      });
+      plierM(false);
     });
     const avant = corps.querySelector('#npMemb .np-val')?.textContent ?? '';
     pf.poser(liste);
@@ -369,58 +404,46 @@ export function monterPeaufinerFiche(o: {
     const val = cm.querySelector<HTMLElement>('.np-val')!;
     if (avant) changerTexte(val, avant, vm);
     else val.textContent = vm;
+    if (vueAvant && cm.classList.contains('np-ouv') && Math.abs(vueAvant.h - cm.offsetHeight) > 0.5)
+      plier(cm, true, () => undefined, { suite: descendre, de: vueAvant });
     descendre();
   }
-  /**
-   * MEMBRES se déplie et se replie en douceur (C-271) : la carte grandit ou rentre, découpée à son bord, ce qui la suit glisse avec elle — 360 ms,
-   * aller-retour quadratique (la grammaire des rangées : le titre déplié, la NOTE) ; interrompue, elle repart de la hauteur du moment.
-   * « Réduire les animations » : posée d'un coup.
-   */
-  let glisse = 0;
-  function glisserMembres(cm: HTMLElement, de: number, vers: number, fin?: () => void): void {
-    const j = ++glisse;
-    const pose = (): void => {
-      fin?.();
-      cm.style.height = '';
-      cm.style.overflow = '';
-      cm.style.paddingTop = '';
-      descendre();
-    };
-    if (reduit()) {
-      pose();
-      return;
-    }
-    const h = horloge();
-    const t0 = h.maintenant();
-    cm.style.overflow = 'hidden';
-    const pas = (): void => {
-      if (j !== glisse || !cm.isConnected) return;
-      const u = Math.min(1, (h.maintenant() - t0) / 360);
-      if (u >= 1) {
-        pose();
-        return;
-      }
-      const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
-      cm.style.height = `${(de + (vers - de) * e).toFixed(2)}px`;
-      // la ligne passe de sa place repliée (17,5) à sa place dépliée (19,5) avec elle
-      cm.style.paddingTop = `${(17.5 + 2 * (vers > de ? e : 1 - e)).toFixed(2)}px`;
-      descendre();
-      h.image(pas);
-    };
-    pas();
+  /** les disques des membres (le composant des Noyaux d'une fiche), les mêmes nœuds quand Peaufiner se rebâtit */
+  const disquesM = el('div', { class: 'np-disques' });
+  function poserDisques(k: string, vus: boolean): void {
+    const e = magasin.etat();
+    const N = noyauxMembres(e.membres[k] ?? [], e.paroles);
+    const cle = JSON.stringify([k, N]);
+    if (disquesM.dataset['cle'] === cle) return;
+    const anime = vus && !!disquesM.dataset['cle']?.startsWith(`["${k}"`);
+    disquesM.dataset['cle'] = cle;
+    changerRangee(
+      disquesM,
+      () => {
+        disquesM.innerHTML = rangeeNoyaux(N, palette.mauve77, false, o.court);
+        peindreNoyaux(disquesM);
+      },
+      anime && !reduit(),
+    );
   }
   /** C-341 : les prénoms qui tiennent entre le libellé et le bord de la carte (12 pt d'air au moins) */
   function valeurMembres(cm: HTMLElement, membres: readonly string[]): string {
     const val = cm.querySelector<HTMLElement>('.np-val')!;
     const lab = cm.querySelector<HTMLElement>('.np-lab')!;
     const s = getComputedStyle(cm);
-    const place = cm.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - lab.offsetWidth - 12;
+    const place =
+      cm.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - lab.offsetWidth - 12 - largeurSigne(cm);
     // (la mesure se fait sur la valeur posée : un bloc vide n'a pas de largeur)
     val.textContent = TXT.personneEncore;
     return membres.some((n) => !estMoi(n))
       ? prenomsSurLaLigne(membres, ' · ', '', (t) => largeurRendue(val, t) <= place)
       : TXT.personneEncore;
   }
+  /** le signe et son air */
+  const largeurSigne = (cm: HTMLElement): number => {
+    const s = cm.querySelector<HTMLElement>('.np-signe')!;
+    return s.offsetWidth + parseFloat(getComputedStyle(s).marginLeft);
+  };
   /** ce qui suit MEMBRES descend de ce qu'il a grandi (C-242 : `_npGensH`) */
   function descendre(): void {
     const cm = corps.querySelector<HTMLElement>('#npMemb');
@@ -444,7 +467,6 @@ export function monterPeaufinerFiche(o: {
 
   const passages = new Map<HTMLElement, ControlePassage>();
 
-  const reduit = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function enFlaques(e: HTMLElement, sens: 'paraît' | 'part', fin?: () => void): void {
     passages.get(e)?.stop?.();
     passages.delete(e);
@@ -460,14 +482,17 @@ export function monterPeaufinerFiche(o: {
   }
   /** le ▾ se retourne : il part en flaques, puis revient retourné, en flaques (C-271) */
   function retourne(ouvre: boolean): void {
+    retourner(chevron, () => fi.classList.toggle('dpd-ouv', ouvre));
+  }
+  function retourner(e: HTMLElement, pose: () => void): void {
     if (reduit()) {
-      fi.classList.toggle('dpd-ouv', ouvre);
+      pose();
       return;
     }
-    enFlaques(chevron, 'part', () => {
+    enFlaques(e, 'part', () => {
       queueMicrotask(() => {
-        fi.classList.toggle('dpd-ouv', ouvre);
-        enFlaques(chevron, 'paraît');
+        pose();
+        enFlaques(e, 'paraît');
       });
     });
   }
@@ -729,8 +754,7 @@ export function monterPeaufinerFiche(o: {
       tl += Math.min(34, n - tp);
       tp = n;
       const u = Math.min(1, tl / 420);
-      const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
-      corps.scrollTop = y0 + (cible - y0) * e;
+      corps.scrollTop = y0 + (cible - y0) * doux(u);
       if (u < 1 && ouvert) h.image(pas);
     };
     h.image(pas);

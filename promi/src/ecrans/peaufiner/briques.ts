@@ -11,6 +11,7 @@ import { champExemple } from '../../animation/trace/retour.ts';
 import { champSansEmoji } from '../../metier/emoji.ts';
 import { el, poserCroix, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { doux, plier, PLIE, reduit, vueDe } from '../../animation/plie.ts';
 
 /**
  * LA NOTE SUIT SES LIGNES (le prototype : `caleZone` de cercle-mur ; Tom, 28 nov. 2026 : « comme le prototype, mais en douceur », C-271).
@@ -20,7 +21,7 @@ import { horloge } from '../../animation/horloge.ts';
  * déplient), à l'horloge unique. « Réduire les animations » : d'un coup.
  */
 /** HT : la ligne d'écriture fait 56 pt au moins (le prototype : `rows="2"`) — le jambage d'un « j » n'y est pas rogné */
-const NOTE = { H0: 118, LH: 22.5, HT: 56, MARGE1: 15.6, MARGE: 16, DUREE: 360 } as const;
+const NOTE = { H0: 118, LH: 22.5, HT: 56, MARGE1: 15.6, MARGE: 16 } as const;
 function caleNote(zone: HTMLElement, ta: HTMLTextAreaElement): (anime: boolean) => void {
   let n = 1;
   let anim: { de: number; vers: number; t0: number } | null = null;
@@ -42,13 +43,6 @@ function caleNote(zone: HTMLElement, ta: HTMLTextAreaElement): (anime: boolean) 
     const z = parseFloat(zone.style.height);
     return Number.isFinite(z) ? (z - NOTE.H0) / NOTE.LH + 1 : n;
   };
-  const reduit = (): boolean => {
-    try {
-      return matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
-  };
   return (anime: boolean): void => {
     const v = lignes();
     if (v === n && !anim) return;
@@ -64,9 +58,8 @@ function caleNote(zone: HTMLElement, ta: HTMLTextAreaElement): (anime: boolean) 
     anim = a;
     const pas = (): void => {
       if (anim !== a) return;
-      const u = Math.min(1, (h.maintenant() - a.t0) / NOTE.DUREE);
-      const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
-      poser(a.de + (a.vers - a.de) * e);
+      const u = Math.min(1, (h.maintenant() - a.t0) / PLIE.duree);
+      poser(a.de + (a.vers - a.de) * doux(u));
       if (u < 1) h.image(pas);
       else anim = null;
     };
@@ -117,6 +110,21 @@ export interface Peauf {
   croix: () => void;
 }
 
+const parties = (r: HTMLElement): HTMLElement[] => [...r.querySelectorAll<HTMLElement>('.s2-lab, .s2-val')];
+/** une rangée dépliée se replie (son contenu part à la fin du mouvement) */
+function replier(r: HTMLElement, de?: ReturnType<typeof vueDe>): void {
+  const ctl = r.querySelector<HTMLElement>('.s2-ctl');
+  plier(
+    r,
+    false,
+    (ouverte) => {
+      r.classList.toggle('s2-ouv', ouverte);
+      if (ctl) ctl.hidden = !ouverte;
+    },
+    { parties: parties(r), fin: () => ctl?.remove(), ...(de && { de }) },
+  );
+}
+
 export function creerPeauf(hote: HTMLElement): Peauf {
   const pf: Peauf = {
     ouverte: null,
@@ -140,13 +148,19 @@ export function creerPeauf(hote: HTMLElement): Peauf {
       if (pf.ouverte === lab) ouvre();
       surToucher(r, (ev) => {
         if ((ev.target as Element).closest('.s2-ctl')) return;
-        const etait = r.classList.contains('s2-ouv');
-        for (const x of hote.querySelectorAll('.s2-reg.s2-ouv')) {
-          x.classList.remove('s2-ouv');
-          x.querySelector('.s2-ctl')?.remove();
-        }
+        const etait = pf.ouverte === lab;
+        // C-348 : celle qui était dépliée se replie, celle-ci se déplie — le même mouvement
+        for (const x of hote.querySelectorAll<HTMLElement>('.s2-reg.s2-ouv')) if (x !== r || etait) replier(x);
         pf.ouverte = etait ? null : lab;
-        if (!etait) ouvre();
+        if (!etait)
+          plier(
+            r,
+            true,
+            () => {
+              if (!r.classList.contains('s2-ouv')) ouvre();
+            },
+            { parties: parties(r) },
+          );
       });
     },
     tete(titre, glyphe, etiquette, fermer) {
@@ -293,10 +307,22 @@ export function creerPeauf(hote: HTMLElement): Peauf {
     },
     poser(liste) {
       const avant = new Map<string, string>();
+      // C-348 : la rangée dépliée qu'un choix vient de replier (Peaufiner se rebâtit) se replie en douceur, son contenu dedans
+      const depliee = hote.querySelector<HTMLElement>('.s2-reg.s2-ouv');
+      const dLab = depliee?.querySelector('.s2-lab')?.textContent ?? '';
+      const dVue = depliee ? vueDe(depliee, parties(depliee)) : null;
+      const dCtl = depliee?.querySelector<HTMLElement>('.s2-ctl') ?? null;
       for (const rg of hote.querySelectorAll('.s2-reg'))
         avant.set(rg.querySelector('.s2-lab')?.textContent ?? '', rg.querySelector('.s2-val')?.textContent ?? '');
       hote.replaceChildren(liste);
       pf.croix();
+      if (dVue && dCtl)
+        for (const rg of liste.querySelectorAll<HTMLElement>('.s2-reg'))
+          if (rg.querySelector('.s2-lab')?.textContent === dLab && !rg.classList.contains('s2-ouv')) {
+            rg.appendChild(dCtl);
+            rg.classList.add('s2-ouv');
+            replier(rg, dVue);
+          }
       for (const rg of liste.querySelectorAll('.s2-reg')) {
         const v = rg.querySelector<HTMLElement>('.s2-val');
         const a = avant.get(rg.querySelector('.s2-lab')?.textContent ?? '');

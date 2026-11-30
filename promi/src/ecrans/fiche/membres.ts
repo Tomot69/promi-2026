@@ -4,11 +4,9 @@
  * qui s'en va part en flaques à sa place, ceux qui restent glissent — 360 ms, aller-retour quadratique : la durée et la courbe de ce qui change de
  * taille dans une fiche (le titre déplié, C-244). « Réduire les animations » : posée d'un coup.
  */
-import { horloge } from '../../animation/horloge.ts';
+import { mouvementPlie } from '../../animation/plie.ts';
 import { masqueFlaques } from '../../animation/flaques/passage.ts';
 
-export const DUREE = 360;
-export const doux = (u: number): number => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 const FLAQUES = 300;
 
 interface Disque {
@@ -34,7 +32,6 @@ export function changerRangee(noyaux: HTMLElement, batir: () => void, anime: boo
   batir();
   if (!anime) return;
   const ap = disques(noyaux);
-  const h = horloge();
   for (const d of ap) {
     const o = av.find((q) => q.cle === d.cle);
     if (!o) {
@@ -42,14 +39,11 @@ export function changerRangee(noyaux: HTMLElement, batir: () => void, anime: boo
       continue;
     }
     const dx = o.x - d.x;
-    if (Math.abs(dx) < 0.5) continue;
-    const t0 = h.maintenant();
-    const f = (): void => {
-      const u = Math.min(1, (h.maintenant() - t0) / DUREE);
-      d.e.style.transform = u < 1 ? `translateX(${(dx * (1 - doux(u))).toFixed(2)}px)` : '';
-      if (u < 1 && d.e.isConnected) h.image(f);
-    };
-    f();
+    const dy = o.y - d.y;
+    if (Math.hypot(dx, dy) < 0.5) continue;
+    mouvementPlie((e) => {
+      d.e.style.transform = e < 1 ? `translate(${(dx * (1 - e)).toFixed(2)}px, ${(dy * (1 - e)).toFixed(2)}px)` : '';
+    });
   }
   for (const o of av) {
     if (ap.some((q) => q.cle === o.cle)) continue;

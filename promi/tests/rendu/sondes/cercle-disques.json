@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "prenom-decale",
+    "test": "les disques des membres, leur prénom centré dessous, de 1 à 12",
+    "defaut": "les prénoms décalés de leur disque"
+  },
+  {
+    "nom": "membres-repart-de-zero",
+    "test": "MEMBRES interrompu repart de la hauteur vue",
+    "defaut": "le repli interrompu saute"
+  }
+]

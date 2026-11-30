@@ -1350,6 +1350,31 @@
   flex: 0 0 100%;
   margin-top: 12px;
 }
+/* le signe de ce qui se plie (C-349) : le ▾ de la barre Peaufiner, 10 pt après les prénoms, retourné une fois MEMBRES déplié */
+#dpdCorps #npMemb .np-val {
+  margin-left: auto;
+}
+#dpdCorps .np-signe {
+  margin-left: 10px;
+  font: 700 15px/22.5px var(--f-libelle);
+  color: var(--c-creme95);
+}
+#dpdCorps .np-signe.np-retourne {
+  transform: rotate(180deg);
+}
+/* les disques des membres, leur prénom dessous (C-349) : le composant des Noyaux d'une fiche, quatre par ligne, à la ligne au-delà */
+#dpdCorps .np-disques {
+  position: relative;
+  margin-bottom: 16px;
+}
+#dpdCorps .np-disques:has(> .aura-track:empty) {
+  margin-bottom: 0;
+}
+#dpdCorps .np-disques .aura-track {
+  width: auto;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 /* « Planter dans le Cercle » : le bouton de la fiche, sur le corps (son trait à sa couleur) */
 #dpdCorps .np-planter {
   position: absolute;
