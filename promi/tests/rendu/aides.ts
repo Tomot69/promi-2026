@@ -154,7 +154,9 @@ export async function ouvrirPlus(page: Page): Promise<void> {
   await page.mouse.click(r[0]!, r[1]!);
   await page.waitForTimeout(500);
   // le menu s'ouvre en flaques (C-329) : son passage fini
-  await page.waitForFunction(() => !document.querySelector('[data-flaques-mode]'), undefined, { timeout: 20000 });
+  await page.waitForFunction(() => !document.querySelector('[data-flaques-mode], [data-tiroir]'), undefined, {
+    timeout: 20000,
+  });
   // ⚑ 2b (le juge « flash », instable sur la CI) : le menu reste à l'écran au moins 1 s avant qu'on touche une pilule, comme une personne qui
   // le lit — sous Linux le test touchait « Un Chiche » 0,6 s après l'ouverture du menu, que la page + recouvrait aussitôt : le menu (demandé,
   // puis quitté par le toucher) restait 791 ms à l'écran, sous les 800 ms du juge, qui mesurait alors la vitesse du test, pas un éclair de l'app
@@ -380,7 +382,7 @@ export async function refermerPagePlus(page: Page): Promise<void> {
   // pendant un passage tombait sur ce qu'il recouvre encore) ; puis le X, UNE fois — un X qui ne prend pas au premier toucher est un défaut
   await page.waitForFunction(
     `(() => { const c = document.getElementById('createSheet'); return !c?.classList.contains('pp-compose') && !c?.classList.contains('pp-entre')
-      && !document.querySelector('#createSheet [data-flaques-mode]') && !${P_}.pagePlus?.()?.etat().mouvement; })()`,
+      && !document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]') && !${P_}.pagePlus?.()?.etat().mouvement; })()`,
     undefined,
     { timeout: 20000 },
   );

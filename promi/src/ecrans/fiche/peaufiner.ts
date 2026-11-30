@@ -18,6 +18,7 @@ import { creerPeauf } from '../peaufiner/briques.ts';
 import { PINCEAUX } from '../page-plus/pinceaux.ts';
 import { el, largeurRendue, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { tiroir } from '../../animation/tiroir.ts';
 import { connus as connusDe, monterAjout, rendreListe } from '../personnes/gens.ts';
 import { motAvant, dateQuand } from '../../metier/echeance.ts';
 import { recue } from '../../metier/fiche.ts';
@@ -438,6 +439,9 @@ export function monterPeaufinerFiche(o: {
     if (pied) pied.style.height = `${String(Math.max(1520, 1118 + dh + 64 + 56))}px`;
   }
 
+  // C-347 : il monte du bas et y redescend (le tiroir, le même que sur la page +)
+  const T = tiroir(corps, 'Peaufiner');
+
   const passages = new Map<HTMLElement, ControlePassage>();
 
   const reduit = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -623,12 +627,15 @@ export function monterPeaufinerFiche(o: {
     pf.croix();
     fi.classList.add('dpd-corps-ouv');
     barre.setAttribute('aria-expanded', 'true');
-    if (!reduit()) enFlaques(corps, 'paraît');
+    T.monter();
     retourne(true);
   }
   function fermer(anime = true): void {
     if (!ouvert) return;
     ouvert = false;
+    // le clavier se retire avant que le tiroir parte : rien ne saute sous lui
+    if (document.activeElement instanceof HTMLElement && corps.contains(document.activeElement))
+      document.activeElement.blur();
     ajout.remettre();
     gensOuvert = null;
     gensCercle = false;
@@ -641,16 +648,15 @@ export function monterPeaufinerFiche(o: {
       fi.classList.remove('dpd-corps-ouv');
       o.parti?.();
     };
-    if (!anime || reduit()) {
-      for (const e of [corps, chevron]) {
-        passages.get(e)?.stop?.();
-        passages.delete(e);
-      }
+    if (!anime) {
+      passages.get(chevron)?.stop?.();
+      passages.delete(chevron);
+      T.arreter();
       fin();
       fi.classList.remove('dpd-ouv');
       return;
     }
-    enFlaques(corps, 'part', fin);
+    T.descendre(fin);
     retourne(false);
   }
   function reposer(): void {

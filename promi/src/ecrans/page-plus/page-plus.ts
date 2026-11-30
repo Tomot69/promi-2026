@@ -22,6 +22,7 @@ import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
 import type { Navigation } from '../../navigation/navigation.ts';
 import type { Brouillon } from '../../donnees/schema.ts';
+import { tiroir } from '../../animation/tiroir.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace, type ControleTrace } from '../../animation/trace/trace.ts';
 import { masqueFlaques, passageFlaques, type ControlePassage } from '../../animation/flaques/passage.ts';
@@ -2158,6 +2159,8 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
       });
     });
   }
+  // C-347 : le tiroir, le même que sur la fiche
+  const tiroirPf = tiroir(peauf, 'Peaufiner');
   function ouvrirPeauf(): void {
     if (peaufOuvert) return;
     peaufOuvert = true;
@@ -2173,13 +2176,15 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
     pf.croix();
     cs.classList.add('pp-peauf');
     barre.setAttribute('aria-expanded', 'true');
-    enFlaques(peauf, 'paraît');
+    tiroirPf.monter();
     echange(barreChev, T.chevronOuvert);
   }
   function fermerPeauf(anime = true): void {
     if (!peaufOuvert) return;
     peaufOuvert = false;
     barre.setAttribute('aria-expanded', 'false');
+    if (document.activeElement instanceof HTMLElement && peauf.contains(document.activeElement))
+      document.activeElement.blur();
     ajoutPf.remettre();
     const fin = (): void => {
       if (peaufOuvert) return;
@@ -2187,14 +2192,13 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
       peauf.replaceChildren();
       cs.classList.remove('pp-peauf');
     };
-    if (!anime || reduit()) {
-      passages.get(peauf)?.stop?.();
-      passages.delete(peauf);
+    if (!anime) {
+      tiroirPf.arreter();
       fin();
       barreChev.textContent = T.chevron;
       return;
     }
-    enFlaques(peauf, 'part', fin);
+    tiroirPf.descendre(fin);
     echange(barreChev, T.chevron);
   }
   barre.setAttribute('aria-expanded', 'false');

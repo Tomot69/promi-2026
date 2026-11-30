@@ -108,5 +108,10 @@
     "nom": "lot-6c-clos",
     "test": "aucun bouton n’attend un lot clos (C-337)",
     "defaut": "le lot 6c est clos et « PARTAGER MA PELOTE » ne fait toujours rien"
+  },
+  {
+    "nom": "secs-peaufiner",
+    "test": "aucun changement sec : Peaufiner (",
+    "defaut": "Peaufiner paraît d'un coup"
   }
 ]

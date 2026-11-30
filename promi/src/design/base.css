@@ -22,6 +22,12 @@ body {
 }
 /* L0 §2 (Tom) : l'app S'ADAPTE à l'écran — l'appareil couvre tout l'écran ; la Toile s'y mesure et le remplit, sans bande vide.
    390 × 844 est la référence ; les ancrages des écrans (--ancre-haut, --ancre-bas, --marge-g, --marge-d) sont dans jetons.css. */
+/* L'ÉCRAN QUI MONTE DU BAS (une fiche, l'Index, une personne, l'Aura, son aide) : une seule durée, une seule courbe — celles de `MONTE`
+   (src/animation/tiroir.ts), que le tiroir Peaufiner prend aussi ; tests/rendu/langage.spec.ts les compare */
+.device {
+  --monte: 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  --monte-fondu: 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
 .device {
   position: absolute;
   inset: 0;

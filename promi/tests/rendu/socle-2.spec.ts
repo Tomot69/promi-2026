@@ -17,7 +17,7 @@
  *   redteam_fonctions     → « l'inventaire des fonctions… »
  *   redteam_champs        → « le contrôle qui remplit… »
  *   redteam_pastilles     → « le contrôle qui touche… »
- *   redteam_secs2         → « aucun changement sec : le symbole recadrer… »
+ *   redteam_secs2         → « aucun changement sec : le symbole recadrer… » et « aucun changement sec : Peaufiner… »
  */
 import { LOTS_CLOS } from './lots.ts';
 import { test, expect, type Browser, type Page } from '@playwright/test';
@@ -33,6 +33,7 @@ import {
   sonde,
   stockage,
   vraieApp,
+  images,
   type EcranPorte,
   ecartAdmis,
   reposerX,
@@ -124,7 +125,7 @@ async function retourAccueil(page: Page): Promise<boolean> {
     // rien ne bouge encore : la page + qui monte ou descend (C-331), un passage en flaques (C-329) — hors du Mac une image dure 0,7 s, et
     // un toucher pendant le mouvement tombe à côté de la croix
     await page.waitForFunction(
-      () => !document.querySelector('#createSheet.pp-entre, #createSheet.pp-part, [data-flaques-mode]'),
+      () => !document.querySelector('#createSheet.pp-entre, #createSheet.pp-part, [data-flaques-mode], [data-tiroir]'),
       undefined,
       { timeout: 20000 },
     );
@@ -1614,7 +1615,7 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
         ap = (await E.page.evaluate(SIGNATURE)) as string;
       }
       await E.page.waitForFunction(
-        () => !document.querySelector('[data-flaques-mode], #createSheet.pp-entre'),
+        () => !document.querySelector('[data-flaques-mode], [data-tiroir], #createSheet.pp-entre'),
         undefined,
         {
           timeout: 20000,
@@ -1735,3 +1736,61 @@ test("aucun changement sec : le symbole « recadrer » naît et part en flaques,
   ).toBeGreaterThanOrEqual(3);
   expect(part.at(-1), 'puis il est absent').toBe('absent');
 });
+
+/**
+ * AUCUN CHANGEMENT SEC : PEAUFINER (C-347 — pourquoi ce juge ne l'avait pas vu : il ne parcourait que le symbole « recadrer », et les juges de la page +
+ * et de la fiche lisaient un attribut (`data-flaques-mode`), jamais ce qui est peint ; le panneau, de la couleur de la page, se découvrait en trois
+ * images). Lu ici SUR L'IMAGE : le panneau teint d'une couleur à lui, son bord du haut à chaque image.
+ */
+for (const lieu of ['fiche', 'page +'] as const)
+  test(`aucun changement sec : Peaufiner (${lieu}) monte et redescend, son bord lu sur l'image, jamais d'un coup (C-347, C-271)`, async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    await page.setViewportSize(REF);
+    await vraieApp(page, stockage(), T_FIGE);
+    await page.evaluate(
+      lieu === 'fiche'
+        ? `(() => { const P = ${P_}; P.fiche().ouvrir(P.magasin.etat().paroles.find((x) => !x.draft && !x.nuee).id); })()`
+        : `${P_}.pagePlus().ouvrir('promi')`,
+    );
+    await images(page, 120);
+    await page.addStyleTag({ content: '#dpdCorps,#csPeauf{background:#0f0!important}' });
+    if (sonde('secs-peaufiner')) await page.addStyleTag({ content: '#dpdCorps,#csPeauf{transform:none!important}' });
+    const bord = async (): Promise<number> => {
+      const im = PNG.sync.read(
+        await page.screenshot({ scale: 'css', clip: { x: 0, y: 0, width: 12, height: REF.height } }),
+      );
+      for (let y = 0; y < im.height; y++) {
+        const i = (y * im.width + 6) * 4;
+        if (im.data[i]! < 60 && im.data[i + 1]! > 180 && im.data[i + 2]! < 60) return y;
+      }
+      return REF.height;
+    };
+    const toucher = (): Promise<void> =>
+      page.evaluate(
+        (s) => {
+          const b = document.querySelector<HTMLElement>(s)!;
+          const r = b.getBoundingClientRect();
+          for (const t of ['pointerdown', 'pointerup'])
+            b.dispatchEvent(
+              new PointerEvent(t, { bubbles: true, pointerId: 3, clientX: r.left + 40, clientY: r.top + r.height / 2 }),
+            );
+        },
+        lieu === 'fiche' ? '#dpdTog' : '#csBotBar',
+      );
+    for (const sens of ['monte', 'part']) {
+      await toucher();
+      const V: number[] = [];
+      for (let k = 0; k < 26; k++) {
+        V.push(await bord());
+        await images(page, 1);
+      }
+      for (let k = 1; k < V.length; k++) {
+        const d = sens === 'monte' ? V[k - 1]! - V[k]! : V[k]! - V[k - 1]!;
+        expect(d, `${sens}, image ${String(k)} (${V.join(' ')})`).toBeGreaterThanOrEqual(0);
+        expect(d, `${sens}, image ${String(k)} : aucun saut (${V.join(' ')})`).toBeLessThan(0.2 * REF.height);
+      }
+      expect(new Set(V).size, `${sens} : des places intermédiaires à l'écran`).toBeGreaterThan(10);
+    }
+  });

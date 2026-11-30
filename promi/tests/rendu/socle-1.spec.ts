@@ -649,7 +649,7 @@ async function stable(page: Page): Promise<void> {
     // finie ne court — hors du Mac une image dure 0,7 s et ces minuteurs finissent bien après le compte des nœuds (30 s au plus)
     const calme = (): boolean => {
       const w = window as unknown as { TraceLettres?: { actif(): boolean } };
-      if (w.TraceLettres?.actif() || document.querySelector('[data-flaques-mode]')) return false;
+      if (w.TraceLettres?.actif() || document.querySelector('[data-flaques-mode], [data-tiroir]')) return false;
       return !document.getAnimations().some((a) => {
         if (a.playState !== 'running') return false;
         const t = (a.effect as KeyframeEffect | null)?.target;

@@ -426,7 +426,7 @@ test('la saisie : le clavier s’ouvre dans le geste, la frappe remplit la pasti
   // 100 ms après Retour, elle était encore vide : le test mesurait la cadence de la machine)
   await page.waitForFunction(
     () =>
-      !document.querySelector('#createSheet [data-flaques-mode]') &&
+      !document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]') &&
       !(window as unknown as { __promi: { pagePlus(): { etat(): { mouvement: boolean } } } }).__promi.pagePlus().etat()
         .mouvement,
     undefined,
@@ -579,7 +579,7 @@ async function doigt(page: Page, sel: string): Promise<void> {
 /** plus aucun mouvement de la page, plus aucun passage en flaques */
 const posee = (page: Page): Promise<unknown> =>
   page.waitForFunction(
-    `!document.querySelector('#createSheet [data-flaques-mode]') && !document.querySelector('#createSheet .ph-mt') && !${P_}.pagePlus?.()?.etat().mouvement`,
+    `!document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]') && !document.querySelector('#createSheet .ph-mt') && !${P_}.pagePlus?.()?.etat().mouvement`,
     undefined,
     { timeout: 20000 },
   );
@@ -1488,15 +1488,15 @@ for (const nat of ['promi', 'chiche', 'nuee'] as const)
         return o;
       });
     const av = await textes();
-    // l'ouverture : en flaques
+    // l'ouverture : il monte du bas (C-347 ; en flaques de 2b à 54df9a8 — Tom, 30 nov. 2026 : « smooth rapide glissé vers le haut »)
     await page.evaluate(() => {
       const w = window as unknown as { __fl: string[] };
       w.__fl = [];
       const o = new MutationObserver(() => {
         const p = document.getElementById('csPeauf')!;
-        if (p.dataset['flaquesMode']) w.__fl.push(p.dataset['flaquesMode']);
+        if (p.dataset['tiroir']) w.__fl.push(p.dataset['tiroir']);
       });
-      o.observe(document.getElementById('csPeauf')!, { attributes: true, attributeFilter: ['data-flaques-mode'] });
+      o.observe(document.getElementById('csPeauf')!, { attributes: true, attributeFilter: ['data-tiroir'] });
     });
     await doigt(page, '#csBotBar');
     await posee(page);
@@ -1557,8 +1557,8 @@ for (const nat of ['promi', 'chiche', 'nuee'] as const)
     expect(await tiroir()).toEqual([]);
     expect(
       await page.evaluate(() => (window as unknown as { __fl: string[] }).__fl),
-      'C-271 : il paraît et part en flaques',
-    ).toEqual(expect.arrayContaining(['ouvre', 'couvre']));
+      'C-347 : il monte et redescend, quatre fois',
+    ).toEqual(['monte', 'part', 'monte', 'part']);
   });
 
 // ── PEAUFINER, SES CHOIX (lot-S2, C-197 ; le prototype : `.s2-reg.s2-ouv`, `#dueChips`, `#nueeChips`, `buildCreateNuees`) — une rangée se déplie

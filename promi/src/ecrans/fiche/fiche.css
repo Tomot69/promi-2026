@@ -91,8 +91,8 @@
 /* l'ouverture monte du bas, la fermeture y redescend (le prototype : `.poster`, translateY 100 % et l'opacité, 0,4 s et 0,34 s) */
 #detailPoster {
   transition:
-    transform 0.4s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+    transform var(--monte),
+    opacity var(--monte-fondu);
 }
 #detailPoster.fi-bas {
   transform: translateY(100%);

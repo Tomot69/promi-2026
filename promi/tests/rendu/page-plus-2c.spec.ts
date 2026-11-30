@@ -34,13 +34,13 @@ async function toucher(page: Page, sel: string): Promise<void> {
 const posee = async (page: Page): Promise<void> => {
   try {
     await page.waitForFunction(
-      `!document.querySelector('#createSheet [data-flaques-mode]') && !${P_}.pagePlus().etat().mouvement && !window.TraceLettres?.actif() && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && a.effect?.target?.closest?.('#createSheet'))`,
+      `!document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]') && !${P_}.pagePlus().etat().mouvement && !window.TraceLettres?.actif() && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && a.effect?.target?.closest?.('#createSheet'))`,
       undefined,
       { timeout: 30000 },
     );
   } catch (e) {
     const d = await page.evaluate(
-      `({ de: ${P_}.pagePlus().etat().mouvementDe, flaques: !!document.querySelector('#createSheet [data-flaques-mode]'), trace: !!window.TraceLettres?.actif(), anim: document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && a.effect?.target?.closest?.('#createSheet')).map(a => (a.effect.target.className || a.effect.target.tagName) + ':' + (a.animationName || a.id || a.constructor.name)) })`,
+      `({ de: ${P_}.pagePlus().etat().mouvementDe, flaques: !!document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]'), trace: !!window.TraceLettres?.actif(), anim: document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && a.effect?.target?.closest?.('#createSheet')).map(a => (a.effect.target.className || a.effect.target.tagName) + ':' + (a.animationName || a.id || a.constructor.name)) })`,
     );
     throw new Error(`la page + n'est pas posée après 30 s : ${JSON.stringify(d)}`, { cause: e });
   }

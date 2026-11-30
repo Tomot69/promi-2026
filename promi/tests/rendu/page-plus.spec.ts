@@ -222,7 +222,7 @@ const finApp = async (p: Page): Promise<void> => {
   try {
     await p.waitForFunction(
       () =>
-        !document.querySelector('#createSheet [data-flaques-mode]') &&
+        !document.querySelector('#createSheet [data-flaques-mode], #createSheet [data-tiroir]') &&
         !(window as unknown as { __promi: { pagePlus(): { etat(): { mouvement: boolean } } } }).__promi
           .pagePlus()
           .etat().mouvement,

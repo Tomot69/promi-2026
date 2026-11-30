@@ -76,7 +76,7 @@ async function posee(pg: Page): Promise<void> {
       const c = document.getElementById('createSheet')!;
       const q = e.getBoundingClientRect();
       const y = `${c.className}|${String(Math.round(q.top))}|${String(Math.round(q.height))}`;
-      const bouge = !!document.querySelector('[data-flaques-mode], #createSheet canvas.passage-flaques');
+      const bouge = !!document.querySelector('[data-flaques-mode], [data-tiroir], #createSheet canvas.passage-flaques');
       w.__n = !bouge && y === w.__y ? (w.__n ?? 0) + 1 : 0;
       w.__y = y;
       return w.__n > 8;
