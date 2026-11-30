@@ -11,7 +11,7 @@
 import type { IlesPelote, MoteurPelote, OptionsPelote, SemisPelote } from './pelote.ts';
 
 /** l'état compacté du moteur (`S.__st`) */
-interface EtatPoils {
+export interface EtatPoils {
   Q: Float32Array;
   ci: Int16Array;
   bd: Uint8Array;
@@ -105,6 +105,19 @@ const copie = (e: EtatPoils): EtatPoils => ({
   po: e.po.slice(),
   ew: e.ew.slice(),
 });
+
+/** l'état des poils d'une Pelote nue, d'un bloc (l'ouvrier, hors du fil principal) : les mêmes tranches, la même réunion */
+export function etatNu(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, vides: IlesPelote): EtatPoils {
+  const n = S['n'] as number;
+  const L: EtatPoils[] = [];
+  for (let de = 0; de < n; de += TRANCHE)
+    L.push(calculer(M, { ...o, trame: vides }, sousSemis(S, de, Math.min(n, de + TRANCHE))));
+  return reunir(L);
+}
+/** un état nu déjà calculé (l'ouvrier, un lancement précédent) : les tranches ne calculent plus que les poils proches d'une île */
+export function poserEtatNu(S: SemisPelote, e: EtatPoils): void {
+  bases.set(S, e);
+}
 
 /**
  * Les tranches à exécuter, une à une, pour que le semis `S` porte l'état de ses poils sous les îles de `o.trame` (`vides` : les mêmes réglages, sans

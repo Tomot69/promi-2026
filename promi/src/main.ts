@@ -66,6 +66,33 @@ let personne: Personne | null = null;
 let aura: Aura | null = null;
 let aideAura: AideAura | null = null;
 
+/**
+ * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
+ * depuis 400 ms — le seul moment où la Pelote de la prochaine ouverture se prépare
+ */
+let tDoigt = 0;
+let tAnime = 0;
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'input', 'wheel'])
+  document.addEventListener(
+    t,
+    () => {
+      tDoigt = h.maintenant();
+    },
+    { capture: true, passive: true },
+  );
+function repos(): boolean {
+  const t = h.maintenant();
+  const seul =
+    !document.hidden &&
+    ![index, fil, personne, aura, aideAura].some((e) => e?.ouvert()) &&
+    ['detailPoster', 'createSheet'].every((i) => document.getElementById(i)?.hidden !== false);
+  const anime =
+    !h.libre() ||
+    document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+  if (anime || !seul) tAnime = t;
+  return seul && !anime && t - tDoigt > 900 && t - tAnime > 400;
+}
+
 async function etatEmbarque(): Promise<unknown> {
   // L0 : l'export de Tom, embarqué à la construction (src/donnees/etat-embarque.json, hors dépôt) ; importé au premier lancement.
   const m = import.meta.glob('./donnees/etat-embarque.json', { import: 'default' });
@@ -97,10 +124,12 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     pagePlus = monterPagePlus(facade, magasin, nav);
     index = monterIndex(facade, magasin, nav);
     fil = monterFil(facade, magasin, nav);
-    aura = monterAura(facade, magasin, nav);
+    aura = monterAura(facade, magasin, nav, repos);
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     fiche = monterFiche(facade, magasin, nav);
+    // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
+    if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
   }
   void synchro.pousser(magasin.etat());
 }

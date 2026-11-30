@@ -77,6 +77,9 @@ interface FenetrePelote {
 
 let charge: MoteurPelote | null = null;
 
+/** le texte du moteur, pour l'ouvrier (C-350) */
+export const sourcePelote: string = source;
+
 /** le moteur, chargé une fois (son bloc posé tel quel dans la page, comme le prototype le porte) */
 export function chargerPelote(): MoteurPelote {
   if (charge) return charge;

@@ -14,7 +14,8 @@
 import type { Facade } from '../../moteur/facade.ts';
 import type { MondeDalle, Parole } from '../../donnees/schema.ts';
 import { chargerPelote, type MoteurPelote, type OptionsPelote, type SemisPelote } from '../../moteur/pelote.ts';
-import { tranchesEtat } from '../../moteur/pelote-etat.ts';
+import { poserEtatNu, tranchesEtat } from '../../moteur/pelote-etat.ts';
+import { demanderAvance, type AvancePelote } from '../../moteur/pelote-avance.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { noterRendu } from '../../animation/releve.ts';
 import { AUTO, borne, creerDerive, type Derive, type PasDerive } from '../../metier/derive.ts';
@@ -106,6 +107,8 @@ export interface HotePelote {
   couvert?: () => boolean;
   /** les tenues dans l'ordre des îles, lues dans l'état (la préparation les lit avant l'ouverture) */
   tenues(): Parole[];
+  /** rien ne s'anime, aucun doigt, l'accueil seul à l'écran : la Pelote de la prochaine ouverture peut se préparer (C-350) */
+  repos(): boolean;
 }
 
 /** l'état vivant de la vue, que les gestes lisent et écrivent */
@@ -126,6 +129,10 @@ export interface Pelote {
   /** une ouverture : un ton neuf, les préparations par tranches, la première image peinte, puis `pret` (l'Aura glisse) et la boucle ; un doigt posé
    *  avant l'annule (il a la main) */
   ouvrir(pret: () => void): void;
+  /** la prochaine ouverture se prépare au repos (C-350, R1 : jamais pendant une animation ni une plantation) ; ce qui est déjà prêt le reste */
+  avancer(): void;
+  /** le juge : où en est la préparation d'avance */
+  avance(): { prete: boolean; garde: boolean | null; ouvrier: string };
   /** on revient de l'aide : la Pelote est encore prête, la même (rien à préparer) — faux si quelque chose a changé */
   reprendre(): boolean;
   /** la boucle s'arrête, une préparation en cours s'annule ; la vise du régulateur s'applique (jamais sous les yeux) */
@@ -153,7 +160,7 @@ export interface Pelote {
   /** le juge : l'empreinte de l'état des poils (R1 : celui des tranches, ou refait d'un bloc par le moteur) */
   empreinteEtat(refait: boolean): string;
   /** le juge : la rotation avance de `dt` secondes (R4 : le temps, jamais le compte d'images) */
-  avancer(dt: number): void;
+  tourner(dt: number): void;
   etat(): {
     pret: boolean;
     peints: number;
@@ -278,6 +285,67 @@ export function monterPelote(h: HotePelote): Pelote {
   }
 
   // ── LES PRÉPARATIONS ──
+  /** ce que l'ouvrier garde d'un lancement à l'autre (C-350) : demandé une fois, au premier repos */
+  let OUV: AvancePelote | null = null;
+  let garde: boolean | null = null;
+  const TRAME = { pxr: PXR, mag: MAG } as const;
+  const demander = (): AvancePelote =>
+    (OUV ??= demanderAvance({
+      palier: PALIERS[PEL.palier]!,
+      nuances: KDENS,
+      // les réglages dont dépend l'état nu des poils (tests/rendu/aura-avance.spec : octet pour octet celui de la page)
+      options: {
+        css: BO.d,
+        R: R_BOULE,
+        tailles: atlasTailles(),
+        atlas: [],
+        relief: FROISSE,
+        env: ENV,
+        kn: KN,
+        lac: 2.9,
+        tan: G.TANG,
+        pal: facade.tonsPelote(),
+        libre: false,
+        fond: 'transparent',
+        velours: 0,
+        velours2: 1,
+        traces: [],
+        peigneAxial: 1,
+        tracesIncr: 1,
+      },
+      palette: facade.tonsPelote(),
+      trame: { ...TRAME, palette: facade.paletteCourante() },
+      dpr: window.devicePixelRatio || 1,
+    }));
+  /** vrai : l'ouvrier n'a pas encore répondu */
+  function prendreBase(): boolean {
+    const N = PALIERS[PEL.palier]!;
+    const b = OUV?.base() ?? null;
+    if (b === 'attend') return true;
+    if (b && !SEMC.has(N) && (b.semis['n'] as number) === N) {
+      garde = b.garde;
+      SEMC.set(N, b.semis);
+      poserEtatNu(b.semis, b.nu);
+    }
+    return false;
+  }
+  /** l'atlas, une taille à la fois : gardée, ou dessinée (et gardée) ; vrai : il en reste */
+  const AT: unknown[][] = [];
+  function prendreAtlas(): boolean {
+    if (ATL) return false;
+    const t = atlasTailles();
+    const i = AT.length;
+    const a = OUV ? OUV.atlas(i) : null;
+    if (a === 'attend') return true;
+    if (a) AT.push(a);
+    else {
+      AT.push(atlasUne(t[i]!));
+      OUV?.garderAtlas(i, AT[i]!);
+    }
+    if (AT.length < t.length) return true;
+    ATL = { a: AT.flat(), t };
+    return false;
+  }
   let ATL: { a: unknown; t: number[] } | null = null;
   const atlasTailles = (): number[] => {
     const k = (BO.d / 620) * 1.6;
@@ -767,10 +835,12 @@ export function monterPelote(h: HotePelote): Pelote {
       },
     });
   }
-  function etapesOuverture(pret: () => void): Array<() => unknown> {
+  /**
+   * les étapes d'une ouverture : jusqu'à la première image peinte (`avance` : au repos, rien n'est écrit tant qu'on n'a pas ouvert), puis `pret`
+   */
+  function etapesOuverture(pret: () => void, depot: StockageCouleurs = h.stockage): Array<() => unknown> {
     const E: Array<() => unknown> = [];
     let k = 0;
-    const AT: unknown[][] = [];
     E.push(
       () => {
         M();
@@ -781,14 +851,8 @@ export function monterPelote(h: HotePelote): Pelote {
         AC.relisser();
         AC.emp = null;
       },
-      () => {
-        if (ATL) return false;
-        const t = atlasTailles();
-        AT.push(atlasUne(t[AT.length]!));
-        if (AT.length < t.length) return true;
-        ATL = { a: AT.flat(), t };
-        return false;
-      },
+      prendreAtlas,
+      prendreBase,
       () => {
         semis();
       },
@@ -801,7 +865,7 @@ export function monterPelote(h: HotePelote): Pelote {
       },
       () => {
         // un ton neuf à chaque ouverture (Tom) ; le poil a changé : le semis (sa clé de cache) et les îles (leur sol) se refont
-        ouverture = nouvelleOuverture(ctx(), etatC, h.hasard, h.stockage, Date.now());
+        ouverture = nouvelleOuverture(ctx(), etatC, h.hasard, depot, Date.now());
         invalideSemis();
         ILES = null;
       },
@@ -815,17 +879,94 @@ export function monterPelote(h: HotePelote): Pelote {
         PEL.souffleT = -SOUFFLE.DEPART;
         peintUne();
       },
-      () => {
-        quitte?.();
-        quitte = null;
-        pret();
-        if (raf == null) {
-          tp = 0;
-          raf = horloge().image(boucle);
-        }
-      },
+      pret,
     );
     return E;
+  }
+  function partir(pret: () => void): void {
+    quitte?.();
+    quitte = null;
+    pret();
+    if (raf == null) {
+      tp = 0;
+      raf = horloge().image(boucle);
+    }
+  }
+
+  // ── LA PRÉPARATION D'AVANCE (C-350) : au repos seulement, par tranches de quelques millisecondes ; un doigt, une animation, un autre écran : elle attend ──
+  let AVANCE: { cle: string; ecrits: Map<string, string> } | null = null;
+  let jetonA = 0;
+  let enCours = false;
+  /** tout ce dont la première image dépend : elle change, la préparation ne vaut plus */
+  const cleAvance = (): string =>
+    JSON.stringify([
+      h.tenues().map(cleMonde),
+      facade.tonsPelote(),
+      facade.mondeCourant(),
+      h.clair(),
+      getComputedStyle(h.ecran).backgroundColor,
+      PEL.palier,
+      PEL.vise,
+      window.devicePixelRatio,
+    ]);
+  const arreterAvance = (): void => {
+    jetonA++;
+    enCours = false;
+  };
+  function avancerOuverture(): void {
+    if (enCours || raf != null || quitte) return;
+    let cle = cleAvance();
+    if (AVANCE?.cle === cle && PEL.pret) return;
+    enCours = true;
+    const j = ++jetonA;
+    const ecrits = new Map<string, string>();
+    const depot: StockageCouleurs = {
+      lire: (k) => ecrits.get(k) ?? h.stockage.lire(k),
+      ecrire: (k, v) => {
+        ecrits.set(k, v);
+      },
+    };
+    // (les étapes s'insèrent elles-mêmes dans cette liste : c'est la sienne)
+    let E: Array<() => unknown> = [];
+    const fin = (): void => {
+      enCours = false;
+      AVANCE = cleAvance() === cle ? { cle, ecrits } : null;
+    };
+    let i = 0;
+    let demande = false;
+    const suite = (): void => {
+      if (j !== jetonA) return;
+      if (!h.repos()) {
+        horloge().minuteur(suite, 250);
+        return;
+      }
+      if (!demande) {
+        demande = true;
+        cle = cleAvance();
+        demander();
+        // l'ouvrier d'abord : le semis et l'état nu ne se calculent jamais deux fois
+        E = etapesOuverture(fin, depot);
+        E.unshift(prendreBase);
+      }
+      const t0 = horloge().maintenant();
+      let attend = false;
+      while (i < E.length && horloge().maintenant() - t0 < TRANCHE_MS.ouverte) {
+        let encore = false;
+        try {
+          encore = !!E[i]!();
+        } catch (e) {
+          if (e instanceof Suite) encore = true;
+          else PEL.erreur = String((e as Error)?.stack ?? e);
+        }
+        if (!encore) i++;
+        else if (E[i] === prendreBase || E[i] === prendreAtlas) {
+          attend = true;
+          break;
+        }
+      }
+      if (i < E.length) horloge().minuteur(suite, attend ? 60 : 0);
+    };
+    horloge().minuteur(suite, 250);
   }
 
   return {
@@ -837,6 +978,16 @@ export function monterPelote(h: HotePelote): Pelote {
     ouvrir(pret) {
       // déjà en train de se préparer (la même porte touchée deux fois) : rien ne recommence
       if (quitte) return;
+      arreterAvance();
+      // C-350 : préparée d'avance, et rien n'a changé depuis : l'Aura part tout de suite
+      if (AVANCE && PEL.pret && !applique() && AVANCE.cle === cleAvance()) {
+        for (const [k, v] of AVANCE.ecrits) h.stockage.ecrire(k, v);
+        AVANCE = null;
+        PEL.souffleT = -SOUFFLE.DEPART;
+        partir(pret);
+        return;
+      }
+      AVANCE = null;
       // un doigt posé ailleurs pendant la préparation a la main : l'ouverture s'annule (la porte elle-même : elle attend déjà)
       const stop = (e: Event): void => {
         if (e.target instanceof Element && e.target.closest('#souffleBtn, #auraHelp .closeb')) return;
@@ -846,8 +997,19 @@ export function monterPelote(h: HotePelote): Pelote {
       quitte = () => {
         document.removeEventListener('pointerdown', stop, true);
       };
-      derouler(etapesOuverture(pret), TRANCHE_MS.avant);
+      derouler(
+        etapesOuverture(() => {
+          partir(pret);
+        }),
+        TRANCHE_MS.avant,
+      );
     },
+    avancer: avancerOuverture,
+    avance: () => ({
+      prete: !!AVANCE && PEL.pret && AVANCE.cle === cleAvance(),
+      garde,
+      ouvrier: OUV ? (typeof OUV.base() === 'string' ? 'attend' : OUV.base() ? 'prêt' : 'absent') : 'pas demandé',
+    }),
     reprendre() {
       const L = h.tenues();
       if (!PEL.pret || raf != null || L.length !== T.length || L.some((p, i) => cleMonde(p) !== cleMonde(T[i]!)))
@@ -866,6 +1028,8 @@ export function monterPelote(h: HotePelote): Pelote {
       if (applique()) invalideSemis();
     },
     invalider() {
+      arreterAvance();
+      AVANCE = null;
       PEL.pret = false;
       invalideSemis();
       ILES = null;
@@ -957,7 +1121,7 @@ export function monterPelote(h: HotePelote): Pelote {
       }
       return `${String(S['__stCle'])} ${String(Number(st['n']))} ${String(x)}`;
     },
-    avancer(dt) {
+    tourner(dt) {
       avancer(dt);
     },
     etat: () => ({

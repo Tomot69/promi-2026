@@ -119,6 +119,8 @@ test('R1 : l’état des poils par tranches est celui du moteur, octet pour octe
   await juger('la seconde ouverture (la base gardée)');
 });
 
+// (C-350, chef de chantier, 30 nov. 2026 : « R1 reste : aucun travail de Pelote pendant une animation visible ni pendant une plantation » — la préparation
+//  d'avance, au repos seulement, se juge dans aura-avance.spec ; elle est éteinte au banc, sauf `&pelote=1`)
 test('R1 : aucun travail de Pelote Aura fermée, ni pendant une plantation, ni avant la première ouverture', async ({
   page,
 }) => {
@@ -232,7 +234,7 @@ test('R4 : la rotation suit le temps — un tour en 67 s à 30 comme à 60 image
       ([ips, faux]) => {
         const p = (
           window as unknown as {
-            __promi: { aura(): { pelote(): { avancer(dt: number): void; vue: { om: number } } } };
+            __promi: { aura(): { pelote(): { tourner(dt: number): void; vue: { om: number } } } };
           }
         ).__promi
           .aura()
@@ -240,7 +242,7 @@ test('R4 : la rotation suit le temps — un tour en 67 s à 30 comme à 60 image
         let a = 0;
         const n = 400 * ips!;
         for (let i = 0; i < n; i++) {
-          p.avancer(faux ? 1 / 60 : 1 / ips!);
+          p.tourner(faux ? 1 / 60 : 1 / ips!);
           a += p.vue.om * (1 / ips!) * (faux ? ips! / 60 : 1);
         }
         return 400 / (a / (2 * Math.PI));

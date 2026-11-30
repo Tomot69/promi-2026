@@ -35,6 +35,8 @@ export interface Horloge {
   intervalle(cb: Rappel, ms?: number, ...a: unknown[]): number;
   annuleMinuteur(id: number): void;
   quandLibre(cb: (d: { didTimeout: boolean; timeRemaining: () => number }) => void): number;
+  /** aucune image n'est demandée : rien ne s'anime par l'horloge */
+  libre(): boolean;
   /** mode piloté seulement : avance de n images (n × 1000/60 ms) */
   images(n: number): void;
 }
@@ -160,6 +162,7 @@ export function creerHorloge(mode: 'reel' | 'pilote', natifs: Natifs, t0 = 0): H
         false,
       );
     },
+    libre: () => !file.length,
     images(n) {
       if (mode !== 'pilote') throw new Error("horloge : images() n'existe qu'en mode piloté");
       for (let i = 0; i < n; i++) {

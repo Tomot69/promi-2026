@@ -70,6 +70,8 @@ const JOUR_PX = 3;
 
 export interface Aura {
   ouvrir(avant?: () => void): void;
+  /** C-350 : dès maintenant, la prochaine ouverture se prépare au repos */
+  preparer(): void;
   /** on revient de l'aide : la même Pelote, tout de suite */
   revenir(avant: () => void): void;
   fermer(): void;
@@ -79,7 +81,12 @@ export interface Aura {
   colonne(): Record<string, number> | null;
 }
 
-export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): Aura {
+export function monterAura(
+  facade: Facade,
+  magasin: Magasin,
+  nav: Navigation,
+  repos: () => boolean = () => false,
+): Aura {
   const dv = facade.appareil();
   const sh = el('div', { id: 'auraScreen', class: 'ecran-liste ecran-aura', role: 'dialog' });
   sh.hidden = true;
@@ -165,6 +172,7 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
       placer();
     },
     tenues: () => donnees().T,
+    repos,
     // jugé AU DOIGT (ce qui est vraiment au-dessus du centre de la Pelote), une image sur six : `elementFromPoint` force la mise en page
     couvert: () => {
       if (couvN++ % 6) return couv;
@@ -487,9 +495,10 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
   // C-049 : une seule source de vérité — une parole tenue, plantée ou retirée : l'Aura ouverte suit, sans ton neuf
   magasin.abonner((_e, action) => {
     if (action === 'noterPelote') return;
-    // l'Aura fermée : rien n'est calculé (R1) ; une autre palette, un autre monde, un autre thème : les dalles gardées ne valent plus
+    // l'Aura fermée : rien n'est calculé ici (R1 ; la préparation d'avance attend le repos) ; une autre palette, un autre monde, un autre thème : les dalles gardées ne valent plus
     if (sh.hidden) {
       if (action === 'choisirPalette' || action === 'choisirMonde' || action === 'choisirTheme') pel.invalider();
+      avancer();
       return;
     }
     if (G.ouvert()) {
@@ -521,10 +530,11 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
       return;
     }
     const t0 = horloge().maintenant();
+    const prete = pel.avance().prete;
     pel.ouvrir(() => {
       avant?.();
       paraitre();
-      relever('Aura : ouverture', 1500, horloge().maintenant() - t0);
+      relever(`Aura : ouverture${prete ? ', prête' : ''}`, 1500, horloge().maintenant() - t0);
     });
   }
   function revenir(avant: () => void): void {
@@ -554,11 +564,27 @@ export function monterAura(facade: Facade, magasin: Magasin, nav: Navigation): A
     facade.couvrirToile(false);
     G.fermer();
     pel.fermer();
+    avancer();
   }
   nav.poser('aura', () => {
     ouvrir();
   });
-  return { ouvrir, revenir, fermer, ouvert: G.ouvert, pelote: () => pel, colonne: () => col };
+  let enAvance = false;
+  const avancer = (): void => {
+    if (enAvance) pel.avancer();
+  };
+  return {
+    preparer() {
+      enAvance = true;
+      avancer();
+    },
+    ouvrir,
+    revenir,
+    fermer,
+    ouvert: G.ouvert,
+    pelote: () => pel,
+    colonne: () => col,
+  };
 }
 
 /** le grain d'un visage (`_NOISE` : un bruit 96 × 96, tiré au hasard une fois par lancement, comme le prototype) */

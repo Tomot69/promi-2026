@@ -1,0 +1,22 @@
+[
+  {
+    "nom": "aura-avance-absente",
+    "test": "l’Aura part dans la tâche du toucher dès",
+    "defaut": "rien n'est préparé d'avance : le toucher attend"
+  },
+  {
+    "nom": "aura-avance-perimee",
+    "test": "l’Aura part dans la tâche du toucher dès",
+    "defaut": "la clé ne voit plus les paroles tenues : la Pelote est périmée"
+  },
+  {
+    "nom": "aura-avance-anime",
+    "test": "R1 : la Pelote ne se prépare ni pendant ",
+    "defaut": "la préparation part sans attendre"
+  },
+  {
+    "nom": "aura-ouvrier-faux",
+    "test": "sans ouvrier (absent, muet), la Pelote e",
+    "defaut": "l'ouvrier rend un autre état que le moteur"
+  }
+]
