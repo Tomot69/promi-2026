@@ -16,7 +16,7 @@ import type { Parole } from '../../donnees/schema.ts';
 import { masqueFlaques, type ControlePassage } from '../../animation/flaques/passage.ts';
 import { creerPeauf } from '../peaufiner/briques.ts';
 import { PINCEAUX } from '../page-plus/pinceaux.ts';
-import { el, surToucher } from '../commun.ts';
+import { el, largeurRendue, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { connus as connusDe, monterAjout, rendreListe } from '../personnes/gens.ts';
 import { motAvant, dateQuand } from '../../metier/echeance.ts';
@@ -24,6 +24,9 @@ import { recue } from '../../metier/fiche.ts';
 import { TEXTES_PAGE_PLUS as TP } from '../../textes/page-plus.ts';
 import { champSansEmoji } from '../../metier/emoji.ts';
 import { champExemple } from '../../animation/trace/retour.ts';
+import { changerTexte } from '../../animation/trace/trace.ts';
+import { prenomsSurLaLigne } from '../../metier/cercle.ts';
+import { estMoi } from './noyaux.ts';
 import { batirTete } from './cercle.ts';
 
 const TXT = {
@@ -266,14 +269,9 @@ export function monterPeaufinerFiche(o: {
     bd.textContent = TXT.descriptionVis;
     cd.append(ta, bd);
     liste.appendChild(cd);
-    // MEMBRES : « Rachel · Marion », « Rachel · Adrien · +3 » au-delà de trois (moi compris) ; déplié : le choix des personnes
-    const m = (e.membres[k] ?? []).slice();
-    const vm = m.length
-      ? m.length > 3
-        ? m.slice(0, 2).join(' · ') + ' · +' + String(m.length - 1)
-        : m.join(' · ')
-      : TXT.personneEncore;
-    const cm = carte('npMemb', 364, 64, TXT.membres, vm);
+    // MEMBRES : « Rachel · Marion » — autant de prénoms que la ligne en contient (C-341, posés une fois la carte dans la page) ; déplié : le choix
+    // des personnes
+    const cm = carte('npMemb', 364, 64, TXT.membres, '');
     liste.appendChild(cm);
     // PIÈCES JOINTES : celles du Cercle et de ses paroles ; le sélecteur de fichiers s'ouvre dans le geste
     const n =
@@ -339,8 +337,25 @@ export function monterPeaufinerFiche(o: {
       }
       descendre();
     });
+    const avant = corps.querySelector('#npMemb .np-val')?.textContent ?? '';
     pf.poser(liste);
+    const vm = valeurMembres(cm, e.membres[k] ?? []);
+    const val = cm.querySelector<HTMLElement>('.np-val')!;
+    if (avant) changerTexte(val, avant, vm);
+    else val.textContent = vm;
     descendre();
+  }
+  /** C-341 : les prénoms qui tiennent entre le libellé et le bord de la carte (12 pt d'air au moins) */
+  function valeurMembres(cm: HTMLElement, membres: readonly string[]): string {
+    const val = cm.querySelector<HTMLElement>('.np-val')!;
+    const lab = cm.querySelector<HTMLElement>('.np-lab')!;
+    const s = getComputedStyle(cm);
+    const place = cm.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - lab.offsetWidth - 12;
+    // (la mesure se fait sur la valeur posée : un bloc vide n'a pas de largeur)
+    val.textContent = TXT.personneEncore;
+    return membres.some((n) => !estMoi(n))
+      ? prenomsSurLaLigne(membres, ' · ', '', (t) => largeurRendue(val, t) <= place)
+      : TXT.personneEncore;
   }
   /** ce qui suit MEMBRES descend de ce qu'il a grandi (C-242 : `_npGensH`) */
   function descendre(): void {
@@ -536,10 +551,11 @@ export function monterPeaufinerFiche(o: {
     if (ouvert || (!p && !k)) return;
     ouvert = true;
     pf.ouverte = null;
+    // montré d'abord (la même image) : ses lignes se mesurent posées (C-341)
+    corps.hidden = false;
     if (p) batir(p);
     else if (k) batirCercle(k);
     fi.classList.toggle('dpd-cercle', !p);
-    corps.hidden = false;
     corps.scrollTop = 0;
     pf.croix();
     fi.classList.add('dpd-corps-ouv');

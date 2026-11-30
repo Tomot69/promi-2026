@@ -13,7 +13,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { deuxPilotes, images, ecart, sonde, stockageCercles, masquerFiche, type Zone, P_ } from './aides.ts';
+import { deuxPilotes, images, ecart, sonde, masquerFiche, type Zone, P_ } from './aides.ts';
+import { stockageCerclesIdentite } from './cercles.ts';
 
 const RES = join(import.meta.dirname, 'resultats', 'cercle');
 
@@ -67,7 +68,11 @@ for (const theme of ['sombre', 'clair'] as const)
     test(`identité au pixel : la fiche d'un Cercle — ${k === 'n1' ? 'cinq paroles' : 'vide'}, ${theme}`, async ({
       browser,
     }) => {
-      const ls = { ...stockageCercles(), promi_prenom: 'Tom', promi_theme: theme === 'clair' ? 'light' : 'dark' };
+      const ls = {
+        ...stockageCerclesIdentite(),
+        promi_prenom: 'Tom',
+        promi_theme: theme === 'clair' ? 'light' : 'dark',
+      };
       const { P, A, erreurs } = await deuxPilotes(browser, ls);
       try {
         // la sonde (sur « … cinq paroles, sombre ») : le fil du Cercle 4 pt plus bas

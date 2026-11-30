@@ -36,6 +36,17 @@ export function surToucher(cible: HTMLElement, f: (ev: PointerEvent) => void): v
   });
 }
 
+/** la largeur d'un texte d'une ligne, RENDU à la place de `e` (sa police, sa chasse), en px de mise en page */
+export function largeurRendue(e: HTMLElement, texte: string): number {
+  const s = el('span', { class: e.className, 'aria-hidden': 'true' });
+  s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;width:auto;max-width:none;left:0;top:0';
+  s.textContent = texte;
+  e.parentElement!.appendChild(s);
+  const l = s.getBoundingClientRect().width / (e.getBoundingClientRect().width / e.offsetWidth || 1);
+  s.remove();
+  return l;
+}
+
 export function avecAlpha(h: string, a: number): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   return `rgba(${String(r)}, ${String(g)}, ${String(b)}, ${String(a)})`;

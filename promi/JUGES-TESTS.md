@@ -751,3 +751,10 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 **C-337** : `EN_ATTENTE` porte le lot de chaque bouton ; `tests/rendu/lots.ts` dit les lots clos (sonde `lot-6c-clos`).
 **C-338** : `aura-risques` › « le secours ne peint que si WebGL 2 est absent » (sonde `secours-libre`) ; le relevé de l'iPhone dit le rendu (`promi_rendu`).
 **v125** : `pelote-couleurs.test` tient, en dur, la couleur que la règle donne à chaque ton (relevée sur le prototype).
+
+### Lot 5b (30 nov. 2026)
+
+**C-341** : `cercle-ligne.spec` › « la ligne des membres d'un Cercle » (cinq fenêtres × 1 à 12 membres, « Avec … » et MEMBRES ; sondes `plus-n-force`, `membres-sec`). ÉCART VOULU (ECARTS_ADMIS du fichier) : les identités au pixel d'un Cercle se jouent avec UN membre (`stockageCerclesIdentite`, `cercles.ts`), la ligne y est la même des deux côtés.
+**C-342** : `cercle-depliee.spec` (le geste réel ; sondes `membres-replie-dehors`, `membres-deplie-sec`).
+**C-339** : `cercle-nom.spec` (identité au prototype, trente fois au doigt, vingt mondes ; sondes `nom-cercle-encart`, `nom-cercle-perdu`, `nom-cercle-resseme`). ÉCART VOULU (ECARTS_ADMIS du fichier) : le nom neuf paraît tout de suite sous le Noyau (C-049).
+**A3 de C-336** : `creation.spec` › « créer au doigt » aussi à 330 × 714 et 390 × 692, trois natures, à froid.

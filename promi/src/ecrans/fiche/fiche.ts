@@ -17,7 +17,7 @@ import { palette } from '../../design/jetons.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { cheminOnde, onde } from '../page-plus/onde.ts';
 import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
-import { avecAlpha, el, esc, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
+import { avecAlpha, el, esc, largeurRendue, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { CRETE, peindreLigne, W } from './ligne.ts';
 import { estMoi, noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
 import { changerRangee, doux, DUREE } from './membres.ts';
@@ -411,7 +411,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const yTitre = yQui + 35;
     poserRangee(noyauxCercle(k, nom, liste, e.paroles), palette.mauve77, false);
     noyaux.style.top = `${String(yN)}px`;
-    phrase.textContent = ligneAvec(e.membres[k] ?? []);
+    phrase.textContent = ligneAvec(e.membres[k] ?? [], (t) => largeurRendue(phrase, t) <= phrase.clientWidth);
     phrase.style.top = `${String(yQui)}px`;
     titre.style.top = `${String(yTitre)}px`;
     titre.textContent = nom;

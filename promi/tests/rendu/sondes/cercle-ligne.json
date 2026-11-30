@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "plus-n-force",
+    "test": "la ligne des membres d'un Cercle : autant de prénoms qu'il en tient",
+    "defaut": "« +N » montré (la forme du prototype) alors que tout tient sur la ligne"
+  },
+  {
+    "nom": "membres-sec",
+    "test": "la valeur de MEMBRES change en se traçant quand une personne s’ajoute",
+    "defaut": "la valeur de MEMBRES remplacée d'un coup"
+  }
+]

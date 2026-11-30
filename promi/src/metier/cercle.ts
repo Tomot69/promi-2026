@@ -31,11 +31,35 @@ export function baseCercle(nParoles: number): number {
 }
 export const AMP_CERCLE = 40;
 
-/** « Avec Rachel, Adrien, +3 » — deux nommés, puis le reste, MOI COMPRIS ; « Avec toi seulement » sans membre */
-export function ligneAvec(membres: readonly string[]): string {
-  if (!membres.length) return 'Avec toi seulement';
-  const reste = membres.length - 1;
-  return 'Avec ' + membres.slice(0, 2).join(', ') + (reste > 0 ? ', +' + String(reste) : '');
+/**
+ * C-341 (Tom, 30 nov. 2026 : « quand il y a la place sur la ligne tu mets pas encore + x tu les mets ») — autant de prénoms entiers que la ligne peut
+ * en contenir ; « +N » seulement s'il en reste, N = leur nombre exact (moi n'y est pas compté : je ne suis pas un membre caché). Écart voulu au
+ * prototype : deux prénoms au plus (trois dans MEMBRES), puis « +N » moi compris, même quand tout tenait. `tient` dit si un texte entre sur la ligne ;
+ * un prénom trop long pour elle à lui seul est abrégé comme partout (C-128 : six lettres et « . »).
+ */
+export function prenomsSurLaLigne(
+  membres: readonly string[],
+  sep: string,
+  avant: string,
+  tient: (texte: string) => boolean,
+): string {
+  const L = membres.map((n) => n.trim()).filter((n) => n && !/^(moi|toi)$/i.test(n));
+  const texte = (noms: readonly string[]): string => {
+    const reste = L.length - noms.length;
+    return avant + noms.join(sep) + (reste > 0 ? `${sep}+${String(reste)}` : '');
+  };
+  for (let n = L.length; n > 0; n--) {
+    const t = texte(L.slice(0, n));
+    if (tient(t)) return t;
+  }
+  const un = Array.from(L[0] ?? '');
+  return texte([un.length > 6 ? un.slice(0, 6).join('') + '.' : un.join('')]);
+}
+
+/** « Avec Rachel, Adrien, Léa » ; « Avec toi seulement » sans autre membre */
+export function ligneAvec(membres: readonly string[], tient: (texte: string) => boolean): string {
+  if (!membres.some((n) => n.trim() && !/^(moi|toi)$/i.test(n.trim()))) return 'Avec toi seulement';
+  return prenomsSurLaLigne(membres, ', ', 'Avec ', tient);
 }
 
 /** « 5 Promi · 2 tenus » ; « encore aucune parole » (Q213) — en capitales par la feuille de style */

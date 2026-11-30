@@ -4,7 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Parole } from '../../src/donnees/schema.ts';
 import { migrer, MIGRATIONS } from '../../src/donnees/migrations/index.ts';
-import { baseCercle, ligneAvec, ligneEtatCercle, motDuFil, parolesDuCercle } from '../../src/metier/cercle.ts';
+import {
+  baseCercle,
+  ligneAvec,
+  ligneEtatCercle,
+  motDuFil,
+  parolesDuCercle,
+  prenomsSurLaLigne,
+} from '../../src/metier/cercle.ts';
 
 const P = (o: Partial<Parole>): Parole => ({ id: 1, title: 't', who: 'moi', status: 'encours', ...o }) as Parole;
 
@@ -21,11 +28,22 @@ describe('la fiche d’un Cercle', () => {
   it('§9 : la base du trait, max(176, 460 − 86 n), « Planter » compris', () => {
     expect([0, 1, 2, 3, 9].map(baseCercle)).toEqual([374, 288, 202, 176, 176]);
   });
-  it('« Avec … » : deux nommés, puis le reste, moi compris ; « Avec toi seulement »', () => {
-    expect(ligneAvec([])).toBe('Avec toi seulement');
-    expect(ligneAvec(['Rachel'])).toBe('Avec Rachel');
-    expect(ligneAvec(['Rachel', 'Marion'])).toBe('Avec Rachel, Marion, +1');
-    expect(ligneAvec(['Rachel', 'Adrien', 'Léa', 'Nico'])).toBe('Avec Rachel, Adrien, +3');
+  it('« Avec … » (C-341) : les prénoms qui tiennent, « +N » seulement s’il en reste, N leur nombre exact ; « Avec toi seulement »', () => {
+    const jusqua =
+      (n: number) =>
+      (t: string): boolean =>
+        t.length <= n;
+    const tout = jusqua(1000);
+    expect(ligneAvec([], tout)).toBe('Avec toi seulement');
+    expect(ligneAvec(['Moi'], tout)).toBe('Avec toi seulement');
+    expect(ligneAvec(['Rachel'], tout)).toBe('Avec Rachel');
+    expect(ligneAvec(['Rachel', 'Marion'], tout)).toBe('Avec Rachel, Marion');
+    const L = ['Rachel', 'Moi', 'Adrien', 'Léa', 'Nico'];
+    expect(ligneAvec(L, tout)).toBe('Avec Rachel, Adrien, Léa, Nico');
+    // un seul caché dont le prénom tient à la place de « +1 » : il est là (« , Nico » = 6 caractères, « , +1 » = 4)
+    expect(ligneAvec(L, jusqua('Avec Rachel, Adrien, Léa, Nico'.length - 1))).toBe('Avec Rachel, Adrien, Léa, +1');
+    expect(ligneAvec(L, jusqua('Avec Rachel, Adrien, +2'.length))).toBe('Avec Rachel, Adrien, +2');
+    expect(prenomsSurLaLigne(['Bruno-Stanislas', 'Léa'], ' · ', '', jusqua(12))).toBe('Bruno-. · +1');
   });
   it('la ligne d’état : « 5 Promi · 2 tenus », « 1 Promi », « encore aucune parole » (Q213)', () => {
     expect(ligneEtatCercle([])).toBe('encore aucune parole');

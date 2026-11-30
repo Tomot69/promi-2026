@@ -113,7 +113,7 @@ test('MEMBRES : déplié, la croix retire une personne, une personne connue s’
       );
     });
   await ouvrirCercle(page);
-  expect(await avec(page)).toBe('Avec Rachel, Marion, +1');
+  expect(await avec(page)).toBe('Avec Rachel, Marion');
   await toucherEl(page, '.fi-plus-membres');
   await page.waitForTimeout(700);
   expect(
@@ -132,7 +132,7 @@ test('MEMBRES : déplié, la croix retire une personne, une personne connue s’
     await page.evaluate(() => document.querySelector('#npMemb .np-val')?.textContent),
     'la valeur de MEMBRES',
   ).toBe('Rachel · Adrien');
-  expect(await avec(page), 'la ligne de la fiche').toBe('Avec Rachel, Adrien, +1');
+  expect(await avec(page), 'la ligne de la fiche').toBe('Avec Rachel, Adrien');
 });
 
 test('DESCRIPTION : écrite, gardée au rechargement (schéma v3), sans emoji (C-129)', async ({ page }) => {
