@@ -17,9 +17,9 @@ const PLACE: Record<Nat, string> = {
   nuee: '#createSheet .pp-phrase [data-np="nom"]',
 };
 
-async function nouvellePage(browser: Browser): Promise<Page> {
+async function nouvellePage(browser: Browser, fenetre: readonly [number, number] = [390, 844]): Promise<Page> {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: fenetre[0], height: fenetre[1] },
     deviceScaleFactor: 2,
     hasTouch: true,
     isMobile: true,
@@ -124,16 +124,25 @@ async function avant(pg: Page, quand: Quand): Promise<void> {
   await pg.waitForTimeout(800);
 }
 
+// A3 (chef de chantier, 30 nov. 2026 : « joue aussi la création au doigt à 0,79 et à la largeur 330 ») : à froid, les deux fenêtres de la porte
+const CAS: ReadonlyArray<{ quand: Quand; fenetre: readonly [number, number] }> = [
+  ...(['à froid', 'après l’Aura', 'après l’aide de l’Aura', 'après un rechargement'] as const).map((quand) => ({
+    quand,
+    fenetre: [390, 844] as const,
+  })),
+  { quand: 'à froid', fenetre: [330, 714] },
+  { quand: 'à froid', fenetre: [390, 692] },
+];
 // les titres (les sondes les nomment) :
 //   « créer au doigt, promi, à froid : la saisie reste ouverte … » (clavier-sans-garde)
 //   « créer au doigt, promi, après l’Aura : la saisie reste ouverte … » (creation-sans-toile)
-for (const quand of ['à froid', 'après l’Aura', 'après l’aide de l’Aura', 'après un rechargement'] as const)
+for (const { quand, fenetre } of CAS)
   for (const nat of ['promi', 'chiche', 'nuee'] as const)
-    test(`créer au doigt, ${nat}, ${quand} : la saisie reste ouverte où qu’on touche la phrase, taper, Retour, tracer, la dalle posée (C-336)`, async ({
+    test(`créer au doigt, ${nat}, ${quand}${fenetre[0] === 390 && fenetre[1] === 844 ? '' : `, ${String(fenetre[0])} × ${String(fenetre[1])}`} : la saisie reste ouverte où qu’on touche la phrase, taper, Retour, tracer, la dalle posée (C-336)`, async ({
       browser,
     }) => {
       test.setTimeout(180000);
-      const pg = await nouvellePage(browser);
+      const pg = await nouvellePage(browser, fenetre);
       const erreurs: string[] = [];
       pg.on('pageerror', (e) => erreurs.push(String(e)));
       await vraieApp(pg, stockage());
