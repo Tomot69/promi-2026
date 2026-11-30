@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "membres-replie-dehors",
+    "test": "MEMBRES déplié le reste quand on défile et qu’on touche ailleurs",
+    "defaut": "un toucher hors de la ligne replie MEMBRES"
+  },
+  {
+    "nom": "membres-deplie-sec",
+    "test": "MEMBRES se déplie et se replie en douceur : 360 ms",
+    "defaut": "MEMBRES déplié d'un coup"
+  }
+]

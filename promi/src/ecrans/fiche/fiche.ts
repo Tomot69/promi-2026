@@ -1217,6 +1217,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     plusVu = null;
     menuPlanter.fermer();
     peauf.fermer(false);
+    peauf.oublier();
     saisieMot.fermer();
     menuPhoto.fermer(false);
     entier?.fermer();
@@ -1283,6 +1284,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     rangeeAttend = false;
     menuPlanter.fermer();
     peauf.fermer(false);
+    peauf.oublier();
     saisieMot.fermer();
     menuPhoto.fermer(false);
     entier?.fermer();

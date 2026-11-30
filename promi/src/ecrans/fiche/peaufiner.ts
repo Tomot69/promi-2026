@@ -68,6 +68,8 @@ export interface PeaufinerFiche {
    * dépliée, et le panneau glisse jusqu'à elles (420 ms) ; sur un Promi à soi, la rangée À QUI paraît pour l'occasion (`_v184Qui`)
    */
   ouvrirPersonnes(): void;
+  /** la fiche se ferme, ou s'ouvre sur autre chose : MEMBRES est replié à la prochaine ouverture (C-342) */
+  oublier(): void;
 }
 
 export function monterPeaufinerFiche(o: {
@@ -174,6 +176,15 @@ export function monterPeaufinerFiche(o: {
     });
     return gn;
   }
+  /** C-342 : le Cercle dont MEMBRES est déplié — tant que sa fiche est ouverte, Peaufiner fermé puis rouvert compris */
+  let membresOuverts: string | null = null;
+  /** la ligne de MEMBRES (son libellé, ses prénoms), en pt depuis le haut de la carte : au-dessus des pastilles */
+  const LIGNE_MEMBRES = 54;
+  /** l'instant du dernier défilement (C-342) */
+  let defileA = -1e9;
+  corps.addEventListener('scroll', (ev) => {
+    defileA = ev.timeStamp;
+  });
   /** les MEMBRES d'un Cercle, dépliés (le choix des personnes, sans tête : « Toi » n'est pas un membre qu'on retire) */
   let gensCercle = false;
   function gensDuCercle(k: string): HTMLElement {
@@ -323,19 +334,33 @@ export function monterPeaufinerFiche(o: {
       cm.classList.add('np-ouv');
     };
     if (pf.ouverte === TXT.membres) ouvreM();
+    // C-342 (Tom, 30 nov. 2026 : « si je retouche quelque part ça remet en texte ») : dépliée, elle le reste — seule LA LIGNE elle-même (son libellé,
+    // ses prénoms) la replie, ou la fermeture de la fiche. Écart voulu au prototype : toute la carte la repliait (les marges, l'air entre les
+    // pastilles). Un doigt qui arrête l'élan du défilement n'est pas un toucher.
+    let elanArrete = false;
+    cm.addEventListener('pointerdown', (ev) => {
+      elanArrete = ev.timeStamp - defileA < 120;
+    });
     surToucher(cm, (ev) => {
-      if ((ev.target as Element).closest('.s2-ctl')) return;
-      if (cm.classList.contains('np-ouv')) {
+      if (elanArrete) return;
+      if (!cm.classList.contains('np-ouv')) {
+        pf.ouverte = TXT.membres;
+        membresOuverts = k;
+        const de = cm.offsetHeight;
+        ouvreM();
+        glisserMembres(cm, de, cm.offsetHeight);
+        return;
+      }
+      const R = cm.getBoundingClientRect();
+      if ((ev.clientY - R.top) / (R.width / cm.offsetWidth || 1) > LIGNE_MEMBRES) return;
+      pf.ouverte = null;
+      membresOuverts = null;
+      gensCercle = false;
+      ajout.remettre();
+      glisserMembres(cm, cm.offsetHeight, 64, () => {
         cm.classList.remove('np-ouv');
         cm.querySelector('.s2-ctl')?.remove();
-        pf.ouverte = null;
-        gensCercle = false;
-        ajout.remettre();
-      } else {
-        pf.ouverte = TXT.membres;
-        ouvreM();
-      }
-      descendre();
+      });
     });
     const avant = corps.querySelector('#npMemb .np-val')?.textContent ?? '';
     pf.poser(liste);
@@ -344,6 +369,44 @@ export function monterPeaufinerFiche(o: {
     if (avant) changerTexte(val, avant, vm);
     else val.textContent = vm;
     descendre();
+  }
+  /**
+   * MEMBRES se déplie et se replie en douceur (C-271) : la carte grandit ou rentre, découpée à son bord, ce qui la suit glisse avec elle — 360 ms,
+   * aller-retour quadratique (la grammaire des rangées : le titre déplié, la NOTE) ; interrompue, elle repart de la hauteur du moment.
+   * « Réduire les animations » : posée d'un coup.
+   */
+  let glisse = 0;
+  function glisserMembres(cm: HTMLElement, de: number, vers: number, fin?: () => void): void {
+    const j = ++glisse;
+    const pose = (): void => {
+      fin?.();
+      cm.style.height = '';
+      cm.style.overflow = '';
+      cm.style.paddingTop = '';
+      descendre();
+    };
+    if (reduit()) {
+      pose();
+      return;
+    }
+    const h = horloge();
+    const t0 = h.maintenant();
+    cm.style.overflow = 'hidden';
+    const pas = (): void => {
+      if (j !== glisse || !cm.isConnected) return;
+      const u = Math.min(1, (h.maintenant() - t0) / 360);
+      if (u >= 1) {
+        pose();
+        return;
+      }
+      const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      cm.style.height = `${(de + (vers - de) * e).toFixed(2)}px`;
+      // la ligne passe de sa place repliée (17,5) à sa place dépliée (19,5) avec elle
+      cm.style.paddingTop = `${(17.5 + 2 * (vers > de ? e : 1 - e)).toFixed(2)}px`;
+      descendre();
+      h.image(pas);
+    };
+    pas();
   }
   /** C-341 : les prénoms qui tiennent entre le libellé et le bord de la carte (12 pt d'air au moins) */
   function valeurMembres(cm: HTMLElement, membres: readonly string[]): string {
@@ -550,7 +613,7 @@ export function monterPeaufinerFiche(o: {
     const k = o.cercle?.() ?? null;
     if (ouvert || (!p && !k)) return;
     ouvert = true;
-    pf.ouverte = null;
+    pf.ouverte = k && membresOuverts === k ? TXT.membres : null;
     // montré d'abord (la même image) : ses lignes se mesurent posées (C-341)
     corps.hidden = false;
     if (p) batir(p);
@@ -636,6 +699,7 @@ export function monterPeaufinerFiche(o: {
     ouvrir();
     // la rangée des personnes, dépliée (Peaufiner se rebâtit sur elle) ; sur un Cercle, MEMBRES (C-242 : lot-V181A-CERCLE)
     pf.ouverte = lab;
+    membresOuverts = k;
     if (p) batir(p);
     else if (k) batirCercle(k);
     const r = k
@@ -666,7 +730,10 @@ export function monterPeaufinerFiche(o: {
     h.image(pas);
   }
 
-  return { ouvrir, fermer, ouvert: () => ouvert, reposer, ouvrirPersonnes };
+  function oublier(): void {
+    membresOuverts = null;
+  }
+  return { ouvrir, fermer, ouvert: () => ouvert, reposer, ouvrirPersonnes, oublier };
 }
 
 /**
