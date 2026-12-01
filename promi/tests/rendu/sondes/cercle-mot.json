@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "mot-hors-ecran",
+    "test": "« Un mot… » visible à l’ouverture d’un Cercle — clair, 390 × 844",
+    "defaut": "le champ « Un mot… » hors de l'écran"
+  },
+  {
+    "nom": "mot-trait-sec",
+    "test": "le nom d’un Cercle ouvert prend une ligne",
+    "defaut": "le trait change de place d'un coup"
+  }
+]

@@ -26,9 +26,15 @@ export function parolesDuCercle(paroles: readonly Parole[], cle: string): Parole
  * §9 · la base du trait d'un Cercle : `max(176, 460 − 86 n)`, n = les lignes du fil, « Planter dans le Cercle » comprise (Q213) ; amplitude 40,
  * le trait entier (personne ne vient à la rencontre d'un Cercle).
  */
-export function baseCercle(nParoles: number): number {
-  return Math.max(176, 460 - 86 * (nParoles + 1));
+export function baseCercle(nParoles: number, corps = 68): number {
+  return Math.max(176, Math.min(460 - 86 * (nParoles + 1), HAUT_MOT - 31 - 213 - corps));
 }
+/**
+ * C-351 (Tom, 1er déc. 2026 : « je vois pas de quoi mettre un commentaire dans un cercle, c'est primordial […] ça remonte le trait pour liberer de
+ * l'espace ») — « Un mot… » est sur TOUT Cercle, même vide (écart voulu au prototype, v146, Q511) : le trait remonte du strict nécessaire pour que ce
+ * qui précède le fil (il commence 213 pt sous la base, puis le nom et la ligne d'état — `corps` —, 31 plus bas) finisse au-dessus du bloc collé (622).
+ */
+export const HAUT_MOT = 622;
 export const AMP_CERCLE = 40;
 
 /**

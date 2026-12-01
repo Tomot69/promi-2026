@@ -3,5 +3,10 @@
     "nom": "cercle-fil-decale",
     "test": "identité au pixel : la fiche d'un Cercle — cinq paroles, sombre",
     "defaut": "le fil du Cercle posé 4 pt plus bas que le prototype"
+  },
+  {
+    "nom": "cercle-vide-decale",
+    "test": "la fiche d'un Cercle vide : celle du prototype, remontée",
+    "defaut": "le nom d'un Cercle vide 2 pt plus bas"
   }
 ]

@@ -261,7 +261,7 @@ function traitDuFil(tenu: boolean): string {
  * LE FIL, l'arbre du prototype (`#dpNueeFil` › `.nf-tete` puis `.nf-liste`) : la liste — une ligne par parole (342 × 79, 12 pt entre deux), sa
  * mini-dalle (70 × 56), son mot (`motDuFil`) et son titre, puis les mots du Cercle (posés par la fiche), 48 pt de pied ; la tête (« Un mot… »,
  * « Planter dans le Cercle ») passe après elle et se COLLE au bas (`sticky`, 96 pt du bas de l'écran : le bandeau et 12 pt) — le fil défile
- * dessous. La première ligne 31 pt sous la ligne d'état. Rend la liste (null : un Cercle vide n'en a pas).
+ * dessous. La première ligne 31 pt sous la ligne d'état. Rend la liste (celle d'un Cercle vide ne porte que ses mots, C-351).
  */
 export function batirFil(
   facade: Facade,
@@ -269,10 +269,10 @@ export function batirFil(
   tete: HTMLElement,
   liste: readonly Parole[],
   haut: number,
-): HTMLElement | null {
-  fil.style.top = `${String(haut)}px`;
-  const L = el('div', { class: 'nf-liste' });
-  fil.replaceChildren(tete, ...(liste.length ? [L] : []));
+): HTMLElement {
+  const L = el('div', { class: 'nf-liste' + (liste.length ? '' : ' nf-vide') });
+  fil.replaceChildren(tete, L);
+  poserFil(fil, haut);
   L.innerHTML = liste
     .map(
       (p) =>
@@ -301,10 +301,24 @@ export function batirFil(
     const r = facade.poserDalle(g, p.id, 0, 0, 70, 56, {}, true);
     cv.setAttribute('data-matiere', r ? [r.x, r.y, r.w, r.h].map((v) => Math.round(v)).join(',') : '');
   });
-  return liste.length ? L : null;
+  return L;
 }
 
-/** la tête collée au bas du fil : « Un mot… » (s'il y a des paroles) puis « Planter dans le Cercle » (`#nfAdd`), son bas à 748 */
+/**
+ * la place du fil : sa boîte commence sous l'en-tête (112) et sa liste à `haut` — la tête collée se tient au bas de l'écran où que soit la liste (elle ne
+ * remonte jamais plus haut que la boîte qui la porte) ; la boîte ne prend pas le doigt, ce qu'elle porte si
+ */
+export function poserFil(fil: HTMLElement, haut: number): void {
+  fil.style.top = '112px';
+  let cale = fil.querySelector<HTMLElement>(':scope > .nf-haut');
+  if (!cale) {
+    cale = el('div', { class: 'nf-haut', 'aria-hidden': 'true' });
+    fil.prepend(cale);
+  }
+  cale.style.height = `${String(haut - 112)}px`;
+}
+
+/** la tête collée au bas du fil : « Un mot… » (sur tout Cercle, C-351) puis « Planter dans le Cercle » (`#nfAdd`), son bas à 748 */
 export function batirTete(): { tete: HTMLElement; cale: HTMLElement; planter: HTMLElement } {
   const tete = el('div', { class: 'nf-tete' });
   const cale = el('div', { id: 'cmCale' });

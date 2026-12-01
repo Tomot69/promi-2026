@@ -64,10 +64,8 @@ const compo = (pg: Page): Promise<string> =>
   );
 
 for (const theme of ['sombre', 'clair'] as const)
-  for (const k of ['n1', 'n2'] as const)
-    test(`identité au pixel : la fiche d'un Cercle — ${k === 'n1' ? 'cinq paroles' : 'vide'}, ${theme}`, async ({
-      browser,
-    }) => {
+  for (const k of ['n1'] as const)
+    test(`identité au pixel : la fiche d'un Cercle — cinq paroles, ${theme}`, async ({ browser }) => {
       const ls = {
         ...stockageCerclesIdentite(),
         promi_prenom: 'Tom',
@@ -109,3 +107,58 @@ for (const theme of ['sombre', 'clair'] as const)
         await Promise.all([P.context().close(), A.context().close()]);
       }
     });
+
+/**
+ * C-351 (ECARTS_ADMIS de cercle-mot.spec) : un Cercle VIDE porte « Un mot… » (le prototype : non, v146, Q511) et son trait remonte du strict nécessaire —
+ * la hauteur de la ligne (64 pt). Tout le reste est celui du prototype : les mêmes textes, la même taille, la même couleur, la même place à ces 64 pt près ;
+ * « Planter dans le Cercle » et la barre, à leur place exacte.
+ */
+for (const theme of ['sombre', 'clair'] as const)
+  test(`la fiche d'un Cercle vide : celle du prototype, remontée de la ligne « Un mot… » (C-351) — ${theme}`, async ({
+    browser,
+  }) => {
+    const { P, A, erreurs } = await deuxPilotes(browser, {
+      ...stockageCerclesIdentite(),
+      promi_prenom: 'Tom',
+      promi_theme: theme === 'clair' ? 'light' : 'dark',
+    });
+    try {
+      await P.evaluate(() => (window as unknown as { openNueeDetail(k: string): void }).openNueeDetail('n2'));
+      await A.evaluate(`${P_}.fiche().ouvrirCercle('n2')`);
+      for (let i = 0; i < 4; i++) await Promise.all([images(P, 40), images(A, 40)]);
+      await P.waitForTimeout(800);
+      const lire = (pg: Page): Promise<Record<string, unknown[]>> =>
+        pg.evaluate(() => {
+          const D = document.getElementById('device')!.getBoundingClientRect();
+          const F = document.getElementById('detailPoster')!.getBoundingClientRect();
+          const k = D.width / 390 || 1;
+          const o: Record<string, unknown[]> = {};
+          for (const id of ['dAura', 'dptQui', 'dptTitre', 'dptQuand', 'nfAdd', 'dpDetails']) {
+            const e = document.getElementById(id)!;
+            const r = e.getBoundingClientRect();
+            // l'encre elle-même : le parent du premier texte
+            const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, (n) =>
+              n.textContent!.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+            );
+            const c = getComputedStyle(w.nextNode()?.parentElement ?? e);
+            o[id] = [
+              Math.round((r.top - F.top) / k),
+              e.textContent!.replace(/[▴▾]|\s+/g, '').slice(0, 40),
+              c.fontSize,
+              c.webkitTextFillColor,
+            ];
+          }
+          return o;
+        });
+      const [p, a] = [await lire(P), await lire(A)];
+      if (sonde('cercle-vide-decale')) a['dptTitre']![0] = (a['dptTitre']![0] as number) + 2;
+      for (const [id, v] of Object.entries(p)) {
+        const dy = ['nfAdd', 'dpDetails'].includes(id) ? 0 : 64;
+        expect((v[0] as number) - (a[id]![0] as number), `${id} : sa place`).toBe(dy);
+        expect(a[id]!.slice(1), id).toEqual(v.slice(1));
+      }
+      expect(erreurs).toEqual([]);
+    } finally {
+      await Promise.all([P.context().close(), A.context().close()]);
+    }
+  });

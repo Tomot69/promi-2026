@@ -21,7 +21,8 @@ import { avecAlpha, el, esc, largeurRendue, poserCroix, surToucher, SVG_PHOTO } 
 import { CRETE, peindreLigne, W } from './ligne.ts';
 import { estMoi, noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
 import { changerRangee } from './membres.ts';
-import { doux, PLIE } from '../../animation/plie.ts';
+import { doux, mouvementPlie, PLIE } from '../../animation/plie.ts';
+import { masqueFlaques } from '../../animation/flaques/passage.ts';
 import { relever } from '../../animation/releve.ts';
 import { monterTenir, type Instant } from './tenir.ts';
 import { monterJonction } from './jonction.ts';
@@ -33,7 +34,7 @@ import { monterMenuPhoto, mondeOrigine, photoDe, SVG_RETOUR } from './photo.ts';
 import { imagePhoto, peindrePhoto } from '../photo/peinture.ts';
 import { monterEntier, type Cadre, type Entier } from '../photo/entier.ts';
 import { dessinVu, monterBandeDessin } from './dessin-fiche.ts';
-import { batirFil, batirTete, monterMenuPlanter, noyauxCercle, peindreBande } from './cercle.ts';
+import { batirFil, batirTete, monterMenuPlanter, noyauxCercle, peindreBande, poserFil } from './cercle.ts';
 import {
   AMP_CERCLE,
   baseCercle,
@@ -319,8 +320,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   }
 
   // ── LE TRAIT : sur sa couche (la jonction, 3a-3, la tiendra au défilement) ──
-  function peindreTrait(p: Parole): void {
-    const H = T.base + T.amp + 40;
+  function peindreTrait(p: Parole, base = T.base): void {
+    const H = Math.max(base, T.base) + T.amp + 40;
     const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
     trait.width = Math.round(W * dpr);
     trait.height = Math.round(H * dpr);
@@ -331,8 +332,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const o = optionsLigne(p);
-    peindreLigne(g, T.base, T.amp, { ...o, doigt: doigtX ?? undefined });
-    trait.setAttribute('data-trait', [T.base, T.amp, o.col, T.mode].join(','));
+    peindreLigne(g, base, T.amp, { ...o, doigt: doigtX ?? undefined });
+    trait.setAttribute('data-trait', [base, T.amp, o.col, T.mode].join(','));
   }
 
   /** ce que le peintre de la ligne reçoit (le trait de la fiche, et son trait plat de la jonction) */
@@ -356,6 +357,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
 
   function poser(p: Parole): void {
     const n = nature(p);
+    const vue = baseVue;
     T = instantF ? INSTANT_TRAIT : traitFiche(p);
     fi.classList.toggle('fi-promi', n === 'promi');
     fi.classList.toggle('fi-chiche', n === 'chiche');
@@ -363,8 +365,6 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     mot.innerHTML = n === 'promi' ? 'Prom<i class="mm-i">i</i>' : 'Chiche';
     // le X face au titre, centré sur ses capitales, lu sur la police rendue (lot-V157-CROIX)
     poserCroix(croix, croixG, mot);
-    peindreChamp(p);
-    peindreTrait(p);
     // « le trait se referme » : tout se retire sous le rideau (posé avant les cotes : elles se lisent sur le rendu)
     for (const e of [noyaux, phrase, titre, etatL]) e.hidden = instantF === 'referme';
     const c = instantF ? null : consigne(p, moiNom());
@@ -379,14 +379,41 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     etatL.classList.toggle('fi-tenu', le.tenu);
     poserRangee(noyauxDe(p, magasin.etat().paroles, magasin.etat().cercles), CHAMP[n], p.status === 'tenu');
     partage.style.borderColor = n === 'chiche' ? palette.brun09 : palette.creme95;
-    poserPhoto();
     poserNombre(p);
     coter(!!c);
+    const cleVue = `p${String(p.id)}`;
+    if (!instantF) {
+      // C-351 : « Un mot… » est visible à l'ouverture — sous un texte très long il passait sous la barre (760) : le trait remonte de ce qu'il faut ; déplié
+      // ou en modification, il ne bouge pas (la fiche défile)
+      const fige = (titreDeplie || titreEdite || deplie) && vue?.k === cleVue;
+      const dy = parseFloat(unMot.style.translate.split(' ')[1] ?? '0') || 0;
+      const base = fige ? vue.base : 748 + dy > 760 ? Math.max(196, T.base - Math.ceil(dy - 4)) : T.base;
+      if (base !== T.base) {
+        T = { ...T, base };
+        coter(!!c);
+      }
+    }
+    const tenuAvant =
+      vue && vue.k === cleVue && !instantF && !instantVu && !fi.hidden && !fi.classList.contains('fi-bas');
+    const glisse =
+      tenuAvant && vue.base !== T.base && vue.mode === T.mode
+        ? glisserBase(vue.base, (b) => {
+            peindreTrait(p, b);
+          })
+        : null;
+    baseVue = { k: cleVue, base: T.base, mode: T.mode };
+    instantVu = !!instantF;
+    peindreChamp(p);
+    peindreTrait(p);
+    poserPhoto();
     tenir.poser(!instantF && p.status !== 'tenu');
     poserInstant(p);
     poserPlus(recue(p));
     poserMots(p);
+    glisse?.();
   }
+  /** la fiche montrait l'instant « tenir » (son trait est le sien) */
+  let instantVu = false;
 
   /**
    * LE MODE CERCLE (lot 5, SPEC-ECRANS §7 ; `_ficheNuee` du prototype) — le trait entier sur l'onde (base `baseCercle`, amplitude 40) ; la bande ;
@@ -397,13 +424,19 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const e = magasin.etat();
     const liste = parolesDuCercle(e.paroles, k);
     const nom = e.cercles[k] ?? k;
-    T = { mode: 'complet', base: baseCercle(liste.length), amp: AMP_CERCLE, carte: false };
     fi.classList.remove('fi-promi', 'fi-chiche', 'fi-tenue');
     fi.classList.add('fi-cercle');
     // C-042 (v132) : « la fiche d'un Cercle reçoit son bouton photo (il ouvre « Dessiner ») » — un Cercle ne porte pas de photo : il dessine
     photo.setAttribute('aria-label', TXT.dessinerCercle);
     if (barreLab.isConnected) barreLab.replaceWith(barreLabCercle);
     mot.textContent = 'Cercle';
+    // en modification, le nom est celui que la main écrit (C-339) : on ne réécrit jamais sous le curseur
+    if (!titreEdite) titre.textContent = nom;
+    ajusterNom(nom);
+    const avant = baseVue?.k === k && !fi.hidden && !fi.classList.contains('fi-bas') ? baseVue.base : null;
+    T = { mode: 'complet', base: baseDuCercle(k, liste.length), amp: AMP_CERCLE, carte: false };
+    baseVue = { k, base: T.base, mode: T.mode };
+    const glisse = avant != null && avant !== T.base ? glisserBase(avant, peindreTraitCercle) : null;
     poserCroix(croix, croixG, mot);
     poserPhoto();
     peindreChampCercle(liste);
@@ -413,30 +446,78 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const boite = T.base + T.amp + 40;
     const yN = boite - 29;
     const yQui = yN + 127;
-    const yTitre = yQui + 35;
     poserRangee(noyauxCercle(k, nom, liste, e.paroles), palette.mauve77, false);
     noyaux.style.top = `${String(yN)}px`;
     phrase.textContent = ligneAvec(e.membres[k] ?? [], (t) => largeurRendue(phrase, t) <= phrase.clientWidth);
     phrase.style.top = `${String(yQui)}px`;
-    titre.style.top = `${String(yTitre)}px`;
-    // en modification, le nom est celui que la main écrit (C-339) : on ne réécrit jamais sous le curseur
-    if (!titreEdite) titre.textContent = nom;
-    ajusterNom(nom);
+    titre.style.top = `${String(yQui + 35)}px`;
     etatL.textContent = ligneEtatCercle(liste);
     etatL.classList.remove('fi-tenu');
     fil.hidden = false;
     const listeFil = batirFil(facade, fil, tete, liste, placerEtatCercle());
-    // la tête : « Un mot… » seulement si le Cercle porte des paroles (un Cercle vide : 16 pt seulement entre l'état et « Planter », la ligne y
-    // recouvrirait l'état — lot-V145-COMM, Q511)
+    // la tête : « Un mot… » (sur tout Cercle, C-351 : le trait lui a fait la place), puis « Planter dans le Cercle »
     tete.hidden = false;
-    cale.hidden = !liste.length;
     if (unMot.parentElement !== cale) cale.appendChild(unMot);
     unMot.style.translate = '';
     partage.style.borderColor = palette.creme95;
     poserPlus(false);
     listeCercle = listeFil;
     poserMotsCercle(k);
+    glisse?.();
   }
+
+  /** la base du trait du Cercle ouvert : celle du nombre de ses paroles, remontée pour que « Un mot… » soit visible (C-351) ; en modification, elle attend */
+  function baseDuCercle(k: string, n: number): number {
+    if (titreEdite && baseVue?.k === k) return baseVue.base;
+    const lh = parseFloat(getComputedStyle(titre).lineHeight) || 39;
+    const hT = Math.min(Math.round(titre.offsetHeight), Math.round(2 * lh));
+    return baseCercle(n, hT > 50 ? Math.ceil(hT + 29.2) : 68);
+  }
+  let baseVue: { k: string; base: number; mode: string } | null = null;
+  /**
+   * le trait d'une fiche ouverte change de place (un nom qui prend une ligne, C-271) : le trait et ce qui le suit glissent (360 ms, la courbe de ce qui se
+   * plie) ; l'ancienne bande, posée par-dessus la neuve, s'en va en flaques. Appelé avant de repeindre ; rend ce qui joue le mouvement.
+   */
+  function glisserBase(de: number, trace: (base: number) => void): () => void {
+    const suit = (): HTMLElement[] =>
+      [noyaux, phrase, titre, etatL, photo, plusM, geste, courant ? unMot : listeCercle].filter(
+        (e): e is HTMLElement => !!e && !e.hidden,
+      );
+    const haut = (e: HTMLElement): number => e.getBoundingClientRect().top;
+    const av = new Map(suit().map((e) => [e, haut(e)]));
+    const vieux = document.createElement('canvas');
+    vieux.width = champ.width;
+    vieux.height = champ.height;
+    if (champ.width && champ.height) vieux.getContext('2d')?.drawImage(champ, 0, 0);
+    vieux.style.cssText = champ.style.cssText;
+    vieux.className = champ.className;
+    return () => {
+      if (champ.width) {
+        champ.after(vieux);
+        masqueFlaques(vieux, {
+          mode: 'couvre',
+          duree: 300,
+          fin: () => {
+            vieux.remove();
+          },
+        });
+      }
+      const vers = T.base;
+      const ec = defile.getBoundingClientRect().width / defile.offsetWidth || 1;
+      const dep = suit().map((e) => [e, av.has(e) ? (av.get(e)! - haut(e)) / ec : de - vers] as const);
+      arreterBase?.();
+      const arret = mouvementPlie((e) => {
+        for (const [x, d] of dep) x.style.transform = e < 1 ? `translateY(${(d * (1 - e)).toFixed(2)}px)` : '';
+        trace(vers + (de - vers) * (1 - e));
+      });
+      arreterBase = () => {
+        arret();
+        for (const [x] of dep) x.style.transform = '';
+        arreterBase = null;
+      };
+    };
+  }
+  let arreterBase: (() => void) | null = null;
 
   /** la ligne d'état d'un Cercle, sous son nom (68 ; un nom de deux lignes : sa hauteur + 29,2) — rend la place du fil, 31 pt sous elle */
   function placerEtatCercle(): number {
@@ -452,15 +533,15 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   function recoterCercle(k: string): void {
     const nom = titre.textContent ?? '';
     ajusterNom(nom);
-    fil.style.top = `${String(placerEtatCercle())}px`;
+    poserFil(fil, placerEtatCercle());
     poserMotsCercle(k);
   }
 
-  /** la liste du fil du Cercle ouvert (null : un Cercle vide) — ses mots y vivent, à la suite de ses lignes */
+  /** la liste du fil du Cercle ouvert — ses mots y vivent, à la suite de ses lignes */
   let listeCercle: HTMLElement | null = null;
   /**
    * LES MOTS D'UN CERCLE (lot-V146-CERCLE-MOT, C-248, C-261) — le nombre sur « Un mot… » (« +N » orange s'il en est de neufs), « Les Mots » 32 pt
-   * sous la dernière ligne du fil puis la liste ; un Cercle vide n'a ni la ligne ni les mots. La hauteur du contenu : le bas du fil (sa liste, son
+   * sous la dernière ligne du fil puis la liste (un Cercle vide : la liste seule, C-351). La hauteur du contenu : le bas du fil (sa liste, son
    * pied de 48, sa tête), plus 12 et la barre (84).
    */
   function poserMotsCercle(k: string): void {
@@ -545,8 +626,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     });
   }
 
-  function peindreTraitCercle(): void {
-    const H = T.base + T.amp + 40;
+  function peindreTraitCercle(base = T.base): void {
+    const H = Math.max(base, T.base) + T.amp + 40;
     const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
     trait.width = Math.round(W * dpr);
     trait.height = Math.round(H * dpr);
@@ -556,8 +637,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    peindreLigne(g, T.base, T.amp, ligneCercle());
-    trait.setAttribute('data-trait', [T.base, T.amp, NATTRAIT.nuee, 'complet'].join(','));
+    peindreLigne(g, base, T.amp, ligneCercle());
+    trait.setAttribute('data-trait', [base, T.amp, NATTRAIT.nuee, 'complet'].join(','));
   }
   const ligneCercle = (): Parameters<typeof peindreLigne>[3] => ({
     mode: 'complet',
@@ -568,6 +649,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   /** sortir du mode Cercle (une parole s'ouvre) : ce que le Cercle a posé est rendu */
   function quitterCercle(): void {
     cercle = null;
+    baseVue = null;
     listeCercle = null;
     fi.classList.remove('fi-cercle');
     photo.setAttribute('aria-label', TXT.photo);
@@ -863,7 +945,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   /** le nom coupé d'un Cercle se déplie de même (C-244, C-339) : il se découvre, ce qui le suit glisse */
   function deplierNom(k: string): void {
     const ec = defile.getBoundingClientRect().width / defile.offsetWidth || 1;
-    const SUIT = [etatL, fil];
+    const SUIT = [etatL, listeCercle ?? fil];
     const avant = SUIT.map((e) => e.getBoundingClientRect().top);
     const h0 = titre.getBoundingClientRect().height / ec;
     titreDeplie = true;
@@ -1089,8 +1171,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     ligne: unMot,
     mot: unMotTxt,
     nb: nbMots,
-    actif: () =>
-      (!!courant || (!!cercle && !cale.hidden)) && !fi.hidden && !fi.classList.contains('fi-bas') && !instantF,
+    actif: () => (!!courant || !!cercle) && !fi.hidden && !fi.classList.contains('fi-bas') && !instantF,
     envoyer: (t) => {
       if (courant) magasin.ajouterMot(courant.id, t, moiNom(), Date.now());
       else if (cercle) magasin.motCercle(cercle, t, moiNom(), Date.now());
@@ -1287,6 +1368,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     if (modeDessin.ouvert()) modeDessin.sortir(false);
     tenir.arreter();
     titreCtl.sortir(true);
+    arreterBase?.();
+    baseVue = null;
     instantF = null;
     doigtX = null;
     deplie = false;

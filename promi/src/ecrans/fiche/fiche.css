@@ -1031,11 +1031,22 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
+  pointer-events: none;
+}
+#detailPoster .fi-fil > :not(.nf-haut) {
+  pointer-events: auto;
+}
+#detailPoster .fi-fil > .nf-haut {
+  flex: none;
 }
 #detailPoster .fi-fil .nf-liste {
   display: flex;
   flex-direction: column;
   padding-bottom: 48px;
+}
+/* un Cercle vide, sans mot : rien à faire défiler */
+#detailPoster .fi-fil .nf-liste.nf-vide:not(:has(#cm5Liste:not([hidden]))) {
+  padding-bottom: 0;
 }
 /* les mots d'un Cercle, à la suite de ses lignes (« Les Mots » 32 pt sous la dernière, la liste 36 pt sous lui) */
 #detailPoster .fi-fil .cm5-flux {
