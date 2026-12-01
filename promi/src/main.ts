@@ -70,15 +70,24 @@ let partager: Partager | null = null;
 
 /**
  * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
- * depuis 400 ms — le seul moment où la Pelote de la prochaine ouverture se prépare
+ * depuis 150 ms — le seul moment où la Pelote de la prochaine ouverture se prépare
  */
-let tDoigt = 0;
+/** (150 ms : au lancement, entre la Toile posée et son frémissement — 1,5 s —, il faut le temps de finir) */
+const CALME_MS = 150;
+/** aucun doigt encore */
+let tDoigt = -Infinity;
+/** les doigts posés (un doigt posé sans bouger ne dit plus rien après 900 ms : il compte quand même) */
+const doigts = new Set<number>();
 let tAnime = 0;
 for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'input', 'wheel'])
   document.addEventListener(
     t,
-    () => {
+    (e) => {
       tDoigt = h.maintenant();
+      if (e instanceof PointerEvent) {
+        if (e.type === 'pointerdown') doigts.add(e.pointerId);
+        else if (e.type !== 'pointermove') doigts.delete(e.pointerId);
+      }
     },
     { capture: true, passive: true },
   );
@@ -92,7 +101,8 @@ function repos(): boolean {
     !h.libre() ||
     document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
   if (anime || !seul) tAnime = t;
-  return seul && !anime && t - tDoigt > 900 && t - tAnime > 400;
+  if (document.hidden) doigts.clear();
+  return seul && !anime && !doigts.size && t - tDoigt > 900 && t - tAnime > CALME_MS;
 }
 
 async function etatEmbarque(): Promise<unknown> {

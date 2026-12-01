@@ -57,6 +57,21 @@ export function noterRendu(r: string): void {
   }
 }
 
+/** un travail au repos (la Pelote préparée d'avance, C-350) : sa durée totale, ses tranches, la plus longue — rien ne s'anime pendant lui (R1) */
+export function noterTravail(nom: string, attente: number, tranches: readonly number[]): void {
+  const s = tranches.slice().sort((a, b) => a - b);
+  const r1 = (x: number): number => Math.round(x * 10) / 10;
+  noter({
+    nom,
+    quand: new Date().toISOString(),
+    attente: r1(attente),
+    images: s.length,
+    pire: r1(s[s.length - 1] ?? 0),
+    p95: r1(s[Math.floor(s.length * 0.95)] ?? 0),
+    lentes: s.filter((d) => d > 33.4).length,
+  });
+}
+
 let courant = 0;
 /** relève les images pendant `ms` ; un relevé neuf remplace celui en cours */
 export function relever(nom: string, ms: number, attente = 0): void {

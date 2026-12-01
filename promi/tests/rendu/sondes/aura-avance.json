@@ -18,5 +18,20 @@
     "nom": "aura-ouvrier-faux",
     "test": "sans ouvrier (absent, muet), la Pelote e",
     "defaut": "l'ouvrier rend un autre état que le moteur"
+  },
+  {
+    "nom": "aura-avance-recommence",
+    "test": "touchée pendant qu’elle se prépare, la Pelote REPREND",
+    "defaut": "la préparation en cours est jetée : tout recommence au toucher"
+  },
+  {
+    "nom": "aura-avance-ecrit",
+    "test": "la préparation n’écrit rien dans l’état",
+    "defaut": "la préparation écrit dans le stockage"
+  },
+  {
+    "nom": "aura-avance-continue",
+    "test": "la préparation n’écrit rien dans l’état",
+    "defaut": "la préparation continue pendant que la Toile bouge"
   }
 ]

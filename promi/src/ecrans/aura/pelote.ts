@@ -17,7 +17,7 @@ import { chargerPelote, type MoteurPelote, type OptionsPelote, type SemisPelote 
 import { poserEtatNu, tranchesEtat } from '../../moteur/pelote-etat.ts';
 import { demanderAvance, type AvancePelote } from '../../moteur/pelote-avance.ts';
 import { horloge } from '../../animation/horloge.ts';
-import { noterRendu } from '../../animation/releve.ts';
+import { noterRendu, noterTravail } from '../../animation/releve.ts';
 import { AUTO, borne, creerDerive, type Derive, type PasDerive } from '../../metier/derive.ts';
 import type { AccesPelote, Empreinte, Trace } from './gestes.ts';
 // Ingénu : la rampe de chaque nature (Q297, v18–v19 : `RAMPE` de lot-V18), tirée des jetons — la même que les cartes de l'Index
@@ -136,7 +136,7 @@ export interface Pelote {
   /** l'image partagée (lot 6c) : la Pelote prête, sans ouvrir l'Aura, puis `pret` */
   preparerImage(pret: () => void): void;
   /** le juge : où en est la préparation d'avance */
-  avance(): { prete: boolean; garde: boolean | null; ouvrier: string };
+  avance(): { prete: boolean; garde: boolean | null; ouvrier: string; etape: number; debuts: number };
   /** on revient de l'aide : la Pelote est encore prête, la même (rien à préparer) — faux si quelque chose a changé */
   reprendre(): boolean;
   /** la boucle s'arrête, une préparation en cours s'annule ; la vise du régulateur s'applique (jamais sous les yeux) */
@@ -319,13 +319,15 @@ export function monterPelote(h: HotePelote): Pelote {
       },
       palette: facade.tonsPelote(),
       trame: { ...TRAME, palette: facade.paletteCourante() },
+      tailles: atlasTailles().length,
       dpr: window.devicePixelRatio || 1,
     }));
   /** vrai : l'ouvrier n'a pas encore répondu */
   function prendreBase(): boolean {
     const N = PALIERS[PEL.palier]!;
     const b = OUV?.base() ?? null;
-    if (b === 'attend') return true;
+    attendOuvrier = false;
+    if (b === 'attend') return (attendOuvrier = true);
     if (b && !SEMC.has(N) && (b.semis['n'] as number) === N) {
       garde = b.garde;
       SEMC.set(N, b.semis);
@@ -335,12 +337,14 @@ export function monterPelote(h: HotePelote): Pelote {
   }
   /** l'atlas, une taille à la fois : gardée, ou dessinée (et gardée) ; vrai : il en reste */
   const AT: unknown[][] = [];
+  let attendOuvrier = false;
   function prendreAtlas(): boolean {
+    attendOuvrier = false;
     if (ATL) return false;
     const t = atlasTailles();
     const i = AT.length;
     const a = OUV ? OUV.atlas(i) : null;
-    if (a === 'attend') return true;
+    if (a === 'attend') return (attendOuvrier = true);
     if (a) AT.push(a);
     else {
       AT.push(atlasUne(t[i]!));
@@ -771,9 +775,9 @@ export function monterPelote(h: HotePelote): Pelote {
     quitte = null;
   }
   /** les étapes, l'une après l'autre ; une étape qui rend vrai recommence ; elles peuvent en ajouter */
-  function derouler(E: Array<() => unknown>, ms: number): void {
+  function derouler(E: Array<() => unknown>, ms: number, de = 0): void {
     const j = ++jeton;
-    let i = 0;
+    let i = de;
     const suite = (): void => {
       const t0 = horloge().maintenant();
       do {
@@ -786,6 +790,8 @@ export function monterPelote(h: HotePelote): Pelote {
           else PEL.erreur = String((e as Error)?.stack ?? e);
         }
         if (!encore) i++;
+        // l'ouvrier n'a pas encore répondu : on rend la main (sa réponse n'arrive qu'entre deux tâches)
+        else if (attendOuvrier && (E[i] === prendreBase || E[i] === prendreAtlas)) break;
       } while (i < E.length && horloge().maintenant() - t0 < ms);
       if (i < E.length)
         horloge().image(() => {
@@ -843,6 +849,7 @@ export function monterPelote(h: HotePelote): Pelote {
    * les étapes d'une ouverture : jusqu'à la première image peinte (`avance` : au repos, rien n'est écrit tant qu'on n'a pas ouvert), puis `pret`
    */
   function etapesOuverture(pret: () => void, depot: StockageCouleurs = h.stockage): Array<() => unknown> {
+    debuts++;
     const E: Array<() => unknown> = [];
     let k = 0;
     E.push(
@@ -902,6 +909,8 @@ export function monterPelote(h: HotePelote): Pelote {
   let AVANCE: { cle: string; ecrits: Map<string, string> } | null = null;
   let jetonA = 0;
   let enCours = false;
+  /** la préparation en cours : ses étapes, où elle en est, ce qu'elle écrira — un toucher la REPREND là où elle en est, il ne la recommence pas */
+  let COURS: { E: Array<() => unknown>; i: number; cle: string; ecrits: Map<string, string> } | null = null;
   /** tout ce dont la première image dépend : elle change, la préparation ne vaut plus */
   const cleAvance = (): string =>
     JSON.stringify([
@@ -914,6 +923,10 @@ export function monterPelote(h: HotePelote): Pelote {
       PEL.vise,
       window.devicePixelRatio,
     ]);
+  /** combien de préparations ont commencé (le juge : un toucher en reprend une, il n'en commence pas une autre) */
+  let debuts = 0;
+  /** la préparation d'avance est en marche (pas sous les bancs pilotés : l'ouvrier n'y est jamais demandé) */
+  let avanceVoulue = false;
   /** la première image est prête pour cet état-là */
   let clePrete = '';
   function tampon(): { ecrits: Map<string, string>; depot: StockageCouleurs } {
@@ -931,6 +944,7 @@ export function monterPelote(h: HotePelote): Pelote {
   const arreterAvance = (): void => {
     jetonA++;
     enCours = false;
+    COURS = null;
   };
   function avancerOuverture(): void {
     if (enCours || raf != null || quitte) return;
@@ -943,43 +957,51 @@ export function monterPelote(h: HotePelote): Pelote {
     let E: Array<() => unknown> = [];
     const fin = (): void => {
       enCours = false;
+      COURS = null;
+      noterTravail('Pelote : préparée au repos', horloge().maintenant() - debut, TR);
       AVANCE = cleAvance() === cle ? { cle, ecrits } : null;
     };
-    let i = 0;
+    const C = (COURS = { E, i: 0, cle, ecrits });
     let demande = false;
+    let debut = 0;
+    const TR: number[] = [];
     const suite = (): void => {
       if (j !== jetonA) return;
       if (!h.repos()) {
-        horloge().minuteur(suite, 250);
+        horloge().minuteur(suite, 50);
         return;
       }
       if (!demande) {
         demande = true;
+        debut = horloge().maintenant();
         cle = cleAvance();
         demander();
         // l'ouvrier d'abord : le semis et l'état nu ne se calculent jamais deux fois
         E = etapesOuverture(fin, depot);
         E.unshift(prendreBase);
+        C.E = E;
+        C.cle = cle;
       }
       const t0 = horloge().maintenant();
       let attend = false;
-      while (i < E.length && horloge().maintenant() - t0 < TRANCHE_MS.ouverte) {
+      while (C.i < E.length && horloge().maintenant() - t0 < TRANCHE_MS.ouverte) {
         let encore = false;
         try {
-          encore = !!E[i]!();
+          encore = !!E[C.i]!();
         } catch (e) {
           if (e instanceof Suite) encore = true;
           else PEL.erreur = String((e as Error)?.stack ?? e);
         }
-        if (!encore) i++;
-        else if (E[i] === prendreBase || E[i] === prendreAtlas) {
+        if (!encore) C.i++;
+        else if (E[C.i] === prendreBase || E[C.i] === prendreAtlas) {
           attend = true;
           break;
         }
       }
-      if (i < E.length) horloge().minuteur(suite, attend ? 60 : 0);
+      TR.push(horloge().maintenant() - t0);
+      if (C.i < E.length) horloge().minuteur(suite, attend ? 8 : 0);
     };
-    horloge().minuteur(suite, 250);
+    horloge().minuteur(suite, 0);
   }
 
   return {
@@ -991,6 +1013,7 @@ export function monterPelote(h: HotePelote): Pelote {
     ouvrir(pret) {
       // déjà en train de se préparer (la même porte touchée deux fois) : rien ne recommence
       if (quitte) return;
+      const reprise = COURS && COURS.E.length && COURS.cle === cleAvance() ? COURS : null;
       arreterAvance();
       // C-350 : préparée d'avance, et rien n'a changé depuis : l'Aura part tout de suite
       if (AVANCE && PEL.pret && !applique() && AVANCE.cle === cleAvance()) {
@@ -1010,6 +1033,17 @@ export function monterPelote(h: HotePelote): Pelote {
       quitte = () => {
         document.removeEventListener('pointerdown', stop, true);
       };
+      // en train de se préparer : la suite, sans attendre le repos (le doigt la demande) ; sinon tout, l'ouvrier d'abord (jamais d'attente sur le fil)
+      if (reprise) {
+        const { E, ecrits } = reprise;
+        E[E.length - 1] = () => {
+          for (const [k, v] of ecrits) h.stockage.ecrire(k, v);
+          partir(pret);
+        };
+        derouler(E, TRANCHE_MS.avant, reprise.i);
+        return;
+      }
+      if (avanceVoulue) demander();
       derouler(
         etapesOuverture(() => {
           partir(pret);
@@ -1017,7 +1051,10 @@ export function monterPelote(h: HotePelote): Pelote {
         TRANCHE_MS.avant,
       );
     },
-    avancer: avancerOuverture,
+    avancer() {
+      avanceVoulue = true;
+      avancerOuverture();
+    },
     image() {
       if (!PEL.pret || !peintUne()) return null;
       const c = document.createElement('canvas');
@@ -1047,6 +1084,8 @@ export function monterPelote(h: HotePelote): Pelote {
     avance: () => ({
       prete: !!AVANCE && PEL.pret && AVANCE.cle === cleAvance(),
       garde,
+      etape: COURS?.i ?? 0,
+      debuts,
       ouvrier: OUV ? (typeof OUV.base() === 'string' ? 'attend' : OUV.base() ? 'prêt' : 'absent') : 'pas demandé',
     }),
     reprendre() {

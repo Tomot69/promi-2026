@@ -4,6 +4,7 @@
  */
 import Ouvrier from './pelote-ouvrier.ts?worker&inline';
 import { sourcePelote, type OptionsPelote, type SemisPelote } from './pelote.ts';
+import { horloge } from '../animation/horloge.ts';
 import type { EtatPoils } from './pelote-etat.ts';
 import type { DemandeOuvrier, ReponseOuvrier } from './pelote-ouvrier.ts';
 
@@ -21,16 +22,25 @@ export interface AvancePelote {
   garderAtlas(i: number, a: unknown[]): void;
 }
 
-export function demanderAvance(d: {
+/** un ouvrier muet (pas même « vivant », dit dès qu'il reçoit la demande) : la page calcule elle-même (C-206) */
+const MUET_MS = 6000;
+
+export function demanderAvance({
+  tailles,
+  ...d
+}: {
   palier: number;
   nuances: readonly number[];
   options: OptionsPelote;
   palette: unknown;
   trame: OptionsPelote;
   dpr: number;
+  /** les tailles de l'atlas : toutes demandées d'emblée */
+  tailles: number;
 }): AvancePelote {
   let base: BaseGardee | 'attend' | null = 'attend';
   let mort = false;
+  let vivant = false;
   const A = new Map<number, unknown[] | 'attend' | null>();
   let w: Worker | null = null;
   const perdre = (): void => {
@@ -50,11 +60,21 @@ export function demanderAvance(d: {
     w.onerror = perdre;
     w.onmessage = (ev: MessageEvent<ReponseOuvrier>) => {
       const r = ev.data;
+      if (mort) return;
+      vivant = true;
+      if (r.quoi === 'vivant') return;
       if (r.quoi === 'base' && r.semis && r.nu) base = { semis: r.semis, nu: r.nu, garde: !!r.garde };
       else if (r.quoi === 'atlas') A.set(r.i!, r.atlas ?? null);
       else perdre();
     };
     dire({ quoi: 'debut', source: sourcePelote, ...d });
+    for (let i = 0; i < tailles; i++) {
+      A.set(i, 'attend');
+      dire({ quoi: 'atlas', i });
+    }
+    horloge().minuteur(() => {
+      if (!vivant) perdre();
+    }, MUET_MS);
   } catch {
     perdre();
   }

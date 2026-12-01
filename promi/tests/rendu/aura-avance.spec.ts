@@ -9,7 +9,7 @@ import { sonde, stockageFiches, P_ } from './aides.ts';
 
 const LS = (): Record<string, string> => ({ ...stockageFiches(true), promi_prenom: 'Tom' });
 const AURA = `${P_}.aura()`;
-type Avance = { prete: boolean; garde: boolean | null; ouvrier: string };
+type Avance = { prete: boolean; garde: boolean | null; ouvrier: string; etape: number; debuts: number };
 const avance = (pg: Page): Promise<Avance> => pg.evaluate(`${AURA}.pelote().avance()`);
 
 /** un lancement ; l'état n'est importé qu'au premier (au suivant, l'app relit le sien) */
@@ -72,7 +72,7 @@ test('l’Aura part dans la tâche du toucher dès la première ouverture : cach
   let pg = await lancer(ctx, { pelote });
   if (pelote) await prete(pg);
   else await pg.waitForTimeout(4000);
-  if (pelote) expect(await avance(pg), 'cache absent').toEqual({ prete: true, garde: false, ouvrier: 'prêt' });
+  if (pelote) expect(await avance(pg), 'cache absent').toMatchObject({ prete: true, garde: false, ouvrier: 'prêt' });
   await juger(pg, 'cache absent');
   await pg.waitForTimeout(800);
   // l'empreinte : l'état des poils venu de l'ouvrier est celui du moteur dans la page, octet pour octet
@@ -86,7 +86,7 @@ test('l’Aura part dans la tâche du toucher dès la première ouverture : cach
   // PRÉSENT : un lancement suivant
   pg = await lancer(ctx, { importe: false });
   await prete(pg);
-  expect(await avance(pg), 'cache présent').toEqual({ prete: true, garde: true, ouvrier: 'prêt' });
+  expect(await avance(pg), 'cache présent').toMatchObject({ prete: true, garde: true, ouvrier: 'prêt' });
   // PÉRIMÉ : une parole tenue entre-temps — ce qui était prêt ne vaut plus, la Pelote montre la neuve
   const n0 = ((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n;
   await pg.evaluate(
@@ -123,12 +123,22 @@ test('R1 : la Pelote ne se prépare ni pendant une animation, ni sous un doigt, 
   expect((await avance(pg)).ouvrier, 'une animation court').toBe('pas demandé');
   await pg.evaluate(() => {
     const w = window as unknown as { __court: boolean; __doigt: number };
-    w.__doigt = window.setInterval(() => document.dispatchEvent(new PointerEvent('pointermove')), 200);
+    // le doigt est là AVANT la fin de l'animation, il bouge (le second, posé sans bouger, est jugé ensuite)
+    const bouge = (): boolean => document.dispatchEvent(new PointerEvent('pointermove'));
+    bouge();
+    w.__doigt = window.setInterval(bouge, 200);
     w.__court = false;
   });
   await dort(3000);
   expect((await avance(pg)).ouvrier, 'un doigt est posé').toBe('pas demandé');
-  await pg.evaluate(`clearInterval(window.__doigt); ${P_}.pagePlus().ouvrir('promi')`);
+  await pg.evaluate(
+    `document.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9 })); clearInterval(window.__doigt);`,
+  );
+  await dort(3000);
+  expect((await avance(pg)).ouvrier, 'un doigt est posé, sans bouger').toBe('pas demandé');
+  await pg.evaluate(
+    `document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9 })); ${P_}.pagePlus().ouvrir('promi')`,
+  );
   await dort(4000);
   expect((await avance(pg)).ouvrier, 'la page + est ouverte').toBe('pas demandé');
   await pg.evaluate(`${P_}.pagePlus().fermer()`);
@@ -141,12 +151,19 @@ test('sans ouvrier (absent, muet), la Pelote est la même : calculée par la pag
 }) => {
   test.setTimeout(300000);
   const E: string[] = [];
-  for (const cas of ['normal', 'absent'] as const) {
+  for (const cas of ['normal', 'absent', 'muet'] as const) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     if (cas === 'absent')
       await ctx.addInitScript(() => {
         (window as unknown as { Worker: unknown }).Worker = function () {
           throw new Error('sans ouvrier');
+        };
+      });
+    // muet : il ne reçoit rien, il ne répond jamais (la page attend 6 s, puis calcule)
+    if (cas === 'muet')
+      await ctx.addInitScript(() => {
+        Worker.prototype.postMessage = function () {
+          /* muet */
         };
       });
     // la sonde : l'ouvrier rend un poil d'une autre couleur
@@ -175,5 +192,94 @@ test('sans ouvrier (absent, muet), la Pelote est la même : calculée par la pag
     E.push(cas);
     await ctx.close();
   }
-  expect(E).toEqual(['normal', 'absent']);
+  expect(E).toEqual(['normal', 'absent', 'muet']);
+});
+
+test('touchée pendant qu’elle se prépare, la Pelote REPREND là où elle en est : rien ne recommence, l’état est le même (C-350)', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  // la sonde « aura-avance-recommence » : la clé change à chaque lecture — ce qui se préparait ne vaut plus, tout recommence
+  if (sonde('aura-avance-recommence'))
+    await ctx.addInitScript(() => {
+      const f = JSON.stringify.bind(JSON);
+      let n = 0;
+      JSON.stringify = ((v: unknown, ...a: []) =>
+        Array.isArray(v) && v.length === 8 && v[7] === devicePixelRatio
+          ? f([n++, v])
+          : f(v, ...a)) as typeof JSON.stringify;
+    });
+  // un premier lancement garde le semis et l'atlas ; on juge le suivant
+  let pg = await lancer(ctx);
+  if (!sonde('aura-avance-recommence')) await prete(pg);
+  else await pg.waitForTimeout(6000);
+  await pg.close();
+  pg = await lancer(ctx, { importe: false });
+  await pg.waitForFunction(`${AURA}.pelote().avance().etape > 4`, undefined, { timeout: 60000, polling: 5 });
+  const t = await toucher(pg);
+  const milieu = await avance(pg);
+  expect(milieu.debuts, 'touchée au milieu de la préparation').toBe(1);
+  expect(t.ouverte, 'au milieu : elle n’est pas encore prête').toBe(false);
+  await pg.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 60000 });
+  expect((await avance(pg)).debuts, 'une seule préparation, reprise').toBe(1);
+  expect((await pg.evaluate(`${AURA}.pelote().etat()`)) as { erreur: string | null; pret: boolean }).toMatchObject({
+    erreur: null,
+    pret: true,
+  });
+  await pg.waitForTimeout(800);
+  expect(await pg.evaluate(`${AURA}.pelote().empreinteEtat(false)`)).toBe(
+    await pg.evaluate(`${AURA}.pelote().empreinteEtat(true)`),
+  );
+  await ctx.close();
+});
+
+test('la préparation n’écrit rien dans l’état, et s’arrête dès que la Toile bouge — frémissement, plantation (C-350, R1)', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const pg = await lancer(ctx);
+  const tout = (): Promise<string> =>
+    pg.evaluate(
+      `JSON.stringify([${P_}.magasin.etat(), Object.entries(localStorage).filter(([k]) => !/^promi_(rendu|releve)$/.test(k)).sort()])`,
+    );
+  // l'état, avant que la préparation ne commence (le doigt la tient)
+  await pg.evaluate(() => document.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9 })));
+  await pg.waitForTimeout(2600);
+  const avant = await tout();
+  await pg.evaluate(() => document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9 })));
+  // (la sonde : elle écrit)
+  if (sonde('aura-avance-ecrit'))
+    await pg.evaluate(() => {
+      localStorage.setItem('promi_pelote_vue', 'x');
+    });
+  await prete(pg);
+  expect(await tout(), 'préparée : l’état et le stockage sont ceux d’avant').toBe(avant);
+  // le frémissement, puis une plantation, pendant qu'elle se prépare : aucune étape tant que la Toile bouge
+  for (const quoi of ['frémissement', 'plantation'] as const) {
+    await pg.evaluate(`${P_}.aura().pelote().invalider()`);
+    const r = (await pg.evaluate(`(async () => {
+      const H = ${P_}.horloge, A = () => ${AURA}.pelote().avance();
+      ${AURA}.pelote().avancer();
+      while (A().etape < 4 && !A().prete) await new Promise((r) => setTimeout(r, 4));
+      const prise = !A().prete;
+      ${quoi === 'frémissement' ? 'window.Toile_liven();' : `${P_}.magasin.planter({ titre: 'lire', who: 'moi', chiche: false, sens: 'soi', avec: '', note: '', monde: { m: 'encre', p: 'signal', h: 0 }, due: null, dueISO: null, cercle: null, fichiers: [] }, Date.now()); window.Toile.sync(${P_}.magasin.etat().paroles.map((p) => p.id));`}
+      ${sonde('aura-avance-continue') ? 'H.libre = () => true; document.getAnimations = () => [];' : ''}
+      let bouge = 0, fautes = 0;
+      for (const t0 = performance.now(); performance.now() - t0 < 1500; ) {
+        const libre = window.Toile_state ? !window.Toile_state().running : H.libre();
+        const e0 = A().etape + 1000 * A().debuts;
+        await new Promise((r) => requestAnimationFrame(r));
+        const e1 = A().etape + 1000 * A().debuts;
+        if (!libre && !(window.Toile_state ? !window.Toile_state().running : H.libre())) { bouge++; if (e1 !== e0) fautes++; }
+      }
+      return { prise, bouge, fautes };
+    })()`)) as { prise: boolean; bouge: number; fautes: number };
+    expect(r.prise, `${quoi} : pris en cours de préparation`).toBe(true);
+    expect(r.bouge, `${quoi} : la Toile a bougé`).toBeGreaterThan(5);
+    expect(r.fautes, `${quoi} : aucune étape pendant que la Toile bouge`).toBe(0);
+    await prete(pg);
+  }
+  await ctx.close();
 });

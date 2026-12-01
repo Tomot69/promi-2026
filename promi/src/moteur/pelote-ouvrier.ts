@@ -23,7 +23,8 @@ export interface DemandeOuvrier {
   atlas?: unknown[];
 }
 export interface ReponseOuvrier {
-  quoi: 'base' | 'atlas' | 'raté';
+  /** 'vivant' : reçu (le calcul peut durer) */
+  quoi: 'vivant' | 'base' | 'atlas' | 'raté';
   /** gardé d'un lancement précédent */
   garde?: boolean;
   semis?: SemisPelote;
@@ -76,6 +77,8 @@ function empreinte(s: string): string {
 
 let db: IDBDatabase | null = null;
 let cle = '';
+/** la base ouverte et sa clé posée : les demandes d'atlas, arrivées dans la foulée, l'attendent */
+let pose: Promise<void> = Promise.resolve();
 const magasin = (mode: IDBTransactionMode): IDBObjectStore | null => {
   try {
     return db ? db.transaction('p', mode).objectStore('p') : null;
@@ -103,9 +106,13 @@ function tampons(...o: object[]): Transferable[] {
 }
 
 async function debut(d: DemandeOuvrier): Promise<void> {
-  db = await base();
+  moi.postMessage({ quoi: 'vivant' });
   const moteur = empreinte(d.source ?? '');
   cle = `${moteur}|${String(d.palier)}|${empreinte(JSON.stringify([d.nuances, d.options, d.dpr]))}`;
+  pose = base().then((b) => {
+    db = b;
+  });
+  await pose;
   const deja = (await lire(`base|${cle}`)) as { semis: SemisPelote; nu: EtatPoils } | null | undefined;
   if (deja?.semis && deja.nu) {
     moi.postMessage({ quoi: 'base', garde: true, ...deja }, tampons(deja.semis, deja.nu));
@@ -139,6 +146,7 @@ moi.onmessage = (ev) => {
       if (d.quoi === 'debut') await debut(d);
       else if (d.quoi === 'garder') garder(`atlas|${cle}|${String(d.i)}`, d.atlas);
       else {
+        await pose;
         const a = (await lire(`atlas|${cle}|${String(d.i)}`)) as unknown[] | null | undefined;
         moi.postMessage({ quoi: 'atlas', i: d.i!, atlas: a ?? null });
       }

@@ -6,6 +6,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { vraieApp, images, sonde, stockageCercles, P_ } from './aides.ts';
 
+/** les images où il attend, à sa place de départ, que sa première image soit peinte */
+const DEPART = 2;
+
 type Lieu = 'fiche' | 'page +';
 type Nat = 'promi' | 'chiche' | 'nuee';
 const IMG = 1000 / 60;
@@ -86,9 +89,14 @@ for (const theme of ['clair', 'sombre'] as const)
           // MONTER
           await toucher(page, lieu);
           const n0 = (await lire(page, lieu)).n;
-          for (let k = 0; k <= 24; k++) {
+          // R3 (relevé de Tom, 1er déc. 2026 : une image de 35 ms au départ) : sa première image — mise en page, matière — se peint à sa place de
+          // départ ; le mouvement part deux images plus tard, puis chaque image sur la courbe
+          for (let k = -DEPART; k <= 24; k++) {
             const v = await lire(page, lieu);
-            expect(v.p, `${ou} : image ${String(k)} de la montée`).toBeCloseTo(1 - courbe((k * IMG) / 400), 2);
+            expect(v.p, `${ou} : image ${String(k)} de la montée`).toBeCloseTo(
+              1 - courbe((Math.max(0, k) * IMG) / 400),
+              2,
+            );
             expect(v.n, `${ou} : son contenu arrive avec lui`).toBe(n0);
             await images(page, 1);
           }

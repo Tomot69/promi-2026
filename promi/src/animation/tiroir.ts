@@ -56,12 +56,15 @@ export function tiroir(e: HTMLElement, nom: string): Tiroir {
       return;
     }
     const de = place;
-    const t0 = h.maintenant();
+    let t0 = -1;
     e.style.willChange = 'transform';
     e.dataset['tiroir'] = vers ? 'part' : 'monte';
-    relever(`${nom} : ${vers ? 'fermeture' : 'ouverture'}`, MONTE.duree + 100);
     const pas = (): void => {
       if (moi !== j) return;
+      if (t0 < 0) {
+        t0 = h.maintenant();
+        relever(`${nom} : ${vers ? 'fermeture' : 'ouverture'}`, MONTE.duree + 100);
+      }
       const u = Math.min(1, (h.maintenant() - t0) / MONTE.duree);
       pose(de + (vers - de) * COURBE(u));
       if (u < 1) {
@@ -72,7 +75,13 @@ export function tiroir(e: HTMLElement, nom: string): Tiroir {
       delete e.dataset['tiroir'];
       fin?.();
     };
-    pas();
+    // il monte : sa mise en page et sa matière se font dans la première image, à sa place de départ — le mouvement part à la suivante
+    if (!vers && de === 1) {
+      pose(de);
+      h.image(() => {
+        if (moi === j) h.image(pas);
+      });
+    } else pas();
   }
   return {
     monter() {
