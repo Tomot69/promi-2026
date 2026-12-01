@@ -19,9 +19,9 @@ import { cheminOnde, onde } from '../page-plus/onde.ts';
 import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc, largeurRendue, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
 import { CRETE, peindreLigne, W } from './ligne.ts';
-import { estMoi, noyauxDe, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
+import { estMoi, noyauxDe, noyauxMembres, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
 import { changerRangee } from './membres.ts';
-import { doux, mouvementPlie, PLIE } from '../../animation/plie.ts';
+import { doux, mouvementPlie, PLIE, reduit } from '../../animation/plie.ts';
 import { masqueFlaques } from '../../animation/flaques/passage.ts';
 import { relever } from '../../animation/releve.ts';
 import { monterTenir, type Instant } from './tenir.ts';
@@ -149,6 +149,13 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   const plusM = el('button', { type: 'button', class: 'fi-plus-membres', 'aria-label': 'Ajouter des membres' });
   plusM.innerHTML = SVG_PLUS_MEMBRES;
   const phrase = el('div', { id: 'dptQui', class: 'fi-phrase' });
+  // C-353 : les disques des noms de la ligne, déroulés sous elle (le composant de MEMBRES, C-349)
+  const blocM = el('div', { id: 'fiMembres', class: 'fi-membres' });
+  const blocMin = el('div', { class: 'fi-membres-in' });
+  const disquesM = el('div', { class: 'np-disques' });
+  blocMin.appendChild(disquesM);
+  blocM.appendChild(blocMin);
+  blocM.hidden = true;
   const titre = el('div', { id: 'dptTitre', class: 'fi-titre' });
   const etatL = el('div', { id: 'dptQuand', class: 'fi-etat' });
   const unMot = el('div', { id: 'cm5Ligne', class: 'cm5' });
@@ -188,7 +195,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     if (menuPlanter.ouvert()) menuPlanter.fermer();
     else menuPlanter.ouvrir(planter);
   });
-  defile.append(champ, trait, photo, geste, noyaux, plusM, phrase, titre, etatL, fil, unMot, espace);
+  defile.append(champ, trait, photo, geste, noyaux, plusM, phrase, blocM, titre, etatL, fil, unMot, espace);
   // le dessin posé, dans la bande (dessin-fiche.ts, lot 3b-5) : sa couche juste après le champ, sous le trait
   const bandeDessin = monterBandeDessin(defile, champ);
   const dessinDe = (p: Parole): Dessin | null => (p.suite?.['dessin'] as Dessin | undefined) ?? null;
@@ -234,11 +241,120 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     }, 240);
   });
   // « + x personnes » : un toucher déroule la liste entière dans la phrase, qui s'allonge vers le bas ; le titre descend (C-069)
-  surToucher(phrase, (ev) => {
-    if (!courant || !(ev.target instanceof Element) || !ev.target.closest('.fi-plus')) return;
-    deplie = true;
-    poser(courant);
+  // LA LIGNE DE NOMS (C-353, Tom, 1er déc. 2026 : « mets le aussi dans la fiche quand on touche les nom ») : un toucher déroule les disques sous elle, un
+  // autre les replie ; un doigt qui arrête l'élan du défilement n'est pas un toucher (C-342)
+  let defileA = -1e9;
+  defile.addEventListener(
+    'scroll',
+    (ev) => {
+      defileA = ev.timeStamp;
+    },
+    { passive: true },
+  );
+  let elanArrete = false;
+  phrase.addEventListener('pointerdown', (ev) => {
+    elanArrete = ev.timeStamp - defileA < 120;
   });
+  surToucher(phrase, (ev) => {
+    if (courant && ev.target instanceof Element && ev.target.closest('.fi-plus')) {
+      deplie = true;
+      poser(courant);
+      return;
+    }
+    if (!elanArrete) basculerNoms();
+  });
+  phrase.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') basculerNoms();
+  });
+
+  /** les noms de la ligne : les membres d'un Cercle, ou les personnes de la phrase (toutes, celles de « + x personnes » comprises) */
+  function nomsDeLaLigne(): string[] {
+    if (cercle) return (magasin.etat().membres[cercle] ?? []).filter((n) => !estMoi(n));
+    const ph = courant && !instantF ? phraseFiche(courant, true) : null;
+    return (ph?.morceaux ?? []).flatMap((m) => ('nom' in m && !estMoi(m.nom) ? [m.nom] : []));
+  }
+  let nomsDeplies = false;
+  let arreterNoms: (() => void) | null = null;
+  /** pose les disques sous la ligne ; rend la hauteur qu'ils prennent (0 : repliés) */
+  function poserNoms(): number {
+    const L = nomsDeLaLigne();
+    phrase.toggleAttribute('data-noms', L.length > 0);
+    if (L.length) {
+      phrase.setAttribute('role', 'button');
+      phrase.setAttribute('aria-expanded', String(nomsDeplies));
+    } else {
+      phrase.removeAttribute('role');
+      phrase.removeAttribute('aria-expanded');
+      nomsDeplies = false;
+    }
+    if (!nomsDeplies) {
+      if (!arreterNoms) blocM.hidden = true;
+      return 0;
+    }
+    const tenue = courant?.status === 'tenu';
+    const col = cercle ? palette.mauve77 : CHAMP[nature(courant!)];
+    const N = noyauxMembres(L, magasin.etat().paroles);
+    const cle = JSON.stringify([N, col, tenue]);
+    if (disquesM.dataset['cle'] !== cle) {
+      disquesM.dataset['cle'] = cle;
+      disquesM.innerHTML = rangeeNoyaux(N, col, tenue, court);
+      peindreNoyaux(disquesM);
+    }
+    blocM.hidden = false;
+    blocM.style.top = `${String(phrase.offsetTop + phrase.offsetHeight)}px`;
+    return blocMin.offsetHeight;
+  }
+  /**
+   * C-353 : la ligne se déroule ou se replie — la hauteur des disques et ce qui suit la ligne, d'un seul mouvement (360 ms, la courbe de ce qui se plie,
+   * C-348), repris de ce qu'on voit s'il est interrompu ; le contenu défile d'autant. Le trait ne bouge pas (la jonction reste la sienne).
+   */
+  function basculerNoms(): void {
+    if ((!courant && !cercle) || instantF || titreEdite || !nomsDeLaLigne().length) return;
+    const ec = defile.getBoundingClientRect().width / defile.offsetWidth || 1;
+    const haut = (e: HTMLElement): number => e.getBoundingClientRect().top / ec;
+    const suit = (): HTMLElement[] =>
+      courant
+        ? [titre, etatL, ...defile.querySelectorAll<HTMLElement>('#cm5Ligne, #cm5Titre, #cm5Liste')]
+        : [titre, etatL, ...(listeCercle ? [listeCercle] : [])];
+    const av = new Map(suit().map((e) => [e, haut(e)]));
+    const h0 = blocM.hidden ? 0 : blocM.offsetHeight;
+    const c0 = espace.offsetHeight;
+    const scroll = defile.scrollTop;
+    arreterNoms?.();
+    for (const e of suit()) e.style.transform = '';
+    nomsDeplies = !nomsDeplies;
+    blocM.style.height = '';
+    blocM.style.overflow = '';
+    arreterNoms = () => undefined;
+    if (courant) {
+      coter(!geste.hidden);
+      poserMots(courant);
+    } else if (cercle) {
+      titre.style.top = `${String(yTitreCercle())}px`;
+      recoterCercle(cercle);
+    }
+    const h1 = nomsDeplies ? blocMin.offsetHeight : 0;
+    const c1 = espace.offsetHeight;
+    espace.style.height = `${String(Math.max(c0, c1))}px`;
+    defile.scrollTop = scroll;
+    const dep = suit().map((e) => [e, (av.get(e) ?? haut(e)) - haut(e)] as const);
+    blocM.style.overflow = 'hidden';
+    relever(`fiche : les noms ${nomsDeplies ? 'déroulés' : 'repliés'}`, PLIE.duree + 100);
+    const fin = (): void => {
+      arreterNoms = null;
+      blocM.style.height = '';
+      blocM.style.overflow = '';
+      espace.style.height = `${String(c1)}px`;
+      for (const [e] of dep) e.style.transform = '';
+      if (!nomsDeplies) blocM.hidden = true;
+    };
+    const arret = mouvementPlie((e) => {
+      blocM.style.height = `${(h0 + (h1 - h0) * e).toFixed(2)}px`;
+      espace.style.height = `${(c0 + (c1 - c0) * e).toFixed(2)}px`;
+      for (const [x, d] of dep) x.style.transform = e < 1 ? `translateY(${(d * (1 - e)).toFixed(2)}px)` : '';
+    }, fin);
+    if (!reduit()) arreterNoms = arret;
+  }
 
   function nature(p: Parole): Nature {
     return p.chiche ? 'chiche' : 'promi';
@@ -385,7 +501,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     if (!instantF) {
       // C-351 : « Un mot… » est visible à l'ouverture — sous un texte très long il passait sous la barre (760) : le trait remonte de ce qu'il faut ; déplié
       // ou en modification, il ne bouge pas (la fiche défile)
-      const fige = (titreDeplie || titreEdite || deplie) && vue?.k === cleVue;
+      const fige = (titreDeplie || titreEdite || deplie || nomsDeplies) && vue?.k === cleVue;
       const dy = parseFloat(unMot.style.translate.split(' ')[1] ?? '0') || 0;
       const base = fige ? vue.base : 748 + dy > 760 ? Math.max(196, T.base - Math.ceil(dy - 4)) : T.base;
       if (base !== T.base) {
@@ -450,7 +566,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     noyaux.style.top = `${String(yN)}px`;
     phrase.textContent = ligneAvec(e.membres[k] ?? [], (t) => largeurRendue(phrase, t) <= phrase.clientWidth);
     phrase.style.top = `${String(yQui)}px`;
-    titre.style.top = `${String(yQui + 35)}px`;
+    titre.style.top = `${String(yTitreCercle())}px`;
     etatL.textContent = ligneEtatCercle(liste);
     etatL.classList.remove('fi-tenu');
     fil.hidden = false;
@@ -465,6 +581,9 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     poserMotsCercle(k);
     glisse?.();
   }
+
+  /** le nom d'un Cercle : 35 pt sous sa ligne de noms, et sous les disques déroulés (C-353) */
+  const yTitreCercle = (): number => parseFloat(phrase.style.top) + 35 + poserNoms();
 
   /** la base du trait du Cercle ouvert : celle du nombre de ses paroles, remontée pour que « Un mot… » soit visible (C-351) ; en modification, elle attend */
   function baseDuCercle(k: string, n: number): number {
@@ -852,8 +971,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
 
   function morceau(m: Morceau): string {
     if ('t' in m) return esc(m.t);
-    if ('nom' in m)
-      return '<b><span class="nom-lien" data-nom="' + esc(m.nom) + '" role="link">' + esc(m.nom) + '</span></b>';
+    if ('nom' in m) return '<b><span class="nom-ligne" data-nom="' + esc(m.nom) + '">' + esc(m.nom) + '</span></b>';
     const mot = '+\u00a0' + String(m.plus) + '\u00a0personnes';
     return (
       '<button type="button" class="fi-plus" aria-expanded="false" aria-label="' +
@@ -888,6 +1006,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     // la phrase sur deux lignes et plus : le titre descend de ce qu'elle prend en plus d'une ligne
     const hq = phrase.offsetHeight;
     if (hq > 25.3 * 1.5) yTitre = Math.round(yTitre + hq - 25.3);
+    const hN = poserNoms();
+    yTitre += hN;
     titre.style.top = `${String(yTitre)}px`;
     const fs = ajusterTitre();
     const yEtat =
@@ -898,7 +1018,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     etatL.style.top = `${String(yEtat)}px`;
     // « Un mot… » (692 → 748) garde 8 pt sous la ligne d'état (lot-V181B-TEXTES, `ajusteLigne`) ; déplié ou modifié, sa place est figée
     const bas = yEtat + etatL.offsetHeight;
-    unMot.style.translate = `0 ${String(dyFige ?? Math.max(0, bas - 692 + 8))}px`;
+    unMot.style.translate = `0 ${String(dyFige != null ? dyFige + hN : Math.max(0, bas - 692 + 8))}px`;
   }
 
   /**
@@ -922,8 +1042,9 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     titreDeplie = true;
     dyFige = null;
     poser(courant);
-    dyFige = Math.max(0, etatL.offsetTop + etatL.offsetHeight - 692 + Math.max(8, air));
-    unMot.style.translate = `0 ${String(dyFige)}px`;
+    const hN = nomsDeplies ? blocMin.offsetHeight : 0;
+    dyFige = Math.max(0, etatL.offsetTop + etatL.offsetHeight - hN - 692 + Math.max(8, air));
+    unMot.style.translate = `0 ${String(dyFige + hN)}px`;
     poserMots(courant);
     const h1 = titre.getBoundingClientRect().height / k;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1135,7 +1256,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     deplier,
     entier(on) {
       if (on) {
-        dyFige ??= parseFloat(unMot.style.translate.split(' ')[1] ?? '0') || 0;
+        dyFige ??=
+          (parseFloat(unMot.style.translate.split(' ')[1] ?? '0') || 0) - (nomsDeplies ? blocMin.offsetHeight : 0);
         titreEdite = true;
       } else {
         titreEdite = false;
@@ -1370,6 +1492,14 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     titreCtl.sortir(true);
     arreterBase?.();
     baseVue = null;
+    arreterNoms?.();
+    arreterNoms = null;
+    nomsDeplies = false;
+    blocM.hidden = true;
+    blocM.style.height = '';
+    blocM.style.overflow = '';
+    for (const e of defile.querySelectorAll<HTMLElement>('#dptTitre, #dptQuand, #cm5Ligne, #cm5Titre, #cm5Liste'))
+      e.style.transform = '';
     instantF = null;
     doigtX = null;
     deplie = false;

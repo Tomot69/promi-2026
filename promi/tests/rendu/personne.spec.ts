@@ -95,7 +95,9 @@ test("un nom touché dans la phrase d'une fiche ouvre la fiche de sa personne ; 
         );
         window.addEventListener('pointerdown', (ev) => ev.stopImmediatePropagation(), true);
       });
-    await toucherDeux(P, A, '#detailPoster .nom-lien[data-nom="Rachel"]');
+    // C-353 (écart voulu, ECARTS_ADMIS de fiche-noms.spec) : le nom de la phrase déroule les disques ; c'est le prénom sous le disque des Noyaux qui mène à
+    // la personne — des deux côtés
+    await toucherDeux(P, A, '#dAura .nom-lien[data-nom="Rachel"]');
     for (let k = 0; k < 6; k++) await Promise.all([images(P, 30), images(A, 30)]);
     const ouverte = (pg: Page): Promise<string> =>
       pg.evaluate(() => {

@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "noms-sec",
+    "test": "la ligne de noms se déroule au doigt",
+    "defaut": "un dépliage d'un coup"
+  },
+  {
+    "nom": "noms-prenom-decale",
+    "test": "la ligne de noms se déroule au doigt",
+    "defaut": "les prénoms décalés de leur disque"
+  },
+  {
+    "nom": "noms-saute",
+    "test": "interrompue, la ligne repart de ce qu’on voit",
+    "defaut": "le titre saute à l'interruption"
+  }
+]

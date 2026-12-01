@@ -172,6 +172,27 @@ test('le même langage : ce qui se plie, à chaque image sur la même courbe, en
     },
     () => page.evaluate(() => document.getElementById('npMemb')!.offsetHeight),
   );
+  await page.evaluate(`${P_}.fiche().fermer()`);
+  await images(page, 60);
+  // la ligne de noms d'une fiche (C-353), les trois natures
+  for (const q of ["ouvrirCercle('n1')", 'ouvrir(148)', 'ouvrir(162)']) {
+    await page.evaluate(`${P_}.fiche().${q}`);
+    await images(page, 90);
+    await juger(
+      `la ligne de noms, ${q}`,
+      async () => {
+        await presser(page, '#dptQui', 0);
+        await lever(page);
+      },
+      () =>
+        page.evaluate(() => {
+          const b = document.getElementById('fiMembres')!;
+          return b.hidden ? 0 : b.getBoundingClientRect().height;
+        }),
+    );
+    await page.evaluate(`${P_}.fiche().fermer()`);
+    await images(page, 60);
+  }
 });
 
 test('le même langage : la rangée des gestes du Fil se déplie et se replie sur la même courbe, les bandeaux dessous glissent avec elle (C-348)', async ({

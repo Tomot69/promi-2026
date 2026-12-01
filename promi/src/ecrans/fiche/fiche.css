@@ -233,7 +233,7 @@
   letter-spacing: -0.01em;
   color: var(--c-creme95);
 }
-#detailPoster .fi-phrase .nom-lien {
+#detailPoster .fi-phrase .nom-ligne {
   cursor: pointer;
 }
 /* un mot de la phrase, pas un bouton dessiné par le système (le prototype : `.dpt-plus`, en ligne, sans apparence) — un bouton en `inline-block`
@@ -1374,14 +1374,25 @@
   transform: rotate(180deg);
 }
 /* les disques des membres, leur prénom dessous (C-349) : le composant des Noyaux d'une fiche, quatre par ligne, à la ligne au-delà */
-#dpdCorps .np-disques {
+/* … et sous la ligne de noms d'une fiche (C-353) */
+:is(#dpdCorps, #detailPoster .fi-membres) .np-disques {
   position: relative;
   margin-bottom: 16px;
 }
 #dpdCorps .np-disques:has(> .aura-track:empty) {
   margin-bottom: 0;
 }
-#dpdCorps .np-disques .aura-track {
+#detailPoster .fi-membres {
+  position: absolute;
+  left: var(--marge-g);
+  width: 296px;
+  z-index: 3;
+}
+#detailPoster .fi-membres-in {
+  display: flow-root;
+  padding-top: 12px;
+}
+:is(#dpdCorps, #detailPoster .fi-membres) .np-disques .aura-track {
   width: auto;
   flex-wrap: wrap;
   gap: 4px;
