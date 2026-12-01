@@ -632,3 +632,73 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   // la vue de l'Aura n'est pas changée
   expect(await page.evaluate(`${P_}.aura().pelote().vue.lac`)).toBe(v0.lac);
 });
+
+/** le mot-marque, piégé à l'écriture : ce qui s'écrit vraiment sur l'image du partage */
+type Ecrit = { t: string; x: number; y: number; police: string; encre: string; bas: number };
+const marque = (pg: Page): Promise<Ecrit[]> =>
+  pg.evaluate(`(() => {
+    const P = CanvasRenderingContext2D.prototype, f = P.fillText, L = [];
+    P.fillText = function (t, x, y) { if ((t === 'Prom' || t === 'i') && /PromiLate/.test(this.font)) L.push({ t, x, y, police: this.font, encre: this.fillStyle, bas: y + this.measureText('Promi').actualBoundingBoxDescent }); return f.apply(this, arguments); };
+    const im = ${PART}.image(); P.fillText = f; return L.map((q) => ({ ...q, y: im.height - q.y, bas: im.height - q.bas }));
+  })()`);
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`le mot « Promi » de l’image : × 1,15, au même coin, à l’encre du mode, le i en #82AEF8 — chaque sujet, ${theme} (C-355)`, async ({
+    page,
+  }) => {
+    test.setTimeout(240000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await vraieApp(page, LS(theme), 123456);
+    await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await images(page, 60);
+    // la sonde : une encre approchée
+    if (sonde('marque-encre'))
+      await page.evaluate(() => {
+        const P = CanvasRenderingContext2D.prototype;
+        const d = Object.getOwnPropertyDescriptor(P, 'fillStyle')!;
+        Object.defineProperty(P, 'fillStyle', {
+          ...d,
+          set(v: string) {
+            d.set!.call(this, /^#(201908|F7F0DE)$/i.test(v) ? '#222222' : v);
+          },
+        });
+      });
+    const bord = await page.evaluate(() => {
+      const g = document.createElement('canvas').getContext('2d')!;
+      g.textBaseline = 'middle';
+      g.font = '400 17px PromiLate,Gilbert,system-ui';
+      return 18.5 - g.measureText('Promi').actualBoundingBoxDescent;
+    });
+    const juger = async (quoi: string, clair: boolean): Promise<void> => {
+      const L = await marque(page);
+      expect(
+        L.map((q) => q.t),
+        `${quoi} : le mot, puis sa dernière lettre`,
+      ).toEqual(['Prom', 'i']);
+      const W = (await page.evaluate(`${PART}.image().width`)) as number;
+      const k = W / ((await page.evaluate(`parseFloat(document.getElementById('shWrap').style.width)`)) as number);
+      expect(L[0]!.encre, `${quoi} : l’encre du mode`).toBe(clair ? '#201908' : '#f7f0de');
+      expect(L[1]!.encre, `${quoi} : la dernière lettre`).toBe('#82aef8');
+      expect(parseFloat(/([\d.]+)px/.exec(L[0]!.police)![1]!) / k, `${quoi} : sa taille`).toBeCloseTo(17 * 1.15, 1);
+      expect(L[0]!.x / k, `${quoi} : à 12 du bord`).toBeCloseTo(12, 1);
+      expect(L[0]!.bas / k, `${quoi} : le bas de son encre où il était`).toBeCloseTo(bord, 0);
+    };
+    await juger('Ma Toile', theme === 'clair');
+    for (const s of ['folio', 'pelote'] as const) {
+      await choisir(page, s);
+      await juger(`${s}, fond sombre`, false);
+      await tap(page, '#shcPeaufiner');
+      await images(page, 40);
+      await tap(page, '#shcPile [data-reg="fond"] .sh-p', 1);
+      await images(page, 60);
+      await tap(page, '#shcPeaufiner');
+      await images(page, 60);
+      await juger(`${s}, fond clair`, true);
+      await tap(page, '#shcPeaufiner');
+      await images(page, 40);
+      await tap(page, '#shcPile [data-reg="fond"] .sh-p', 0);
+      await images(page, 60);
+      await tap(page, '#shcPeaufiner');
+      await images(page, 60);
+    }
+  });

@@ -184,15 +184,25 @@ function pelote(g: CanvasRenderingContext2D, o: DemandeImage): void {
   g.drawImage(src, (o.W - src.width * k) / 2, (o.H - src.height * k) / 2, src.width * k, src.height * k);
 }
 
-/** le mot-marque, en bas à gauche : PromiLate 17, à 12 pt du bord, son milieu à 18,5 du bas ; le « i » au bleu de Promi */
-export const MARQUE = { x: 12, y: 18.5, taille: 17 } as const;
+/**
+ * le mot-marque, en bas à gauche : PromiLate 17 × 1,15 (C-355, Tom, 1er déc. 2026 : « mets le un poil plus gros et en noir sauf derniere lettre si mode clair
+ * et vice versa »), le même coin — 12 pt du bord, le bas de son encre où elle était (le milieu du mot de 17 à 18,5 du bas) ; son encre est celle du mode de
+ * l'image (le thème pour Ma Toile, le fond choisi pour Mon Folio et Ma Pelote) ; le « i » au bleu de Promi
+ */
+export const MARQUE = { x: 12, y: 18.5, de: 17, taille: 17 * 1.15 } as const;
+/** l'encre du mot-marque (C-204 : les jetons du mode, exacts) */
+export const encreMarque = (o: Pick<DemandeImage, 'sujet' | 'clair' | 'fondClair'>): string =>
+  (o.sujet === 'toile' ? o.clair : o.fondClair) ? palette.brun09 : palette.creme95;
 function marque(g: CanvasRenderingContext2D, o: DemandeImage): void {
-  g.font = `400 ${String(MARQUE.taille * o.k)}px ${FONTS.marque}`;
+  const police = (t: number): string => `400 ${String(t * o.k)}px ${FONTS.marque}`;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
+  g.font = police(MARQUE.de);
+  const bas = g.measureText('Promi').actualBoundingBoxDescent;
+  g.font = police(MARQUE.taille);
   const x = MARQUE.x * o.k;
-  const y = o.H - MARQUE.y * o.k;
-  g.fillStyle = palette.creme953;
+  const y = o.H - MARQUE.y * o.k + bas - g.measureText('Promi').actualBoundingBoxDescent;
+  g.fillStyle = encreMarque(o);
   g.fillText('Prom', x, y);
   g.fillStyle = palette.bleu45;
   g.fillText('i', x + g.measureText('Prom').width, y);

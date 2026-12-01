@@ -63,5 +63,10 @@
     "nom": "partage-ignore-rotation",
     "test": "la Pelote se tourne au doigt dans l’aperçu",
     "defaut": "l'image exportée ignore la rotation"
+  },
+  {
+    "nom": "marque-encre",
+    "test": "le mot « Promi » de l’image : × 1,15",
+    "defaut": "une encre qui n'est pas le jeton du mode"
   }
 ]
