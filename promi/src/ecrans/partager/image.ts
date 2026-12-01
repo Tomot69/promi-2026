@@ -172,12 +172,14 @@ function folio(
   return F;
 }
 
+/** la Pelote dans l'image : sa part du petit côté (le canevas de la boule, ses pointes comprises) */
+export const PART_PELOTE = 0.78;
 function pelote(g: CanvasRenderingContext2D, o: DemandeImage): void {
   g.fillStyle = o.fondClair ? palette.creme95 : palette.brun03;
   g.fillRect(0, 0, o.W, o.H);
   const src = o.imagePelote();
   if (!src?.width) return;
-  const k = (Math.min(o.W, o.H) * 0.78) / Math.max(src.width, src.height);
+  const k = (Math.min(o.W, o.H) * PART_PELOTE) / Math.max(src.width, src.height);
   g.imageSmoothingQuality = 'high';
   g.drawImage(src, (o.W - src.width * k) / 2, (o.H - src.height * k) / 2, src.width * k, src.height * k);
 }
@@ -216,11 +218,15 @@ export function peindreImage(
   facade: Facade,
   dessinDe: (p: Parole) => Dessin | null,
 ): Folio | null {
-  cv.width = o.W;
-  cv.height = o.H;
+  if (cv.width !== o.W || cv.height !== o.H) {
+    cv.width = o.W;
+    cv.height = o.H;
+  }
   const g = cv.getContext('2d', { alpha: false });
   if (!g) return null;
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.imageSmoothingQuality = 'low';
   if (o.dessin) {
     dessin(g, o);
     return null;

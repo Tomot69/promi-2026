@@ -32,7 +32,8 @@ import { chargerTrace } from '../../animation/trace/trace.ts';
 import { relever } from '../../animation/releve.ts';
 import { partagerImage, partagerTexte } from '../../natif/partage.ts';
 import { TEXTES_PARTAGER as TXT } from '../../textes/partager.ts';
-import { oublierTampons, peindreImage, type DemandeImage } from './image.ts';
+import { oublierTampons, PART_PELOTE, peindreImage, type DemandeImage } from './image.ts';
+import { brancherTourner } from './tourner.ts';
 
 export interface Partager {
   ouvrir(arg?: string | number): void;
@@ -40,11 +41,27 @@ export interface Partager {
   ouvert(): boolean;
   /** le juge : l'image du partage, telle qu'elle partira ; et où en est sa préparation */
   image(): HTMLCanvasElement;
-  etat(): { sujet: Sujet; format: CleFormat; pret: boolean; panneau: boolean; prepares: number; folio: Folio | null };
+  etat(): {
+    sujet: Sujet;
+    format: CleFormat;
+    pret: boolean;
+    panneau: boolean;
+    prepares: number;
+    folio: Folio | null;
+    vue: VuePelote | null;
+  };
+}
+interface VuePelote {
+  lac: number;
+  tan: number;
 }
 export interface HotePartager {
   /** l'image de la Pelote (null : pas encore prête) ; la préparer, puis rappeler */
-  pelote(): { image(): HTMLCanvasElement | null; preparerImage(pret: () => void): void } | null;
+  pelote(): {
+    image(v: VuePelote, dans: HTMLCanvasElement | null): HTMLCanvasElement | null;
+    preparerImage(pret: () => void): void;
+    vue: VuePelote;
+  } | null;
 }
 /** la ligne : fermée, son haut à 158 du bas ; ouverte, à 120 du haut */
 const LIGNE = { bas: 158, haut: 120 } as const;
@@ -141,9 +158,28 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       pelote: fiche ? null : S.pelote,
       tenue: S.tenue,
       dessin: dessinSeul(),
-      imagePelote: () => hote.pelote()?.image() ?? null,
+      imagePelote: sourcePelote,
       vide: TXT.vide,
     };
+  }
+  /**
+   * LA PELOTE MONTRÉE (C-354) : sa vue — celle de l'Aura quand l'écran s'ouvre, puis celle que le doigt lui donne — et son image, une seule : l'aperçu
+   * et le partage la posent tous deux (ce qui part est exactement ce qu'on voit)
+   */
+  let vueP: VuePelote | null = null;
+  let srcP: HTMLCanvasElement | null = null;
+  let srcOk = false;
+  function sourcePelote(): HTMLCanvasElement | null {
+    if (srcOk) return srcP;
+    const P = hote.pelote();
+    if (!P) return null;
+    vueP ??= { lac: P.vue.lac, tan: P.vue.tan };
+    const c = P.image(vueP, srcP);
+    if (c) {
+      srcP = c;
+      srcOk = true;
+    }
+    return c;
   }
   const dpr = (): number => Math.min(3, window.devicePixelRatio || 1);
   function apercu(c: HTMLCanvasElement = cv): void {
@@ -472,7 +508,11 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   function avecPelote(f: () => void): void {
     const P = hote.pelote();
     if (!P) f();
-    else P.preparerImage(f);
+    else
+      P.preparerImage(() => {
+        srcOk = false;
+        f();
+      });
   }
 
   // ── « pince pour zoomer · glisse pour placer » : elle se trace quand on choisit Ma Toile, et se détrace au premier toucher de l'image ──
@@ -527,6 +567,21 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       apercu();
     });
   };
+  // Ma Pelote se tourne au doigt (C-354) : sur la boule seulement ; l'image du partage se refait une fois tout arrêté
+  const tourner = brancherTourner(zone, {
+    actif: () => sujet() === 'pelote',
+    local,
+    rayon: () => Math.min(boite.w, boite.h) * PART_PELOTE,
+    centre: () => ({ x: boite.w / 2, y: boite.h / 2 }),
+    vue: () => vueP,
+    tourne: () => {
+      srcOk = false;
+      apercu();
+    },
+    debut: () => {
+      relever('Partager : la Pelote tournée', 1500);
+    },
+  });
   zone.addEventListener('pointerdown', (e) => {
     dire(false);
     ptrs.set(e.pointerId, local(e));
@@ -653,6 +708,9 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   function fermer(): void {
     jeton++;
     pret = null;
+    tourner.arreter();
+    vueP = null;
+    srcOk = false;
     dire(false);
     G.fermer();
     fiche = null;
@@ -675,6 +733,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       panneau: panneauOuvert,
       prepares,
       folio,
+      vue: vueP && { ...vueP },
     }),
   };
 }

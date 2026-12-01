@@ -504,3 +504,131 @@ test('Ma Toile se place et se pince : le contenu va toujours jusqu’aux quatre 
   // les quatre bords portent la Toile : aucun n'est une bande d'une seule couleur noire
   expect(L.bord['0,0,0,255'] ?? 0, 'aucun bord vide').toBe(0);
 });
+
+test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâchée, elle s’amortit et reste ; l’image partagée est celle qu’on voit, au pixel (C-354)', async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await vraieApp(page, LS('clair'), 123456);
+  await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+  await images(page, 60);
+  // la sonde : l'image ignore la rotation (le juge garde la vraie pour son attendu)
+  await page.evaluate(
+    `(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); ${sonde('partage-ignore-rotation') ? 'const v0 = { ...p.vue }; p.image = (v, d) => im(v0, d);' : ''} })()`,
+  );
+  await choisir(page, 'pelote');
+  const vue = (): Promise<{ lac: number; tan: number }> => page.evaluate(`${PART}.etat().vue`);
+  const peints = (): Promise<number> => page.evaluate(`${P_}.aura().pelote().etat().peints`);
+  const z = (await page.locator('#shWrap').boundingBox())!;
+  const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
+  // le pas de l'Aura, rapporté au rayon montré
+  const R = Math.min(z.width, z.height) * 0.78 * 0.392;
+  const k = (0.011 * 142) / R;
+  // hors de la boule : rien
+  const v0 = await vue();
+  const n0 = await peints();
+  await page.mouse.move(z.x + 12, z.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(z.x + 90, z.y + 60);
+  await page.mouse.up();
+  await images(page, 10);
+  expect(await vue(), 'hors de la boule, elle ne tourne pas').toEqual(v0);
+  expect(await peints(), 'et rien n’est dessiné').toBe(n0);
+  // elle suit le doigt, dans les deux axes
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (const [dx, dy] of [
+    [20, 0],
+    [40, 0],
+    [40, 10],
+    [40, -25],
+    [-30, -25],
+  ] as const) {
+    await page.mouse.move(cx + dx, cy + dy);
+    await images(page, 2);
+    const v = await vue();
+    expect(v.lac - v0.lac, 'le tour suit le doigt').toBeCloseTo(dx * k, 2);
+    expect(v.tan - v0.tan, 'l’inclinaison aussi').toBeCloseTo(-dy * k, 2);
+  }
+  await images(page, 30);
+  // une pause avant de lâcher : elle reste là, et plus rien ne se dessine
+  await page.evaluate(`${P_}.horloge.images(12)`);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await images(page, 30);
+  const v1 = await vue();
+  const n1 = await peints();
+  await images(page, 60);
+  expect(await vue(), 'elle reste où elle est').toEqual(v1);
+  expect(await peints(), 'aucune image au repos').toBe(n1);
+  // un lancer : l'élan s'amortit, sans à-coup, puis s'arrête
+  const lancer = (fin: 'pointerup' | 'pointercancel'): Promise<void> =>
+    page.evaluate(
+      ([x, y, f]) => {
+        const w = document.getElementById('shWrap')!;
+        const t = performance.now();
+        const ev = (type: string, dx: number, dt: number): void => {
+          const e = new PointerEvent(type, { bubbles: true, pointerId: 9, clientX: x + dx, clientY: y });
+          Object.defineProperty(e, 'timeStamp', { value: t + dt });
+          w.dispatchEvent(e);
+        };
+        ev('pointerdown', 0, 0);
+        for (let i = 1; i <= 6; i++) ev('pointermove', i * 8, i * 16);
+        ev(f, 48, 100);
+      },
+      [cx, cy, fin] as const,
+    );
+  await lancer('pointerup');
+  let p = (await vue()).lac;
+  let d0 = Infinity;
+  let tours = 0;
+  for (let i = 0; i < 240; i++) {
+    await images(page, 1);
+    const l = (await vue()).lac;
+    const d = l - p;
+    expect(d, 'jamais en arrière').toBeGreaterThanOrEqual(-1e-9);
+    expect(d, 'l’élan ne fait que décroître').toBeLessThanOrEqual(d0 + 1e-6);
+    if (i > 0) d0 = d;
+    if (d > 1e-6) tours++;
+    p = l;
+  }
+  expect(tours, 'il y a eu un élan').toBeGreaterThan(20);
+  expect(d0, 'il s’est arrêté').toBe(0);
+  const n2 = await peints();
+  await images(page, 60);
+  expect(await peints(), 'aucune image au repos').toBe(n2);
+  // le toucher repris par iOS : rien ne reste collé
+  await lancer('pointercancel');
+  await images(page, 2);
+  const v3 = await vue();
+  await images(page, 40);
+  expect(await vue(), 'annulé : elle s’arrête net').toEqual(v3);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 10, cy);
+  await images(page, 2);
+  expect((await vue()).lac - v3.lac, 'et le doigt suivant la reprend').toBeCloseTo(10 * k, 2);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await images(page, 20);
+  // ce qui part est ce qu'on voit : l'aperçu et l'image du partage sont, au pixel, la Pelote sous cette vue
+  const e = (await page.evaluate(`(() => {
+    const src = window.__image(${PART}.etat().vue);
+    const refaire = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { alpha: false });
+      g.fillStyle = '#100D0B'; g.fillRect(0, 0, W, H); const k = Math.min(W, H) * 0.78 / Math.max(src.width, src.height);
+      g.imageSmoothingQuality = 'high'; g.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k); return c; };
+    const ecart = (a) => { const b = refaire(a.width, a.height); const s = Math.round(Math.min(a.width, a.height) * 0.78);
+      const x = (a.width - s) >> 1, y = (a.height - s) >> 1; const t = document.createElement('canvas'); t.width = a.width; t.height = a.height;
+      const g = t.getContext('2d', { alpha: false }); g.drawImage(a, 0, 0);
+      const p = g.getImageData(x, y, s, s).data, q = b.getContext('2d').getImageData(x, y, s, s).data; let n = 0;
+      for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i]-q[i]), Math.abs(p[i+1]-q[i+1]), Math.abs(p[i+2]-q[i+2])) > 2) n++; return n; };
+    return { apercu: ecart(document.getElementById('shCanvas')), partage: ecart(${PART}.image()) };
+  })()`)) as { apercu: number; partage: number };
+  expect(e, 'l’aperçu et l’image du partage, au pixel').toEqual({ apercu: 0, partage: 0 });
+  const L = await lire(page, false);
+  expect(L.alphas, 'aucun pixel transparent (C-344)').toBe(0);
+  expect(Object.keys(L.bord), 'les bords au fond exact').toEqual([[...rgb(FOND.pelote), 255].join()]);
+  // la vue de l'Aura n'est pas changée
+  expect(await page.evaluate(`${P_}.aura().pelote().vue.lac`)).toBe(v0.lac);
+});

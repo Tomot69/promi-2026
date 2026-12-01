@@ -58,5 +58,10 @@
     "nom": "partage-geste-rend",
     "test": "Ma Toile se place et se pince : le conte",
     "defaut": "la Toile est rendue à chaque image du geste"
+  },
+  {
+    "nom": "partage-ignore-rotation",
+    "test": "la Pelote se tourne au doigt dans l’aperçu",
+    "defaut": "l'image exportée ignore la rotation"
   }
 ]

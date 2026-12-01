@@ -131,8 +131,11 @@ export interface Pelote {
   ouvrir(pret: () => void): void;
   /** la prochaine ouverture se prépare au repos (C-350, R1 : jamais pendant une animation ni une plantation) ; ce qui est déjà prêt le reste */
   avancer(): void;
-  /** l'image de la Pelote, peinte à l'instant et recopiée (R12 : le canevas de la carte graphique se vide une fois montré) ; null : pas prête */
-  image(): HTMLCanvasElement | null;
+  /**
+   * l'image de la Pelote, peinte à l'instant et recopiée (R12 : le canevas de la carte graphique se vide une fois montré) ; null : pas prête. `v` : sous cette
+   * vue (l'aperçu de Partager la tourne, C-354) — la vue de l'Aura n'en est pas changée ; `dans` : le canevas de la copie, réemployé
+   */
+  image(v?: { lac: number; tan: number }, dans?: HTMLCanvasElement | null): HTMLCanvasElement | null;
   /** l'image partagée (lot 6c) : la Pelote prête, sans ouvrir l'Aura, puis `pret` */
   preparerImage(pret: () => void): void;
   /** le juge : où en est la préparation d'avance */
@@ -540,6 +543,8 @@ export function monterPelote(h: HotePelote): Pelote {
     (M().batIles(T.length, facade.tonsPelote(), { pxr: PXR, mag: MAG, dalle: () => null }) as unknown as Iles).iles
       .length;
 
+  /** la vue imposée le temps d'une image (C-354) */
+  let VUE: { lac: number; tan: number } | null = null;
   let sansIles = false;
   let VIDES: Iles | null = null;
   const ilesVides = (): Iles => {
@@ -593,8 +598,8 @@ export function monterPelote(h: HotePelote): Pelote {
       relief: FROISSE,
       env: ENV,
       kn: KN,
-      lac: vue.lac,
-      tan: vue.tan,
+      lac: VUE?.lac ?? vue.lac,
+      tan: VUE?.tan ?? vue.tan,
       pal: facade.tonsPelote(),
       trame: sansIles ? ilesVides() : trame,
       libre: false,
@@ -1055,14 +1060,22 @@ export function monterPelote(h: HotePelote): Pelote {
       avanceVoulue = true;
       avancerOuverture();
     },
-    image() {
-      if (!PEL.pret || !peintUne()) return null;
-      const c = document.createElement('canvas');
+    image(v, dans) {
+      VUE = v ?? null;
+      const ok = PEL.pret && peintUne();
+      VUE = null;
+      rCle = '';
+      if (!ok) return null;
+      const c = dans ?? document.createElement('canvas');
       const gl = (cv as HTMLCanvasElement & { __glc?: HTMLCanvasElement }).__glc;
       const src = PEL.gl && gl ? gl : cv;
-      c.width = src.width;
-      c.height = src.height;
-      c.getContext('2d')?.drawImage(src, 0, 0);
+      if (c.width !== src.width || c.height !== src.height) {
+        c.width = src.width;
+        c.height = src.height;
+      }
+      const g = c.getContext('2d');
+      g?.clearRect(0, 0, c.width, c.height);
+      g?.drawImage(src, 0, 0);
       return c;
     },
     preparerImage(pret) {
