@@ -38,7 +38,7 @@ jobs:
   rendu:
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }   # C-326 : les juges devenus tests ; 3a : six parts — à quatre, la deuxième (la page +) dépassait ses 60 min ; 3b : huit — la quatrième (l'identité de la page + et les juges lourds du socle) touchait 58 à 60 min, coupée ; 6c : douze — la septième (le socle, plus long d'un écran porté) est coupée à 60 min
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }   # C-326 : les juges devenus tests ; 3a : six parts — à quatre, la deuxième (la page +) dépassait ses 60 min ; 3b : huit — la quatrième (l'identité de la page + et les juges lourds du socle) touchait 58 à 60 min, coupée ; 6c : seize — celle du socle (le socle, plus long d'un écran porté) est coupée à 60 min
     # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
     # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
     runs-on: macos-15
@@ -70,7 +70,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/12 --grep-invert "banc_rendu porté"
+        run: npx playwright test --shard=${{ matrix.part }}/16 --grep-invert "banc_rendu porté"
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause

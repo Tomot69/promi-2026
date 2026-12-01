@@ -1123,15 +1123,16 @@ test("un écran n'est jamais vide : les écrans portés enchaînés sans recharg
  * classes, rien en trop, rien de perdu). Tous les couples d'écrans portés (le second ouvert après le retour à l'accueil, comme le doigt).
  * Les couples du juge (page + → page +, fiche → fiche, Index → fiche, Fil → fiche…) : s'étendent aux lots 2 à 4 par ECRANS_PORTES.
  */
-// lot 6 : avec l'Aura, 121 couples — au-delà des 15 minutes d'un test ; deux moitiés, selon le PREMIER écran (aucun couple retiré)
-for (const moitie of [0, 1] as const)
-  test(`enchaîner deux écrans : le second est lui-même — mêmes classes, rien en trop, rien de perdu (redteam_enchaine)${moitie ? ', seconde moitié' : ''}`, async ({
+// lot 6 : avec l'Aura, 121 couples — au-delà des 15 minutes d'un test ; des parts selon le PREMIER écran (aucun couple retiré). 6c : avec Partager,
+// une moitié dépassait de nouveau 15 min sur l'intégration continue : quatre quarts
+for (const quart of [0, 1, 2, 3] as const)
+  test(`enchaîner deux écrans : le second est lui-même — mêmes classes, rien en trop, rien de perdu (redteam_enchaine)${['', ', deuxième quart', ', troisième quart', ', dernier quart'][quart]!}`, async ({
     browser,
   }) => {
     const ref = await references(browser, ['sombre']);
     const fautes: string[] = [];
-    const m = Math.ceil(ECRANS_PORTES.length / 2);
-    for (const a of moitie ? ECRANS_PORTES.slice(m) : ECRANS_PORTES.slice(0, m))
+    const m = Math.ceil(ECRANS_PORTES.length / 4);
+    for (const a of ECRANS_PORTES.slice(quart * m, (quart + 1) * m))
       for (const b of ECRANS_PORTES) {
         const E = await ouvrirEcran(browser, a, { theme: 'sombre', donnees: true });
         if (sonde('enchaine-classe'))
@@ -1513,6 +1514,8 @@ test('aucun bouton n’attend un lot clos (C-337)', () => {
 test('le contrôle qui touche : chaque commande des écrans portés est atteignable au doigt et a un effet (redteam_pastilles)', async ({
   browser,
 }) => {
+  // 8 min sur le Mac, jusqu'à deux fois plus sur l'intégration continue : au-delà des 15 min d'un test
+  test.setTimeout(25 * 60 * 1000);
   const fautes: string[] = [];
   let touchees = 0;
   const vues = new Set<unknown>();
