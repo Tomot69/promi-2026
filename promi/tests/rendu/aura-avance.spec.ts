@@ -283,3 +283,56 @@ test('la préparation n’écrit rien dans l’état, et s’arrête dès que la
   }
   await ctx.close();
 });
+
+test('C-350 (lot 6e) — le premier mouvement de l’app (le frémissement de la Toile) attend que la Pelote soit préparée : rien de ce qui ne se découpe pas ne tombe pendant une animation', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await cleSourde(ctx);
+  if (sonde('premier-mouvement-tot'))
+    await ctx.addInitScript(() => {
+      (window as unknown as { __sonde: string }).__sonde = 'premier-mouvement-tot';
+    });
+  const pg = await ctx.newPage();
+  await pg.goto('http://127.0.0.1:5180/?banc=1&pelote=1');
+  await pg.waitForFunction(() => !!(window as unknown as { __promi?: unknown }).__promi);
+  const r = (await pg.evaluate(async (ls) => {
+    const p = (
+      window as unknown as {
+        __promi: {
+          magasin: { importer(x: unknown): void };
+          demarrer(): Promise<void>;
+          facade: { fremir(): void };
+          aura(): { pelote(): { avance(): { prete: boolean } } };
+        };
+      }
+    ).__promi;
+    p.magasin.importer({ ls });
+    const t0 = performance.now();
+    let au: { t: number; prete: boolean } | null = null;
+    const f = p.facade.fremir.bind(p.facade);
+    p.facade.fremir = () => {
+      au ??= { t: performance.now() - t0, prete: vraie() };
+      f();
+    };
+    let vraie = (): boolean => false;
+    await p.demarrer();
+    const pel = p.aura().pelote();
+    const avance = pel.avance.bind(pel);
+    vraie = () => avance().prete;
+    // la sonde : la Pelote se dit prête avant de l'être — la Toile frémit à 1,5 s, la préparation encore en cours
+    if ((window as unknown as { __sonde?: string }).__sonde === 'premier-mouvement-tot')
+      pel.avance = () => ({ ...avance(), prete: true });
+    for (let k = 0; k < 120 && !au; k++) await new Promise((ok) => setTimeout(ok, 50));
+    return au;
+  }, LS())) as { t: number; prete: boolean } | null;
+  expect(r, 'la Toile a frémi (4 s au plus)').not.toBe(null);
+  expect(r!.t, `le premier mouvement à ${String(Math.round(r!.t))} ms`).toBeLessThan(4600);
+  // la règle : la Toile attend la Pelote, 4 s au plus (une machine trop lente : elle frémit à 4 s, la préparation en cours — c'est voulu)
+  expect(
+    r!.prete || r!.t >= 4000,
+    `la Pelote préparée avant le premier mouvement (${String(Math.round(r!.t))} ms)`,
+  ).toBe(true);
+  await ctx.close();
+});

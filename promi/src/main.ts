@@ -130,7 +130,18 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
   await chargerPolices();
   const app = document.getElementById('app');
   if (!app) throw new Error('#app manquant');
-  monterToile(app, magasin, facade, nav);
+  // C-350 (lot 6e) : la Toile ne frémit qu'une fois la Pelote préparée (le premier mouvement de l'app attend ce qui ne se découpe pas)
+  const prepare = q.get('banc') == null || q.get('pelote') === '1';
+  monterToile(
+    app,
+    magasin,
+    facade,
+    nav,
+    () => prepare && !!aura && !aura.pelote().avance().prete,
+    () => {
+      if (q.get('banc') == null) noterLancement('Lancement : premier mouvement', performance.now());
+    },
+  );
   // R3 (lot 6e) : le lancement, sur l'iPhone — de la vue web à la première image animée de la Toile
   if (q.get('banc') == null)
     h.image(() => {

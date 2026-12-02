@@ -14,14 +14,31 @@ import type { Navigation } from '../navigation/navigation.ts';
 import { horloge } from '../animation/horloge.ts';
 import { toucheTolerant } from './toucher-tolerant.ts';
 
-export function monterToile(conteneur: HTMLElement, magasin: Magasin, facade: Facade, nav: Navigation): () => void {
+export function monterToile(
+  conteneur: HTMLElement,
+  magasin: Magasin,
+  facade: Facade,
+  nav: Navigation,
+  /** C-350 (lot 6e, chef de chantier) : une préparation de lancement court encore — le premier mouvement de l'app l'attend (4 s au plus) */
+  prepare: () => boolean = () => false,
+  /** R3 : le premier mouvement est parti (le relevé de l'iPhone) */
+  premierMouvement: () => void = () => {},
+): () => void {
   const h = horloge();
   facade.monter(conteneur);
   facade.planterTout();
   // la Toile frémit 1,5 s après le chargement, comme dans le prototype (app.html ≈ l. 7271) : sans ce frémissement le relâchement laisse les
   // graines jusqu'à 0,6 pt de leur place, et le premier mouvement de repos les y amène — sous Touffe, 6 à 11 % de la Toile bougeait (C-326)
-  const fremit = h.minuteur(() => {
+  // C-350 (lot 6e) : c'est le premier mouvement de l'app ; la Pelote se prépare d'abord, l'écran encore posé — ses étapes qui ne se découpent
+  // pas (le premier passage par la carte graphique, sa première image) ne tombent jamais pendant une animation
+  const t0 = h.maintenant();
+  let fremit = h.minuteur(function attend(): void {
+    if (prepare() && h.maintenant() - t0 < 4000) {
+      fremit = h.minuteur(attend, 50);
+      return;
+    }
     facade.fremir();
+    premierMouvement();
   }, 1500);
   const desabonne = magasin.abonner((e, action) => {
     // le moteur lit les paroles du magasin, à jour avant que les écrans abonnés après lui ne se reposent (la fiche) ; un titre neuf : la Toile se

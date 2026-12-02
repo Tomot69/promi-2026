@@ -1019,7 +1019,7 @@ export function monterPelote(h: HotePelote): Pelote {
           else PEL.erreur = String((e as Error)?.stack ?? e);
         }
         const de = horloge().maintenant() - te;
-        if (de > 8) ET.push(`${NOMS_ETAPES.get(E[C.i]!) ?? 'état'}:${String(Math.round(de))}`);
+        if (de > 8) ET.push(`${NOMS_ETAPES.get(E[C.i]!) ?? (E[C.i]!.name || 'état')}:${String(Math.round(de))}`);
         if (!encore) C.i++;
         else if (E[C.i] === prendreBase || E[C.i] === prendreAtlas) {
           attend = true;

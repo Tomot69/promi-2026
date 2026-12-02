@@ -30,6 +30,7 @@ interface Ile {
 const PRES = 0.93;
 /** une tranche : quelques milliers de poils (≈ 10 ms sur l'iPhone) */
 const TRANCHE = 2600;
+const TRANCHE_ILES = 1000;
 
 const bases = new WeakMap<SemisPelote, EtatPoils>();
 
@@ -127,17 +128,24 @@ export function poserEtatNu(S: SemisPelote, e: EtatPoils): void {
 export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, vides: IlesPelote): Array<() => void> {
   const n = S['n'] as number;
   const P = S['P'] as Float64Array;
-  const A: Array<() => void> = [];
+  const A0: Array<() => void> = [];
+  /** R3 (lot 6e) : chaque tranche porte son nom (le relevé de l'iPhone dit laquelle prend le temps) */
+  const A = {
+    push(f: () => void, nom = 'état'): void {
+      Object.defineProperty(f, 'name', { value: nom });
+      A0.push(f);
+    },
+  };
   const caresses = ((o['traces'] as unknown[] | undefined) ?? []).length > 0;
   const entieres = (opt: OptionsPelote, fin: (e: EtatPoils) => void): void => {
     const L: EtatPoils[] = [];
     for (let de = 0; de < n; de += TRANCHE)
       A.push(() => {
         L.push(calculer(M, opt, sousSemis(S, de, Math.min(n, de + TRANCHE))));
-      });
+      }, 'état : base');
     A.push(() => {
       fin(reunir(L));
-    });
+    }, 'état : base réunie');
   };
   const poser = (e: EtatPoils): void => {
     // la clé, telle que le moteur l'écrit : lue sur un semis d'un seul poil
@@ -148,7 +156,7 @@ export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, 
   };
   if (caresses) {
     entieres(o, poser);
-    return A;
+    return A0;
   }
   if (!bases.has(S))
     entieres({ ...o, trame: vides }, (e) => {
@@ -172,13 +180,14 @@ export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, 
         }
     }
     choix = t.subarray(0, k);
-  });
-  const nbMax = Math.ceil(n / TRANCHE);
+  }, 'état : choix');
+  // C-350 (lot 6e) : les poils des îles par tranches de 1 000 (2 600 : 33 à 59 ms par tranche au banc) — le même calcul, poil pour poil
+  const nbMax = Math.ceil(n / TRANCHE_ILES);
   for (let q = 0; q < nbMax; q++)
     A.push(() => {
-      const de = q * TRANCHE;
-      if (de < choix.length) L.push(calculer(M, o, sousSemis(S, de, Math.min(choix.length, de + TRANCHE), choix)));
-    });
+      const de = q * TRANCHE_ILES;
+      if (de < choix.length) L.push(calculer(M, o, sousSemis(S, de, Math.min(choix.length, de + TRANCHE_ILES), choix)));
+    }, 'état : îles');
   A.push(() => {
     const r = copie(bases.get(S)!);
     if (L.length) {
@@ -198,6 +207,6 @@ export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, 
       }
     }
     poser(r);
-  });
-  return A;
+  }, 'état : réunie');
+  return A0;
 }

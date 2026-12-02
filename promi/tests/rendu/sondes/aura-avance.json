@@ -33,5 +33,10 @@
     "nom": "aura-avance-continue",
     "test": "la préparation n’écrit rien dans l’état",
     "defaut": "la préparation continue pendant que la Toile bouge"
+  },
+  {
+    "nom": "premier-mouvement-tot",
+    "test": "C-350 (lot 6e) — le premier mouvement de l’app",
+    "defaut": "la Pelote se dit prête avant de l'être : la Toile frémit à 1,5 s, la préparation en cours"
   }
 ]
