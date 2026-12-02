@@ -14,6 +14,8 @@ export interface Releve {
   pire: number;
   p95: number;
   lentes: number;
+  /** le détail (R3) : par exemple les étapes de plus de 8 ms d'une préparation */
+  detail?: string;
 }
 
 /** les vingt derniers, dans le stockage du téléphone (hors de l'état de l'app : aucun écran ne le montre, rien ne s'y resynchronise) */
@@ -58,7 +60,7 @@ export function noterRendu(r: string): void {
 }
 
 /** un travail au repos (la Pelote préparée d'avance, C-350) : sa durée totale, ses tranches, la plus longue — rien ne s'anime pendant lui (R1) */
-export function noterTravail(nom: string, attente: number, tranches: readonly number[]): void {
+export function noterTravail(nom: string, attente: number, tranches: readonly number[], detail?: string): void {
   const s = tranches.slice().sort((a, b) => a - b);
   const r1 = (x: number): number => Math.round(x * 10) / 10;
   noter({
@@ -69,7 +71,13 @@ export function noterTravail(nom: string, attente: number, tranches: readonly nu
     pire: r1(s[s.length - 1] ?? 0),
     p95: r1(s[Math.floor(s.length * 0.95)] ?? 0),
     lentes: s.filter((d) => d > 33.4).length,
+    ...(detail ? { detail } : {}),
   });
+}
+
+/** le lancement (R3, lot 6e) : le temps de la vue web jusqu'à la première image de l'app, puis la première image animée de la Toile */
+export function noterLancement(nom: string, ms: number): void {
+  noter({ nom, quand: new Date().toISOString(), attente: Math.round(ms), images: 0, pire: 0, p95: 0, lentes: 0 });
 }
 
 let courant = 0;

@@ -28,6 +28,7 @@ import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
 import { chargerFlaques } from './animation/flaques/flaques.ts';
 import { poserTranslucides } from './design/translucides.ts';
+import { noterLancement } from './animation/releve.ts';
 
 // les teintes translucides des jetons (`--tr-…`), posées avant tout écran
 poserTranslucides();
@@ -130,6 +131,11 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
   const app = document.getElementById('app');
   if (!app) throw new Error('#app manquant');
   monterToile(app, magasin, facade, nav);
+  // R3 (lot 6e) : le lancement, sur l'iPhone — de la vue web à la première image animée de la Toile
+  if (q.get('banc') == null)
+    h.image(() => {
+      noterLancement('Lancement : première image animée', performance.now());
+    });
   // les bancs de la Toile seule (banc-rendu, entrées du moteur) la jugent sans l'accueil : `demarrer({ accueil: false })`
   if (o.accueil !== false) {
     accueil = monterAccueil(facade, magasin, nav);

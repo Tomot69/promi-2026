@@ -898,6 +898,22 @@ export function monterPelote(h: HotePelote): Pelote {
       },
       pret,
     );
+    // R3 (lot 6e) : chaque étape nommée, pour le relevé de l'iPhone (les tranches de l'état, insérées ensuite, n'ont pas de nom : « état »)
+    const L = [
+      'moteur',
+      'atlas',
+      'base',
+      'semis',
+      'dalles',
+      'ton',
+      'îles : dalles',
+      'îles : bâtir',
+      'repère',
+      'chauffe GL',
+      'première image',
+      'prête',
+    ];
+    E.forEach((f, i) => NOMS_ETAPES.set(f, L[i] ?? '?'));
     return E;
   }
   function partir(pret: () => void): void {
@@ -910,6 +926,8 @@ export function monterPelote(h: HotePelote): Pelote {
     }
   }
 
+  /** le nom de chaque étape d'une ouverture (le relevé de l'iPhone : quelle étape a pris le temps) */
+  const NOMS_ETAPES = new WeakMap<() => unknown, string>();
   // ── LA PRÉPARATION D'AVANCE (C-350) : au repos seulement, par tranches de quelques millisecondes ; un doigt, une animation, un autre écran : elle attend ──
   let AVANCE: { cle: string; ecrits: Map<string, string> } | null = null;
   let jetonA = 0;
@@ -963,13 +981,15 @@ export function monterPelote(h: HotePelote): Pelote {
     const fin = (): void => {
       enCours = false;
       COURS = null;
-      noterTravail('Pelote : préparée au repos', horloge().maintenant() - debut, TR);
+      noterTravail('Pelote : préparée au repos', horloge().maintenant() - debut, TR, ET.join(' '));
       AVANCE = cleAvance() === cle ? { cle, ecrits } : null;
     };
     const C = (COURS = { E, i: 0, cle, ecrits });
     let demande = false;
     let debut = 0;
     const TR: number[] = [];
+    /** les étapes de plus de 8 ms, nommées (R3) */
+    const ET: string[] = [];
     const suite = (): void => {
       if (j !== jetonA) return;
       if (!h.repos()) {
@@ -991,12 +1011,15 @@ export function monterPelote(h: HotePelote): Pelote {
       let attend = false;
       while (C.i < E.length && horloge().maintenant() - t0 < TRANCHE_MS.ouverte) {
         let encore = false;
+        const te = horloge().maintenant();
         try {
           encore = !!E[C.i]!();
         } catch (e) {
           if (e instanceof Suite) encore = true;
           else PEL.erreur = String((e as Error)?.stack ?? e);
         }
+        const de = horloge().maintenant() - te;
+        if (de > 8) ET.push(`${NOMS_ETAPES.get(E[C.i]!) ?? 'état'}:${String(Math.round(de))}`);
         if (!encore) C.i++;
         else if (E[C.i] === prendreBase || E[C.i] === prendreAtlas) {
           attend = true;
