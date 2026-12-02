@@ -229,8 +229,25 @@ export function encart(
     titre,
     croix,
     poserEncart: () => {
-      centrerTitre(plateau, titre);
-      poserCroix(croix, croixG, titre);
+      // C-356 : le titre s'ajuste, il ne se rogne pas — son encre s'arrête 4 pt avant la zone du X (le prototype, `ajusteTitres`, v165 Q585,
+      // C-301) ; à la largeur de l'iPhone rien ne bouge (il tient), dans une fenêtre plus étroite (330) il passait sous le X
+      titre.style.removeProperty('font-size');
+      for (let essai = 0; essai < 4; essai++) {
+        centrerTitre(plateau, titre);
+        poserCroix(croix, croixG, titre);
+        const rp = plateau.getBoundingClientRect();
+        const k = rp.width / (plateau.offsetWidth || 1) || 1;
+        const rg = document.createRange();
+        rg.selectNodeContents(titre);
+        const fin = rg.getBoundingClientRect().right;
+        const place = croix.getBoundingClientRect().left - 4 * k;
+        if (!fin || !place || fin <= place) break;
+        const g = rg.getBoundingClientRect().left;
+        const fs = parseFloat(getComputedStyle(titre).fontSize) || 29.5;
+        const n = Math.max(12, Math.floor(((fs * (place - g)) / (fin - g)) * 4) / 4);
+        if (n >= fs) break;
+        titre.style.setProperty('font-size', `${String(n)}px`, 'important');
+      }
     },
   };
 }
