@@ -230,3 +230,40 @@ test('renommer un Cercle ne change ni la forme ni la place de sa dalle, dans les
     10,
   );
 });
+
+test('C-346 — le nom long d’un Cercle sous son petit disque, comme le prototype : il part du bord gauche du disque, jamais sur « Toi » ; au pixel hors du fondu (M3)', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const ls: Record<string, string> = { ...stockageCerclesIdentite(), promi_prenom: 'Tom' };
+  const st = JSON.parse(ls['promi_state']!) as { NUE: Record<string, string> };
+  st.NUE['n1'] = 'Les copains du marathon de Paris 26'; // 35 caractères, le relevé de Tom
+  ls['promi_state'] = JSON.stringify(st);
+  const { P, A } = await deuxPilotes(browser, ls);
+  try {
+    await ouvrirCercle(P, A, 'n1');
+    // la sonde : la boîte du nom reprend la largeur de son texte (la faute d'avant C-346)
+    if (sonde('c346-centre'))
+      await A.addStyleTag({ content: '#detailPoster .kr-n{max-width:none!important;box-sizing:content-box!important}' });
+    await images(A, 10);
+    const lire = `(() => { const D = document.getElementById('device').getBoundingClientRect(); const k = D.width / 390;
+      const L = [...document.querySelectorAll('#detailPoster .kring')].map((r) => { const n = r.querySelector('.kr-n'); const g = document.createRange();
+        g.selectNodeContents(n); const t = g.getBoundingClientRect(); return [n.textContent, Math.round((t.left - D.left) / k * 10) / 10, Math.round((t.right - D.left) / k * 10) / 10]; });
+      const a = document.getElementById('dAura').getBoundingClientRect();
+      return { L, aura: [(a.left - D.left) / k, (a.top - D.top) / k, a.width / k, a.height / k] }; })()`;
+    const p = (await P.evaluate(lire)) as { L: [string, number, number][]; aura: number[] };
+    const a = (await A.evaluate(lire)) as { L: [string, number, number][]; aura: number[] };
+    expect(a.L.length, 'Toi et le Cercle').toBe(2);
+    for (let i = 0; i < 2; i++) {
+      expect(a.L[i]![0]).toBe(p.L[i]![0]);
+      expect(Math.abs(a.L[i]![1] - p.L[i]![1]), `${a.L[i]![0]} : le début de l’encre (${String(a.L[i]![1])} contre ${String(p.L[i]![1])})`).toBeLessThan(0.5);
+      expect(Math.abs(a.L[i]![2] - p.L[i]![2]), `${a.L[i]![0]} : la fin de l’encre`).toBeLessThan(0.5);
+    }
+    expect(a.L[1]![1], 'le nom du Cercle ne passe pas sur « Toi »').toBeGreaterThan(a.L[0]![2]);
+    // au pixel, hors de la bande du fondu (M3, écart nommé : 46 pt à droite de la rangée)
+    const [x, y, w, h] = a.aura as [number, number, number, number];
+    await comparer(P, A, 'nom-long-c346', [[x + w - 46, y, 46, h + 6]]);
+  } finally {
+    await Promise.all([P.context().close(), A.context().close()]);
+  }
+});

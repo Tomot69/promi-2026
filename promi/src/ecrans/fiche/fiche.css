@@ -606,6 +606,10 @@
 #detailPoster .kr-n {
   margin-top: 11px;
   padding: 0 4px;
+  /* C-346 : la boîte du nom ne dépasse pas son disque (le prototype : max-width 100 %, border-box) — un nom plus long que le disque part de
+     son bord gauche et déborde à droite, jamais sur « Toi » */
+  box-sizing: border-box;
+  max-width: 100%;
   font: 700 13.5px/1 var(--f-libelle);
   letter-spacing: -0.135px;
   text-align: center;
