@@ -8,5 +8,10 @@
     "nom": "a3-x",
     "test": "A3 : le X est à la même place dans son encart à 390 et à 330, sur l'Index, le Fil, l'Aura et son aide : clair",
     "defaut": "à 330, le X du Fil est décalé d'un pixel de l'écran"
+  },
+  {
+    "nom": "a3-polices",
+    "test": "A3 : polices retardées de 3 s à 330",
+    "defaut": "l'app n'attend plus ses polices et ne repose rien à leur arrivée : le X reste posé sur la police de repli"
   }
 ]

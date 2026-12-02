@@ -149,3 +149,71 @@ for (const theme of ['sombre', 'clair'] as const)
       });
     }
   });
+
+/** la première hypothèse du rouge de la CI (2 déc.) : des polices en retard laisseraient le X à une place mesurée sur la police de repli — polices
+ *  retardées de 3 s à 330 : une fois arrivées, le X de l'Aura est à la place qu'il a quand elles sont là d'emblée */
+test('A3 : polices retardées de 3 s à 330 — une fois arrivées, le X de l’Aura est à sa place', async ({ browser }) => {
+  test.setTimeout(180000);
+  const ls = { ...stockageFiches(), promi_prenom: 'Tom', promi_theme: 'dark' };
+  const lire = async (retard: boolean): Promise<number[]> => {
+    const ctx = await browser.newContext({ viewport: { width: 330, height: 714 }, deviceScaleFactor: 3 });
+    // la sonde : l'app n'attend plus ses polices et ne repose rien quand elles arrivent (`chargerPolices`, `loadingdone`, `fonts.ready` coupés)
+    if (retard && sonde('a3-polices'))
+      await ctx.addInitScript(() => {
+        const P = FontFaceSet.prototype as unknown as Record<string, unknown>;
+        Object.defineProperty(P, 'load', { value: () => Promise.resolve([1]), configurable: true, writable: true });
+        Object.defineProperty(P, 'ready', {
+          get(this: FontFaceSet) {
+            return Promise.resolve(this);
+          },
+          configurable: true,
+        });
+        const a = EventTarget.prototype.addEventListener;
+        EventTarget.prototype.addEventListener = function (this: EventTarget, t: string, ...r: unknown[]) {
+          if (t === 'loadingdone' && this === document.fonts) return;
+          return (a as (...x: unknown[]) => void).call(this, t, ...r);
+        } as typeof a;
+      });
+    const page = await ctx.newPage();
+    if (retard)
+      await page.route('**/*.woff2', async (r) => {
+        await new Promise((ok) => setTimeout(ok, 3000));
+        await r.continue();
+      });
+    // l'Aura touchée dès que l'app est là (sans le temps d'attente de `vraieApp`) : elle se pose pendant que les polices sont encore en route
+    // `domcontentloaded` : l'événement `load` attendrait les polices retardées
+    await page.goto('http://127.0.0.1:5180/?banc=1', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!(window as unknown as { __promi?: unknown }).__promi);
+    await page.evaluate(
+      async ([ls, o]) => {
+        const p = (
+          window as unknown as { __promi: { magasin: { importer(x: unknown): void }; demarrer(): Promise<void> } }
+        ).__promi;
+        p.magasin.importer({ ls });
+        await p.demarrer();
+        (0, eval)(o);
+      },
+      [ls, `${P_}.nav.ouvrir('aura')`] as const,
+    );
+    await page.waitForFunction(
+      `document.fonts.status === 'loaded' && ${P_}.aura().ouvert() && !document.getElementById('auraScreen').getAnimations({ subtree: true }).some((a) => a.effect?.getTiming().iterations !== Infinity)`,
+      undefined,
+      { timeout: 60000, polling: 100 },
+    );
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const p = document.querySelector('#auraScreen .enh')!.getBoundingClientRect();
+      const x = document.querySelector('#auraScreen .cb-mot')!.getBoundingClientRect();
+      return [p.right - x.right, x.top - p.top];
+    });
+    await ctx.close();
+    return r;
+  };
+  const a = await lire(false);
+  const b = await lire(true);
+  for (let i = 0; i < a.length; i++)
+    expect(
+      Math.abs(a[i]! - b[i]!),
+      `la cote ${String(i)} du X, polices d’emblée (${String(a[i])}) et en retard (${String(b[i])})`,
+    ).toBeLessThan(0.1);
+});
