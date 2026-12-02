@@ -50,7 +50,10 @@ describe('la phrase complète (C-069, Q412)', () => {
     [{ chiche: true, who: 'Adrien', title: 'peindre la porte' }, 'Adrien, t’es pas chiche de'],
     [{ chiche: true, from: 'Marion', title: 'envoyer la carte' }, 'Marion me dit : t’es pas chiche d’'],
     [{ chiche: true, avec: 'Lou', status: 'tenu', title: 'payer Adrien' }, 'Lou, t’es pas chiche de'],
-    [{ chiche: true, who: 'Rachel, Marion', title: 'passer voir Nico' }, 'Rachel et Marion, vous n’êtes pas Chiches de'],
+    [
+      { chiche: true, who: 'Rachel, Marion', title: 'passer voir Nico' },
+      'Rachel et Marion, vous n’êtes pas Chiches de',
+    ],
     [{ req: true, who: 'Rachel' }, 'Rachel, promets-moi de'],
   ];
   for (const [p, t] of cas) test(t, () => expect(phraseFiche(P(p))!.txt).toBe(t));

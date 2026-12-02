@@ -244,7 +244,9 @@ test('C-346 — le nom long d’un Cercle sous son petit disque, comme le protot
     await ouvrirCercle(P, A, 'n1');
     // la sonde : la boîte du nom reprend la largeur de son texte (la faute d'avant C-346)
     if (sonde('c346-centre'))
-      await A.addStyleTag({ content: '#detailPoster .kr-n{max-width:none!important;box-sizing:content-box!important}' });
+      await A.addStyleTag({
+        content: '#detailPoster .kr-n{max-width:none!important;box-sizing:content-box!important}',
+      });
     await images(A, 10);
     const lire = `(() => { const D = document.getElementById('device').getBoundingClientRect(); const k = D.width / 390;
       const L = [...document.querySelectorAll('#detailPoster .kring')].map((r) => { const n = r.querySelector('.kr-n'); const g = document.createRange();
@@ -256,7 +258,10 @@ test('C-346 — le nom long d’un Cercle sous son petit disque, comme le protot
     expect(a.L.length, 'Toi et le Cercle').toBe(2);
     for (let i = 0; i < 2; i++) {
       expect(a.L[i]![0]).toBe(p.L[i]![0]);
-      expect(Math.abs(a.L[i]![1] - p.L[i]![1]), `${a.L[i]![0]} : le début de l’encre (${String(a.L[i]![1])} contre ${String(p.L[i]![1])})`).toBeLessThan(0.5);
+      expect(
+        Math.abs(a.L[i]![1] - p.L[i]![1]),
+        `${a.L[i]![0]} : le début de l’encre (${String(a.L[i]![1])} contre ${String(p.L[i]![1])})`,
+      ).toBeLessThan(0.5);
       expect(Math.abs(a.L[i]![2] - p.L[i]![2]), `${a.L[i]![0]} : la fin de l’encre`).toBeLessThan(0.5);
     }
     expect(a.L[1]![1], 'le nom du Cercle ne passe pas sur « Toi »').toBeGreaterThan(a.L[0]![2]);

@@ -264,7 +264,9 @@ test('la fiche à l’échelle 0,79 (330 × 714) : chaque cote en pt est celle d
   expect(b, 'à 0,79, les mêmes cotes en pt').toEqual(a);
 });
 
-test('C-358 — « vous n’êtes pas Chiches » (Tom), à la lettre, et le prototype servi avec la même phrase (écart nommé)', async ({ browser }) => {
+test('C-358 — « vous n’êtes pas Chiches » (Tom), à la lettre, et le prototype servi avec la même phrase (écart nommé)', async ({
+  browser,
+}) => {
   // 156, « Chiche à Rachel et Marion » (CAS_FICHES) — la seule phrase de l'app qui dit « vous … Chiches »
   const { P, A } = await fichesPilotees(browser, stockageFiches(), 156);
   try {
@@ -279,7 +281,9 @@ test('C-358 — « vous n’êtes pas Chiches » (Tom), à la lettre, et le prot
     const a = ((await A.locator('#detailPoster.fiche .fi-phrase').textContent()) ?? '').replace(/\s+/g, ' ').trim();
     expect(a, 'la phrase de Tom, à la lettre').toMatch(/^[A-ZÀ-ÿ][^,]* et [A-ZÀ-ÿ][^,]*, vous n’êtes pas Chiches d/);
     expect(a, 'l’ancien texte nulle part').not.toContain('êtes pas chiches');
-    const p = ((await P.evaluate(`document.getElementById('dptQui').textContent`)) as string).replace(/\s+/g, ' ').trim();
+    const p = ((await P.evaluate(`document.getElementById('dptQui').textContent`)) as string)
+      .replace(/\s+/g, ' ')
+      .trim();
     expect(p, 'le prototype servi avec la même phrase (le banc, C-358)').toBe(a);
   } finally {
     await Promise.all([P.context().close(), A.context().close()]);
