@@ -38,7 +38,7 @@ jobs:
   rendu:
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }   # C-326 : les juges devenus tests ; 3a : six parts — à quatre, la deuxième (la page +) dépassait ses 60 min ; 3b : huit — la quatrième (l'identité de la page + et les juges lourds du socle) touchait 58 à 60 min, coupée ; 6c : seize — celle du socle (le socle, plus long d'un écran porté) est coupée à 60 min
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }   # C-326 : les juges devenus tests ; 3a : six parts — à quatre, la deuxième (la page +) dépassait ses 60 min ; 3b : huit — la quatrième (l'identité de la page + et les juges lourds du socle) touchait 58 à 60 min, coupée ; 6c : seize — celle du socle (le socle, plus long d'un écran porté) est coupée à 60 min ; 6d : vingt — la treizième (socle-1, socle-2) coupée deux fois à 60 min, ses tests encore en marche (CI du 2 déc.)
     # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
     # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
     runs-on: macos-15
@@ -70,7 +70,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/16 --grep-invert "banc_rendu porté"
+        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté"
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
@@ -117,7 +117,7 @@ jobs:
     # C-326 (Tom) : chaque test rougit sur une sonde — rejoue chaque test avec le défaut qu'il doit prendre, exige qu'il rougisse
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6] }   # 2b : six parts — à quatre, la première dépassait ses 60 min
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] }   # 2b : six parts — à quatre, la première dépassait ses 60 min ; 6d : huit — la cinquième a pris 48 min de sondes, la sixième coupée (CI du 2 déc.)
     runs-on: ubuntu-24.04   # pas ubuntu-latest : 26.04 depuis nov. 2026, où Playwright 1.60 n'installe pas WebKit
     timeout-minutes: 60   # l'installation de WebKit et de ses dépendances a pris 21 min (20 nov.) : 30 coupait les tests
     steps:
@@ -147,6 +147,6 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: les sondes — chaque test rougit sur le défaut qu'il doit prendre
-        run: npm run sondes -- --part=${{ matrix.part }}/6
+        run: npm run sondes -- --part=${{ matrix.part }}/8
         working-directory: promi
         env: { CI: '1' }
