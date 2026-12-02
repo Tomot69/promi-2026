@@ -231,8 +231,9 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     fermer();
   });
   // une ligne du fil d'un Cercle touchée : la fiche redescend, puis remonte sur sa parole (240 ms : le prototype, `renderDetail` › `.nf-item`)
-  surToucher(fil, (ev) => {
-    const it = ev.target instanceof Element ? ev.target.closest<HTMLElement>('.nf-item') : null;
+  // (lu sur la couche qui défile : la boîte du fil part de 112 pour que sa tête collée tienne au bas, C-351 — elle ne prend pas le doigt)
+  surToucher(defile, (ev) => {
+    const it = ev.target instanceof Element ? ev.target.closest<HTMLElement>('#dpNueeFil .nf-item') : null;
     const id = Number(it?.dataset['id']);
     if (!cercle || !it || !Number.isFinite(id)) return;
     fermer();
