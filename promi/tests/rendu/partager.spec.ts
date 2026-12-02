@@ -111,9 +111,10 @@ for (const theme of ['clair', 'sombre'] as const)
       await vraieApp(page, LS(theme), 123456);
       await page.evaluate(`${P_}.nav.ouvrir('partager')`);
       await images(page, 60);
-      if (s !== 'toile') await choisir(page, s);
-      // la sonde : la Pelote vide (son canevas lu une fois la carte graphique passée)
+      // la sonde : la Pelote vide (son canevas lu une fois la carte graphique passée) — posée AVANT de la choisir : l'aperçu et le partage prennent la
+      // même image d'elle, une fois (C-354)
       if (sonde('partage-pelote-vide')) await page.evaluate(`${P_}.aura().pelote().image = () => null`);
+      if (s !== 'toile') await choisir(page, s);
       for (const [cle, W, H] of [
         ['story', 2160, 3840],
         ['storyfull', 1772, 3840],
