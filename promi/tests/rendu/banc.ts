@@ -24,7 +24,12 @@ export const HASARD_IMPOSE = `(()=>{ let v=null; const tire=()=>{ let a=${GRAINE
   Math.random=function(){ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
   Promise.resolve().then(()=>{ if(v) Math.random=v; v=null; }); };
   const ci=CanvasRenderingContext2D.prototype.createImageData;
-  CanvasRenderingContext2D.prototype.createImageData=function(w,h){ if(w===96&&h===96) tire(); return ci.apply(this,arguments); };
+  let grain=false;
+  CanvasRenderingContext2D.prototype.createImageData=function(w,h){ if(w===96&&h===96){ tire(); grain=true; } return ci.apply(this,arguments); };
+  /* C-357 : le grain posé, le hasard est rendu tout de suite — pas à la fin de la tâche (la vraie app tire son grain à l'ouverture de l'Aura,
+     dans la tâche qui tire aussi la couleur du bouton : selon la vitesse de la machine, cette couleur prenait la suite du grain) */
+  const pi=CanvasRenderingContext2D.prototype.putImageData;
+  CanvasRenderingContext2D.prototype.putImageData=function(){ if(grain){ grain=false; if(v){ Math.random=v; v=null; } } return pi.apply(this,arguments); };
   /* le prototype : setEl(el) lit « --ghost-ink » juste avant de la tirer ; l'app la tire en montant #auraHelp */
   const gp=CSSStyleDeclaration.prototype.getPropertyValue;
   CSSStyleDeclaration.prototype.getPropertyValue=function(n){ if(n==='--ghost-ink') tire(); return gp.apply(this,arguments); };
