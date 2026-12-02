@@ -83,7 +83,8 @@ export function phraseFiche(p: Parole, deplie = false, membres?: readonly string
   let m: Morceau[];
   if (p.chiche) {
     const TU = 't’es pas chiche';
-    const VOUS = 'vous êtes pas chiches';
+    // C-358 (Tom, 2 déc. 2026) : « vous n’êtes pas Chiche… », C majuscule — écart nommé au prototype (C-204), qui n'est pas touché
+    const VOUS = 'vous n’êtes pas Chiches';
     if (r) m = [{ nom: from }, { t: ' me dit : ' + TU }];
     else {
       const C = W.slice();

@@ -263,3 +263,25 @@ test('la fiche à l’échelle 0,79 (330 × 714) : chaque cote en pt est celle d
     expect(new Set(a.slice(i, i + 3)).size, `trois ouvertures, la même : ${a[i]!}`).toBe(1);
   expect(b, 'à 0,79, les mêmes cotes en pt').toEqual(a);
 });
+
+test('C-358 — « vous n’êtes pas Chiches » (Tom), à la lettre, et le prototype servi avec la même phrase (écart nommé)', async ({ browser }) => {
+  // 156, « Chiche à Rachel et Marion » (CAS_FICHES) — la seule phrase de l'app qui dit « vous … Chiches »
+  const { P, A } = await fichesPilotees(browser, stockageFiches(), 156);
+  try {
+    // la sonde : l'ancien texte de retour sur la fiche
+    if (sonde('chiche-ancien'))
+      await A.evaluate(() => {
+        const q = document.querySelector('#detailPoster.fiche .fi-phrase')!;
+        const w = document.createTreeWalker(q, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode())
+          n.nodeValue = n.nodeValue!.replace('vous n’êtes pas Chiches', 'vous êtes pas chiches');
+      });
+    const a = ((await A.locator('#detailPoster.fiche .fi-phrase').textContent()) ?? '').replace(/\s+/g, ' ').trim();
+    expect(a, 'la phrase de Tom, à la lettre').toMatch(/^[A-ZÀ-ÿ][^,]* et [A-ZÀ-ÿ][^,]*, vous n’êtes pas Chiches d/);
+    expect(a, 'l’ancien texte nulle part').not.toContain('êtes pas chiches');
+    const p = ((await P.evaluate(`document.getElementById('dptQui').textContent`)) as string).replace(/\s+/g, ' ').trim();
+    expect(p, 'le prototype servi avec la même phrase (le banc, C-358)').toBe(a);
+  } finally {
+    await Promise.all([P.context().close(), A.context().close()]);
+  }
+});

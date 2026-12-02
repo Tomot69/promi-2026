@@ -95,6 +95,15 @@ export async function prototype(page: Page, ls: Record<string, string>): Promise
     // la veille coupée sur le banc (CLAUDE.md, v161 : `promi_veille_off`, comme banc_tom) — un test qui attend plus de 75 s sans toucher la verrait
     localStorage.setItem('promi_veille_off', '1');
   }, ls);
+  // C-358 — ÉCART NOMMÉ AU PROTOTYPE (Tom, 2 déc. 2026) : « vous n’êtes pas Chiches » ; le prototype n'est pas touché sur le disque, le banc lui
+  // sert la même phrase que l'app, et rien d'autre (une seule occurrence, sinon le banc s'arrête)
+  await page.route('http://127.0.0.1:8753/app.html', async (r) => {
+    const rep = await r.fetch();
+    const S = await rep.text();
+    const A = "VOUS='vous êtes pas chiches'";
+    if (S.split(A).length !== 2) throw new Error('C-358 : la phrase du prototype a changé');
+    await r.fulfill({ response: rep, body: S.replace(A, "VOUS='vous n\u2019êtes pas Chiches'") });
+  });
   await page.goto('http://127.0.0.1:8753/app.html');
   await page.waitForTimeout(9000);
   await page.evaluate(() => {
