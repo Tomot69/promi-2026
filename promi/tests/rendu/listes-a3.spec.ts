@@ -126,6 +126,13 @@ for (const theme of ['sombre', 'clair'] as const)
           });
         await page.evaluate(o);
         await page.waitForTimeout(900);
+        // l'Aura ne glisse qu'une fois sa Pelote prête (R1) : sur une machine lente elle n'est pas encore là à 900 ms — on la mesure arrivée
+        if (f === 'auraScreen')
+          await page.waitForFunction(
+            `${P_}.aura().ouvert() && !document.getElementById('auraScreen').getAnimations({ subtree: true }).some((a) => a.effect?.getTiming().iterations !== Infinity)`,
+            undefined,
+            { timeout: 30000, polling: 100 },
+          );
         r.push(
           await page.evaluate((f) => {
             const p = document.querySelector(`#${f} .enh`)!.getBoundingClientRect();

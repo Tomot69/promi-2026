@@ -30,7 +30,6 @@ interface Ile {
 const PRES = 0.93;
 /** une tranche : quelques milliers de poils (≈ 10 ms sur l'iPhone) */
 const TRANCHE = 2600;
-const TRANCHE_ILES = 1000;
 
 const bases = new WeakMap<SemisPelote, EtatPoils>();
 
@@ -181,12 +180,11 @@ export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, 
     }
     choix = t.subarray(0, k);
   }, 'état : choix');
-  // C-350 (lot 6e) : les poils des îles par tranches de 1 000 (2 600 : 33 à 59 ms par tranche au banc) — le même calcul, poil pour poil
-  const nbMax = Math.ceil(n / TRANCHE_ILES);
+  const nbMax = Math.ceil(n / TRANCHE);
   for (let q = 0; q < nbMax; q++)
     A.push(() => {
-      const de = q * TRANCHE_ILES;
-      if (de < choix.length) L.push(calculer(M, o, sousSemis(S, de, Math.min(choix.length, de + TRANCHE_ILES), choix)));
+      const de = q * TRANCHE;
+      if (de < choix.length) L.push(calculer(M, o, sousSemis(S, de, Math.min(choix.length, de + TRANCHE), choix)));
     }, 'état : îles');
   A.push(() => {
     const r = copie(bases.get(S)!);
