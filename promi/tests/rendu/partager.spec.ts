@@ -268,12 +268,17 @@ test('le R de PARTAGER : #82AEF8, calé sur les autres lettres, il clignote avec
 
 /** la feuille du navigateur, guettée : ce qu'on lui donne, et si un geste est en cours */
 const GUET = (): void => {
-  const w = window as unknown as { __feuille: Array<{ actif: boolean; type: string; octets: number }> };
+  const w = window as unknown as {
+    __feuille: Array<{ actif: boolean; type: string; octets: number }>;
+    __fichiers: File[];
+  };
   w.__feuille = [];
+  w.__fichiers = [];
   Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
   Object.defineProperty(navigator, 'share', {
     configurable: true,
     value: (d: { files?: File[] }) => {
+      (w as unknown as { __fichiers?: File[] }).__fichiers?.push(d.files![0]!);
       w.__feuille.push({
         actif: (navigator as unknown as { userActivation?: { isActive: boolean } }).userActivation?.isActive ?? true,
         type: d.files?.[0]?.type ?? 'texte',
@@ -319,6 +324,68 @@ async function centre(pg: Page, s: string): Promise<[number, number]> {
   return [r.x + r.width / 2, r.y + r.height / 2];
 }
 
+/** l'écart type des pixels de chaque fichier partagé (lus en petit) : 0 pour une image d'une seule couleur */
+const ecartType = (pg: Page, liste: string): Promise<number[]> =>
+  pg.evaluate(`Promise.all((${liste}).map(async (f) => { const b = await createImageBitmap(f); const c = document.createElement('canvas');
+    c.width = 54; c.height = 96; const g = c.getContext('2d'); g.drawImage(b, 0, 0, 54, 96); const d = g.getImageData(0, 0, 54, 96).data;
+    let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; n++; }
+    return Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); }))`);
+
+test('risque 7 du lot 6c — l’image du partage s’encode hors du fil principal ; sans ouvrier, le repli rend les mêmes pixels', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const lire = async (
+    sansOuvrier: boolean,
+  ): Promise<{ enc: { fil: number; ouvrier: number }; px: string; appels: number }> => {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      hasTouch: true,
+    });
+    await ctx.addInitScript(GUET);
+    // la sonde : l'ouvrier absent alors qu'on l'attend
+    if (sansOuvrier || sonde('partage-encode-fil'))
+      await ctx.addInitScript(() => {
+        delete (window as unknown as { OffscreenCanvas?: unknown }).OffscreenCanvas;
+      });
+    // le fil principal : chaque encodage d'un canevas y est compté
+    await ctx.addInitScript(() => {
+      const w = window as unknown as { __enc: number };
+      w.__enc = 0;
+      const tb = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, ...a: Parameters<typeof tb>) {
+        if (this.width * this.height > 2e6) w.__enc++;
+        return tb.apply(this, a);
+      };
+    });
+    const pg = await ctx.newPage();
+    await vraieApp(pg, LS('clair'));
+    await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+    await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
+    await pg.waitForFunction('window.__fichiers.length === 1', undefined, { timeout: 20000, polling: 100 });
+    // les pixels de l'image partagée (lus en entier, résumés)
+    const px =
+      (await pg.evaluate(`(async () => { const b = await createImageBitmap(window.__fichiers[0]); const c = document.createElement('canvas');
+      c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      let h = 0; for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0; return c.width + '×' + c.height + ':' + h; })()`)) as string;
+    const r = {
+      enc: ((await pg.evaluate(`${PART}.etat()`)) as { encodages: { fil: number; ouvrier: number } }).encodages,
+      px,
+      appels: (await pg.evaluate('window.__enc')) as number,
+    };
+    await ctx.close();
+    return r;
+  };
+  const a = await lire(false);
+  expect(a.enc, 'encodée par l’ouvrier').toEqual({ fil: 0, ouvrier: 1 });
+  expect(a.appels, 'aucun encodage sur le fil principal').toBe(0);
+  const b = await lire(true);
+  expect(b.enc, 'sans ouvrier : le repli sur le fil').toEqual({ fil: 1, ouvrier: 0 });
+  expect(b.px, 'les mêmes pixels, par l’ouvrier et par le repli').toBe(a.px);
+});
+
 test('l’image est bornée : 3840 au plus, 12 Mo au plus ; dix partages de suite ne laissent rien derrière eux', async ({
   browser,
 }) => {
@@ -346,6 +413,11 @@ test('l’image est bornée : 3840 au plus, 12 Mo au plus ; dix partages de suit
       b(u);
     };
   });
+  // la sonde : l'image sort blanche (le canevas vidé, comme une mémoire refusée sur l'iPhone)
+  if (sonde('partage-blanc'))
+    await ctx.addInitScript(() => {
+      CanvasRenderingContext2D.prototype.drawImage = () => {};
+    });
   const pg = await ctx.newPage();
   await vraieApp(pg, LS('clair'));
   await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
@@ -364,8 +436,12 @@ test('l’image est bornée : 3840 au plus, 12 Mo au plus ; dix partages de suit
   const f = (await pg.evaluate('window.__feuille')) as Array<{ octets: number }>;
   expect(f.length, 'dix feuilles').toBe(10);
   for (const x of f) expect(x.octets).toBeLessThan(12e6);
+  // aucun retour à blanc : chacune des dix images porte la même image, et elle n'est pas d'une seule couleur
+  expect(new Set(f.map((x) => x.octets)).size, 'dix fois la même image').toBe(1);
   expect(await pg.evaluate('window.__cv'), 'aucun canevas de plus').toBe(cv0);
   expect(await pg.evaluate('window.__url'), 'aucune adresse gardée').toBe(url0);
+  // (après le compte : la lecture crée ses propres canevas)
+  for (const e of await ecartType(pg, 'window.__fichiers')) expect(e, 'une image, pas un aplat').toBeGreaterThan(8);
   const c = (await pg.evaluate(`(() => { const c = ${PART}.image(); return [c.width, c.height]; })()`)) as number[];
   expect(Math.max(...c) * (sonde('partage-lourd') ? 2 : 1)).toBeLessThanOrEqual(3840);
   await ctx.close();

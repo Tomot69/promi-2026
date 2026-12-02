@@ -33,6 +33,7 @@ import { relever } from '../../animation/releve.ts';
 import { partagerImage, partagerTexte } from '../../natif/partage.ts';
 import { TEXTES_PARTAGER as TXT } from '../../textes/partager.ts';
 import { oublierTampons, PART_PELOTE, peindreImage, type DemandeImage } from './image.ts';
+import { encoderPng, encodages } from './encodeur.ts';
 import { brancherTourner } from './tourner.ts';
 
 export interface Partager {
@@ -227,14 +228,16 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
         return;
       }
       prepares++;
-      image().toBlob((b) => {
+      relever('Partager : image préparée', 1200);
+      // risque 7 du lot 6c : l'encodage hors du fil (encodeur.ts) ; repli au même rendu
+      encoderPng(image(), (b) => {
         if (!b || j !== jeton) return;
         const r = new FileReader();
         r.onload = () => {
           if (j === jeton && typeof r.result === 'string') pret = r.result.split(',')[1] ?? null;
         };
         r.readAsDataURL(b);
-      }, 'image/png');
+      });
     };
     h.minuteur(essai, CALME);
   }
@@ -732,6 +735,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       pret: pret != null,
       panneau: panneauOuvert,
       prepares,
+      encodages: { ...encodages },
       folio,
       vue: vueP && { ...vueP },
     }),
