@@ -68,5 +68,15 @@
     "nom": "marque-encre",
     "test": "le mot « Promi » de l’image : × 1,15",
     "defaut": "une encre qui n'est pas le jeton du mode"
+  },
+  {
+    "nom": "partage-blanc",
+    "test": "l’image est bornée",
+    "defaut": "l'image partagée sort blanche (le canevas vidé)"
+  },
+  {
+    "nom": "partage-encode-fil",
+    "test": "risque 7 du lot 6c",
+    "defaut": "l'ouvrier absent : l'encodage repasse sur le fil principal"
   }
 ]

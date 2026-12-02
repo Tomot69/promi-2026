@@ -13,5 +13,10 @@
     "nom": "nom-cercle-resseme",
     "test": "renommer un Cercle ne change ni la forme ni la place",
     "defaut": "la Toile ressemée au renommage"
+  },
+  {
+    "nom": "c346-centre",
+    "test": "C-346 — le nom long d’un Cercle sous son petit disque",
+    "defaut": "la boîte du nom reprend la largeur de son texte, centrée : il passe sur « Toi »"
   }
 ]

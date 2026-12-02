@@ -23,5 +23,10 @@
     "nom": "fiche-echelle",
     "test": "la fiche à l’échelle 0,79 (330 × 714) : chaque cote en pt est celle de 390 × 844, trois ouvertures de quatre fiches, la même (C-207, A3)",
     "defaut": "à l'échelle réduite, la ligne d'état posée 4 pt plus haut (la faute de C-207)"
+  },
+  {
+    "nom": "chiche-ancien",
+    "test": "C-358 — « vous n’êtes pas Chiches »",
+    "defaut": "l'ancien texte « vous êtes pas chiches » sur la fiche"
   }
 ]
