@@ -113,7 +113,11 @@ for (const theme of ['clair', 'sombre'] as const)
       await images(page, 60);
       // la sonde : la Pelote vide (son canevas lu une fois la carte graphique passée) — posée AVANT de la choisir : l'aperçu et le partage prennent la
       // même image d'elle, une fois (C-354)
-      if (sonde('partage-pelote-vide')) await page.evaluate(`${P_}.aura().pelote().image = () => null`);
+      // (C-359 : le partage prend l'image nette quand elle est prête — la sonde la vide aussi, le même défaut par le nouveau chemin)
+      if (sonde('partage-pelote-vide'))
+        await page.evaluate(
+          `(() => { const p = ${P_}.aura().pelote(); p.image = () => null; p.imageNette = (v, pret) => { pret(null, 1); return () => {}; }; })()`,
+        );
       if (s !== 'toile') await choisir(page, s);
       for (const [cle, W, H] of [
         ['story', 2160, 3840],
@@ -592,7 +596,7 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   await images(page, 60);
   // la sonde : l'image ignore la rotation (le juge garde la vraie pour son attendu)
   await page.evaluate(
-    `(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); ${sonde('partage-ignore-rotation') ? 'const v0 = { ...p.vue }; p.image = (v, d) => im(v0, d);' : ''} })()`,
+    `(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); window.__nette = p.imageNette; ${sonde('partage-ignore-rotation') ? 'const v0 = { ...p.vue }; p.image = (v, d) => im(v0, d); const n = p.imageNette; p.imageNette = (v, pret) => n(v0, pret);' : ''} })()`,
   );
   await choisir(page, 'pelote');
   const vue = (): Promise<{ lac: number; tan: number }> => page.evaluate(`${PART}.etat().vue`);
@@ -714,7 +718,7 @@ const ecartMaPelote = (
 ): Promise<{ apercu: number; partage: number; poils: number; source: number }> =>
   pg.evaluate(`(() => {
     const e = ${PART}.etat(), p = ${P_}.aura().pelote();
-    let src = null; p.imageNette(e.vue, (c) => { src = c; }); if (!src) src = window.__image(e.vue);
+    let src = null; (window.__nette || p.imageNette)(e.vue, (c) => { src = c; }); if (!src) src = window.__image(e.vue);
     const sg = document.createElement('canvas'); sg.width = src.width; sg.height = src.height; const sgg = sg.getContext('2d'); sgg.drawImage(src, 0, 0);
     const sd = sgg.getImageData(0, 0, sg.width, sg.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
     for (let y = 0; y < sg.height; y++) for (let x = 0; x < sg.width; x++) if (sd[(y * sg.width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -841,7 +845,7 @@ for (const theme of ['clair', 'sombre'] as const)
     await vraieApp(page, LS(theme), 123456);
     await page.evaluate(`${P_}.nav.ouvrir('partager')`);
     await images(page, 60);
-    await page.evaluate(`(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null);
+    await page.evaluate(`(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); window.__nette = p.imageNette;
       ${sonde('partage-floue') ? 'p.imageNette = (v, pret) => { pret(null, 0); return () => {}; };' : ''} })()`);
     await choisir(page, 'pelote');
     const etat = (): Promise<{
