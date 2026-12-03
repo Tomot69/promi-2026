@@ -1,0 +1,9 @@
+{
+  "decision": "Chef de chantier, 3 déc. 2026 : les chiffres du lancement relevés sur l'iPhone de Tom (8d5ac14, trois lancements à froid, 2 déc. 22 h 57 – 22 h 58) deviennent la référence ; les suivants n'en dérivent pas de plus de 200 ms.",
+  "derive_max_ms": 200,
+  "mesures": {
+    "Lancement : première image animée": [122, 86, 71],
+    "Pelote : préparée au repos": [304, 312, 283],
+    "Lancement : premier mouvement": [1577, 1558, 1543]
+  }
+}

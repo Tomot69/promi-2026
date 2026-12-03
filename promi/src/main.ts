@@ -137,7 +137,8 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     magasin,
     facade,
     nav,
-    () => prepare && !!aura && !aura.pelote().avance().prete,
+    // la préparation du LANCEMENT seulement : l'Aura ouverte la consomme (sinon la Toile attendait le plafond de 4 s — relevé de l'iPhone, 2 déc.)
+    () => prepare && !!aura && !aura.ouvert() && aura.pelote().avance().debuts <= 1 && !aura.pelote().avance().prete,
     () => {
       if (q.get('banc') == null) noterLancement('Lancement : premier mouvement', performance.now());
     },
