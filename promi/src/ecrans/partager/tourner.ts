@@ -21,7 +21,7 @@ export function brancherTourner(
     tourne(): void;
     debut(): void;
   },
-): { arreter(): void } {
+): { arreter(): void; reprendre(pid: number, p: { x: number; y: number }): void } {
   const H = horloge();
   let id: number | null = null;
   let x = 0;
@@ -68,6 +68,8 @@ export function brancherTourner(
     im = null;
   }
   zone.addEventListener('pointerdown', (e) => {
+    // C-359 suite (défaut 1, Tom, 4 déc.) : le premier doigt d'un toucher neuf repart d'un état neuf — un doigt dont le lever s'est perdu ne bloque rien
+    if (e.isPrimary) id = null;
     if (!o.actif() || id != null) return;
     const p = o.local(e);
     const c = o.centre();
@@ -122,5 +124,14 @@ export function brancherTourner(
     demander();
   }
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) zone.addEventListener(t, lever);
-  return { arreter };
+  /** deux doigts devenus un : le doigt restant reprend la rotation là où il est, sans saut (aucun élan, la vue part d'où elle est) */
+  function reprendre(pid: number, p: { x: number; y: number }): void {
+    if (!o.actif()) return;
+    arreter();
+    id = pid;
+    tp = 0;
+    x = p.x;
+    y = p.y;
+  }
+  return { arreter, reprendre };
 }

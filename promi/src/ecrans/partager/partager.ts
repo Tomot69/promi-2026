@@ -277,9 +277,10 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const)
     sh.addEventListener(
       t,
-      () => {
+      (e) => {
         tDoigt = h.maintenant();
-        if (t === 'pointerdown') doigts++;
+        // (un toucher neuf repart de zéro : un lever perdu ne laisse pas l'image en attente pour toujours)
+        if (t === 'pointerdown') doigts = e.isPrimary ? 1 : doigts + 1;
         else if (t !== 'pointermove') doigts = Math.max(0, doigts - 1);
       },
       { capture: true, passive: true },
@@ -718,8 +719,22 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       relever('Partager : la Pelote tournée', 1500);
     },
   });
+  /** C-359 suite (défaut 1, Tom, 4 déc. : « c'est bloqué une fois qu'on a déplacé ou zoomé ») — l'état des doigts remis à zéro */
+  function oublierDoigts(): void {
+    ptrs.clear();
+    base = null;
+    pince = null;
+    boug = false;
+    doigts = 0;
+  }
   zone.addEventListener('pointerdown', (e) => {
     dire(false);
+    // le premier doigt d'un toucher neuf : rien de ce qui précède ne compte (un doigt dont le lever s'est perdu restait « posé » pour toujours,
+    // et chaque doigt seul devenait un pincement — la rotation bloquée, même après avoir fermé et rouvert)
+    if (e.isPrimary) {
+      if (pince) lacherPince();
+      oublierDoigts();
+    }
     ptrs.set(e.pointerId, local(e));
     try {
       zone.setPointerCapture(e.pointerId);
@@ -786,13 +801,19 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       repeindre();
     }
     partir();
-    if (pince && ptrs.size < 2) lacherPince();
+    if (pince && ptrs.size < 2) {
+      lacherPince();
+      // deux doigts devenus un : celui qui reste reprend la rotation
+      const [r] = [...ptrs.entries()];
+      if (r && sujet() === 'pelote') tourner.reprendre(r[0], r[1]);
+    }
     // le geste fini, la Toile se rend à son échelle (nette)
     if (!ptrs.size && sujet() === 'toile' && boug) repeindre();
     if (!ptrs.size) boug = false;
   };
   zone.addEventListener('pointerup', lever);
   zone.addEventListener('pointercancel', lever);
+  zone.addEventListener('lostpointercapture', lever);
 
   // ── LES BOUTONS ──
   surToucher(ligne, () => {
@@ -845,6 +866,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     S.zoom = { zoom: 1, fx: 0, fy: 0 };
     S.zp = { z: 1, x: 0, y: 0 };
     S.tenue = null;
+    oublierDoigts();
     titre.style.opacity = '';
     if (sujet() === 'pelote' || (sujet() === 'folio' && !fiche && S.pelote)) avecPelote(paraitre);
     else paraitre();
@@ -862,7 +884,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     attenteN = null;
     if (nette) nette.c.width = nette.c.height = 0;
     nette = null;
-    pince = null;
+    oublierDoigts();
     if (retour != null) h.annuleImage(retour);
     retour = null;
     dire(false);
@@ -893,6 +915,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       zMax: zMax(),
       nette: !!nette && nette.cle === cleVue(),
       poils,
+      /** les doigts que l'aperçu croit posés (C-359 suite : zéro au repos) */
+      doigts: ptrs.size,
     }),
   };
 }

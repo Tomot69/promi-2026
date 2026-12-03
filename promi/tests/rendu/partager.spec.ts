@@ -981,3 +981,205 @@ for (const theme of ['clair', 'sombre'] as const)
       'après dix zooms, l’aperçu et l’image du partage, au pixel',
     ).toEqual({ apercu: 0, partage: 0 });
   });
+
+/**
+ * C-359 SUITE — DÉFAUT 1 (Tom, 4 déc. 2026 : « c'est bloqué une fois qu'on a déplacé ou zoomé dézoomé […] à la fermeture réouverture de page je peux
+ * même plus faire tourner la sphère »). La cause : un doigt dont le lever se perdait (Partager fermé pendant le geste, capture perdue) restait « posé »
+ * pour toujours — chaque doigt seul devenait un pincement, qui arrête la rotation ; la fermeture ne remettait pas les doigts à zéro.
+ * 200 suites de gestes tirées au hasard (graine fixée), des touchers comme ceux d'iOS (`pointerType: 'touch'`, le premier doigt `isPrimary`, un
+ * identifiant neuf à chaque doigt) : rotation, pincement, glissé à deux doigts, levers dans les deux ordres, deux doigts devenus un, toucher annulé,
+ * lever perdu, fermeture et réouverture (au milieu d'un geste aussi). Après chaque suite : un doigt seul tourne la Pelote, deux doigts la zooment, et
+ * plus aucun doigt n'est cru posé.
+ * Pourquoi les tests d'avant ne l'ont pas vu : leurs gestes finissaient toujours par leur lever, jamais deux doigts devenus un, jamais une fermeture
+ * au milieu d'un geste — et leurs événements n'avaient ni `isPrimary` ni un identifiant neuf par toucher.
+ */
+for (const q of [0, 1, 2, 3])
+  test(`C-359 suite — après tout geste, un doigt tourne la Pelote et deux doigts la zooment : 200 suites tirées au hasard, fermer et rouvrir compris (part ${String(q + 1)} sur 4)`, async ({
+    page,
+  }) => {
+    test.setTimeout(600000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await vraieApp(page, LS('sombre'), 123456);
+    await page.evaluate(`${P_}.nav.ouvrir('partager', 'pelote')`);
+    await images(page, 80);
+    // la sonde : l'état des doigts n'est jamais remis à zéro au premier doigt d'un toucher neuf
+    if (sonde('partage-doigts-colles'))
+      await page.evaluate(() =>
+        Object.defineProperty(PointerEvent.prototype, 'isPrimary', { get: () => false, configurable: true }),
+      );
+    let a = (0x2026c359 + q) >>> 0;
+    const hasard = (): number => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // un pas de geste, joué dans la page : [type, [id, dx, dy, primaire]…] — dx, dy depuis le centre de la Pelote, en pt
+    type Pas = [string, Array<[number, number, number, boolean]>];
+    const jouer = (L: Pas[]): Promise<void> =>
+      page.evaluate(
+        ([L, PART]) => {
+          const w = document.getElementById('shWrap')!;
+          const r = w.getBoundingClientRect();
+          const e = (0, eval)(PART).etat() as { zp: { x: number; y: number } };
+          const m = Math.min(r.width, r.height);
+          const cx = r.left + r.width / 2 + e.zp.x * m;
+          const cy = r.top + r.height / 2 + e.zp.y * m;
+          for (const [t, D] of L)
+            for (const [id, dx, dy, prim] of D)
+              w.dispatchEvent(
+                new PointerEvent(t, {
+                  bubbles: true,
+                  pointerId: id,
+                  pointerType: 'touch',
+                  isPrimary: prim,
+                  clientX: cx + dx,
+                  clientY: cy + dy,
+                }),
+              );
+        },
+        [L, PART] as const,
+      );
+    let id = 100;
+    const etat = (): Promise<{ vue: { lac: number }; zp: { z: number }; doigts: number }> =>
+      page.evaluate(`${PART}.etat()`);
+    const gestes = ['tourner', 'pincer', 'glisser', 'deux-un', 'annule', 'perdu', 'fermer'] as const;
+    for (let s = q * 50; s < q * 50 + Number(process.env['PROMI_SUITES'] ?? 50); s++) {
+      const n = 1 + Math.floor(hasard() * 4);
+      for (let k = 0; k < n; k++) {
+        const g = gestes[Math.floor(hasard() * gestes.length)]!;
+        const A = ++id;
+        const B = ++id;
+        const ordre = hasard() < 0.5;
+        const leve = (t: string): Pas[] =>
+          ordre
+            ? [
+                [t, [[A, -30, 0, true]]],
+                [t, [[B, 30, 0, false]]],
+              ]
+            : [
+                [t, [[B, 30, 0, false]]],
+                [t, [[A, -30, 0, true]]],
+              ];
+        if (g === 'tourner')
+          await jouer([
+            ['pointerdown', [[A, 0, 0, true]]],
+            ['pointermove', [[A, 15, 5, true]]],
+            ['pointerup', [[A, 15, 5, true]]],
+          ]);
+        else if (g === 'pincer')
+          await jouer([
+            ['pointerdown', [[A, -20, 0, true]]],
+            ['pointerdown', [[B, 20, 0, false]]],
+            [
+              'pointermove',
+              [
+                [A, -40 + hasard() * 30, 0, true],
+                [B, 40 - hasard() * 30, 0, false],
+              ],
+            ],
+            ...leve('pointerup'),
+          ]);
+        else if (g === 'glisser')
+          await jouer([
+            ['pointerdown', [[A, -20, 0, true]]],
+            ['pointerdown', [[B, 20, 0, false]]],
+            [
+              'pointermove',
+              [
+                [A, -20 + 25, 18, true],
+                [B, 20 + 25, 18, false],
+              ],
+            ],
+            ...leve('pointerup'),
+          ]);
+        else if (g === 'deux-un') {
+          await jouer([
+            ['pointerdown', [[A, -20, 0, true]]],
+            ['pointerdown', [[B, 20, 0, false]]],
+            [
+              'pointermove',
+              [
+                [A, -35, 0, true],
+                [B, 35, 0, false],
+              ],
+            ],
+            ['pointerup', [[B, 35, 0, false]]],
+          ]);
+          const v0 = (await etat()).vue.lac;
+          await jouer([['pointermove', [[A, -15, 0, true]]]]);
+          expect(
+            (await etat()).vue.lac,
+            `suite ${String(s)} : deux doigts devenus un, le doigt restant tourne`,
+          ).not.toBe(v0);
+          await jouer([['pointerup', [[A, -15, 0, true]]]]);
+        } else if (g === 'annule')
+          await jouer([
+            ['pointerdown', [[A, 0, 0, true]]],
+            ['pointerdown', [[B, 25, 0, false]]],
+            ['pointermove', [[A, 10, 0, true]]],
+            ...leve('pointercancel'),
+          ]);
+        else if (g === 'perdu')
+          // les doigts se lèvent, et iOS ne le dit pas
+          await jouer([
+            ['pointerdown', [[A, 0, 0, true]]],
+            ...(hasard() < 0.5 ? ([['pointerdown', [[B, 25, 0, false]]]] as Pas[]) : []),
+            ['pointermove', [[A, 12, 0, true]]],
+          ]);
+        else {
+          // fermer (au milieu d'un geste une fois sur deux), puis rouvrir
+          if (hasard() < 0.5)
+            await jouer([
+              ['pointerdown', [[A, 0, 0, true]]],
+              ['pointerdown', [[B, 25, 0, false]]],
+            ]);
+          await page.evaluate(`${PART}.fermer()`);
+          await images(page, 30);
+          await page.evaluate(`${P_}.nav.ouvrir('partager', 'pelote')`);
+          await images(page, 40);
+        }
+        await images(page, 2);
+      }
+      await images(page, 22);
+      // un doigt seul la tourne
+      const C = ++id;
+      const e0 = await etat();
+      await jouer([
+        ['pointerdown', [[C, 0, 0, true]]],
+        ['pointermove', [[C, 20, 0, true]]],
+      ]);
+      const e1 = await etat();
+      expect(e1.vue.lac, `suite ${String(s)} : un doigt seul tourne la Pelote`).not.toBe(e0.vue.lac);
+      expect(e1.zp.z, `suite ${String(s)} : un doigt seul ne zoome pas`).toBe(e0.zp.z);
+      await jouer([['pointerup', [[C, 20, 0, true]]]]);
+      await images(page, 22);
+      // deux doigts la zooment, et ne la tournent pas
+      const D1 = ++id;
+      const D2 = ++id;
+      await jouer([
+        ['pointerdown', [[D1, -15, 0, true]]],
+        ['pointerdown', [[D2, 15, 0, false]]],
+      ]);
+      const e2 = await etat();
+      await jouer([
+        [
+          'pointermove',
+          [
+            [D1, -30, 0, true],
+            [D2, 30, 0, false],
+          ],
+        ],
+      ]);
+      const e3 = await etat();
+      expect(e3.zp.z, `suite ${String(s)} : deux doigts zooment`).toBeGreaterThan(e2.zp.z);
+      expect(e3.vue.lac, `suite ${String(s)} : deux doigts ne tournent pas`).toBe(e2.vue.lac);
+      await jouer([
+        ['pointerup', [[D2, 30, 0, false]]],
+        ['pointerup', [[D1, -30, 0, true]]],
+      ]);
+      await images(page, 22);
+      expect((await etat()).doigts, `suite ${String(s)} : plus aucun doigt cru posé`).toBe(0);
+    }
+  });
