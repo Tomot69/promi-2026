@@ -35,7 +35,7 @@ const TXT = {
   toi: 'Toi',
   tenu: 'Ce que tu as tenu',
   onTaTenu: 'Ce qu’on t’a tenu',
-  maParole: '✦ Ma Parole !',
+  maParole: '✦ Ma Parole\u00a0!',
   etats: ['tenues', 'en cours'],
 } as const;
 
