@@ -596,7 +596,7 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   await images(page, 60);
   // la sonde : l'image ignore la rotation (le juge garde la vraie pour son attendu)
   await page.evaluate(
-    `(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); window.__nette = p.imageNette; ${sonde('partage-ignore-rotation') ? 'const v0 = { ...p.vue }; p.image = (v, d) => im(v0, d); const n = p.imageNette; p.imageNette = (v, pret) => n(v0, pret);' : ''} })()`,
+    `(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null); window.__nette = p.imageNette; ${sonde('partage-ignore-rotation') ? 'const v0 = { ...p.vue }; p.image = (v, d) => im(v0, d); const n = p.imageNette; p.imageNette = (v, pret) => n(v0, pret); const rn = p.rendreNette; p.rendreNette = () => rn(v0);' : ''} })()`,
   );
   await choisir(page, 'pelote');
   const vue = (): Promise<{ lac: number; tan: number }> => page.evaluate(`${PART}.etat().vue`);
@@ -722,7 +722,9 @@ const ecartMaPelote = (
     const sg = document.createElement('canvas'); sg.width = src.width; sg.height = src.height; const sgg = sg.getContext('2d'); sgg.drawImage(src, 0, 0);
     const sd = sgg.getImageData(0, 0, sg.width, sg.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
     for (let y = 0; y < sg.height; y++) for (let x = 0; x < sg.width; x++) if (sd[(y * sg.width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const poils = Math.max(x1 - x0 + 1, y1 - y0 + 1) / sg.width;
+    // la part des poils, lue par le juge sur la PREMIÈRE image qu'il voit, puis gardée : la Pelote ne change pas de taille en tournant
+    // (son étendue varie de 1 à 3 px sur 2 048 d'une vue à l'autre ; l'app la mesure une fois aussi, à l'ouverture)
+    const poils = (window.__poilsJuge ??= Math.max(x1 - x0 + 1, y1 - y0 + 1) / sg.width);
     const bw = document.getElementById('shWrap').getBoundingClientRect().width;
     const refaire = (W, H) => { const k = W / bw, m = Math.min(W, H), d = (m - 2 * ${MARGE_MOT} * k) * e.zp.z, cx = W / 2 + e.zp.x * m, cy = H / 2 + e.zp.y * m, c = d / poils;
       const t = document.createElement('canvas'); t.__juge = 1; t.width = W; t.height = H; const g = t.getContext('2d', { alpha: false });
@@ -859,6 +861,8 @@ for (const theme of ['clair', 'sombre'] as const)
     };
     await attendreNette();
     const fond = FOND.pelote;
+    // le juge lit la part des poils sur la première image, à l'ouverture (comme l'app : la Pelote ne change pas de taille en tournant)
+    await ecartMaPelote(page, fond);
     const z = (await page.locator('#shWrap').boundingBox())!;
     const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
     // ① la taille par défaut, lue sur les pixels de l'aperçu : les poils font le petit côté moins 12 pt de chaque côté (le mot « Promi » excepté)
@@ -1183,3 +1187,132 @@ for (const q of [0, 1, 2, 3])
       expect((await etat()).doigts, `suite ${String(s)} : plus aucun doigt cru posé`).toBe(0);
     }
   });
+
+/**
+ * C-359 SUITE — DÉFAUT 2 (Tom, 4 déc. 2026 : « la pelote doit être nette directe dans partager ma pelote en zoomant dézoomant ou déplaçant »).
+ * L'état des poils à 2 048 px est construit AVANT que Ma Pelote paraisse ; le pincement et le déplacement ne changent que l'échelle d'affichage de
+ * cette image ; la rotation la fait repeindre par la carte graphique, à chaque image. Le juge PIÈGE chaque `drawImage` de la Pelote sur l'aperçu
+ * (à la densité de l'iPhone, 3) : à chaque image d'un pincement (jusqu'en butée, en tirant au-delà), d'un déplacement et d'une rotation, au moins
+ * un pixel dessiné par pixel affiché ; la source garde la même finesse du premier au dernier dessin (rien ne passe du grossier au net à l'arrêt) ;
+ * dix ouvertures de Partager ne laissent pas de grand canevas vivant de plus.
+ */
+test('C-359 suite — Ma Pelote nette à chaque image : pincement, déplacement, rotation ; jamais du grossier au net ; mémoire bornée', async ({
+  browser,
+}) => {
+  test.setTimeout(600000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  const page = await ctx.newPage();
+  try {
+    await page.addInitScript(() => {
+      const w = window as unknown as {
+        __dessins: Array<[number, number]>;
+        __grands: Array<WeakRef<HTMLCanvasElement>>;
+      };
+      w.__dessins = [];
+      w.__grands = [];
+      const di = CanvasRenderingContext2D.prototype.drawImage as (...a: unknown[]) => void;
+      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        const s = a[0] as HTMLCanvasElement;
+        // la Pelote sur l'aperçu : une source de plus de 900 px posée en carré (5 arguments) sur #shCanvas
+        if (
+          this.canvas.id === 'shCanvas' &&
+          a.length === 5 &&
+          s instanceof HTMLCanvasElement &&
+          s.width > 900 &&
+          s.width === s.height
+        )
+          w.__dessins.push([s.width, a[3] as number]);
+        di.apply(this, a);
+      } as typeof CanvasRenderingContext2D.prototype.drawImage;
+      const ce = document.createElement.bind(document);
+      document.createElement = ((t: string, o?: ElementCreationOptions) => {
+        const e = ce(t, o);
+        if (t === 'canvas') w.__grands.push(new WeakRef(e as HTMLCanvasElement));
+        return e;
+      }) as typeof document.createElement;
+    });
+    await vraieApp(page, LS('sombre'), 123456);
+    // la sonde : l'image nette jamais prête — l'aperçu garde l'image de l'Aura, grossière au zoom
+    if (sonde('partage-grossiere'))
+      await page.evaluate(
+        `(() => { const p = ${P_}.aura().pelote(); p.imageNette = (v, pret) => { pret(null, 0); return () => {}; }; p.rendreNette = () => null; })()`,
+      );
+    await page.evaluate(`${P_}.nav.ouvrir('partager', 'pelote')`);
+    await images(page, 80);
+    const z = (await page.locator('#shWrap').boundingBox())!;
+    const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
+    const ev = (t: string, id: number, x: number, y: number, prim: boolean): Promise<void> =>
+      page.evaluate(
+        ([t, id, x, y, prim]) => {
+          document.getElementById('shWrap')!.dispatchEvent(
+            new PointerEvent(t, {
+              bubbles: true,
+              pointerId: id,
+              pointerType: 'touch',
+              isPrimary: prim,
+              clientX: x,
+              clientY: y,
+            }),
+          );
+        },
+        [t, id, x, y, prim] as const,
+      );
+    // le pincement, image par image, jusqu'au-delà de la butée haute
+    await ev('pointerdown', 1, cx - 10, cy, true);
+    await ev('pointerdown', 2, cx + 10, cy, false);
+    for (let i = 1; i <= 40; i++) {
+      await ev('pointermove', 1, cx - 10 - i * 6, cy, true);
+      await ev('pointermove', 2, cx + 10 + i * 6, cy, false);
+      await images(page, 1);
+    }
+    // le déplacement, image par image
+    for (let i = 1; i <= 20; i++) {
+      await ev('pointermove', 1, cx - 250 + i * 3, cy + i * 2, true);
+      await ev('pointermove', 2, cx + 250 + i * 3, cy + i * 2, false);
+      await images(page, 1);
+    }
+    await ev('pointerup', 2, cx + 310, cy + 40, false);
+    await ev('pointerup', 1, cx - 190, cy + 40, true);
+    await images(page, 40);
+    // la rotation, image par image (un doigt sur la Pelote, là où elle est)
+    const e = (await page.evaluate(`${PART}.etat()`)) as { zp: { x: number; y: number } };
+    const m = Math.min(z.width, z.height);
+    const [px, py] = [cx + e.zp.x * m, cy + e.zp.y * m];
+    await ev('pointerdown', 3, px, py, true);
+    for (let i = 1; i <= 20; i++) {
+      await ev('pointermove', 3, px + i * 3, py + i, true);
+      await images(page, 1);
+    }
+    await ev('pointerup', 3, px + 60, py + 20, true);
+    await images(page, 60);
+    const D = (await page.evaluate('window.__dessins')) as Array<[number, number]>;
+    expect(D.length, 'des dessins de la Pelote relevés').toBeGreaterThan(60);
+    const grossiers = D.filter(([sw, dw]) => sw < dw - 0.5);
+    expect(grossiers.length, 'au moins un pixel dessiné par pixel affiché, à chaque image').toBe(0);
+    expect(
+      new Set(D.map(([sw]) => sw)).size,
+      'la même finesse du premier au dernier dessin : rien ne passe du grossier au net',
+    ).toBe(1);
+    // dix ouvertures de Partager : aucun grand canevas vivant de plus
+    const grands = (): Promise<number> =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __grands: Array<WeakRef<HTMLCanvasElement>> }).__grands.filter((r) => {
+            const c = r.deref();
+            return !!c && c.width * c.height >= 2048 * 2048 && (c.isConnected || c.width > 0);
+          }).length,
+      );
+    await page.evaluate(`${PART}.fermer()`);
+    await images(page, 40);
+    const g0 = await grands();
+    for (let k = 0; k < 10; k++) {
+      await page.evaluate(`${P_}.nav.ouvrir('partager', 'pelote')`);
+      await images(page, 60);
+      await page.evaluate(`${PART}.fermer()`);
+      await images(page, 30);
+    }
+    expect(await grands(), 'dix ouvertures : pas un grand canevas de plus').toBeLessThanOrEqual(g0);
+  } finally {
+    await ctx.close();
+  }
+});

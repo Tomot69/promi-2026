@@ -63,6 +63,7 @@ export interface HotePartager {
     image(v: VuePelote, dans: HTMLCanvasElement | null): HTMLCanvasElement | null;
     preparerImage(pret: () => void): void;
     imageNette(v: VuePelote, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
+    rendreNette(v: VuePelote): HTMLCanvasElement | null;
     vue: VuePelote;
   } | null;
 }
@@ -182,7 +183,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
    */
   let nette: { c: HTMLCanvasElement; cle: string; poils: number } | null = null;
   /** C-359 : les bornes du zoom (de la taille par défaut), comme demandées ; le retour amorti aux butées (s) */
-  const ZOOM = { min: 0.6, max: 2.5, retour: 0.28 } as const;
+  const ZOOM = { min: 0.6, max: 2.5, retour: 0.28, marge: 1.08 } as const;
   /** le pincement en cours (deux doigts : leur écart, leur milieu, le zoom et le centre au départ) ; le retour amorti en cours */
   let pince: { d: number; m: { x: number; y: number }; z: number; c: { x: number; y: number } } | null = null;
   let retour: number | null = null;
@@ -229,13 +230,23 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       });
     }, 250);
   }
-  /** le zoom le plus fort qui reste net : un pixel dessiné au moins par pixel affiché (la borne de 2 048 px) */
-  const zMax = (): number => {
+  /** le zoom le plus fort qui reste net : un pixel dessiné au moins par pixel affiché (la borne de 2 048 px) — JAMAIS dépassé, même en tirant */
+  const zNet = (): number => {
     const d0 = placeMaPelote({ W: boite.w, H: boite.h, k: 1, zp: { z: 1, x: 0, y: 0 } }).d * dpr();
-    return Math.min(ZOOM.max, (PART_COTE * poilsPoses()) / d0);
+    return (PART_COTE * poilsPoses()) / d0;
   };
+  /** la butée haute au repos : sous le zoom net d'une marge, pour que l'élastique au-delà reste net (C-359 suite, défaut 2) */
+  const zMax = (): number => Math.min(ZOOM.max, zNet() / ZOOM.marge);
   function sourcePelote(): HTMLCanvasElement | null {
     if (nette && nette.cle === cleVue()) return nette.c;
+    // C-359 suite (défaut 2) : l'état net construit, la vue a tourné — la carte la repeint, nette, tout de suite
+    if (nette && vueP) {
+      const c = hote.pelote()?.rendreNette({ ...vueP });
+      if (c) {
+        nette = { c, cle: cleVue(), poils: nette.poils };
+        return c;
+      }
+    }
     if (srcOk) return srcP;
     const P = hote.pelote();
     if (!P) return null;
@@ -586,7 +597,22 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     else
       P.preparerImage(() => {
         srcOk = false;
-        f();
+        // C-359 suite (défaut 2, Tom : « nette directe ») : Ma Pelote ne paraît que nette — l'état à 2 048 px se construit d'abord (par tranches)
+        if (sujet() !== 'pelote') {
+          f();
+          return;
+        }
+        vueP ??= { lac: P.vue.lac, tan: P.vue.tan };
+        const cle = cleVue();
+        annuleNette?.();
+        annuleNette = P.imageNette({ ...vueP }, (c, pl) => {
+          annuleNette = null;
+          if (c && pl && cle === cleVue()) {
+            nette = { c, cle, poils: pl };
+            poils = pl;
+          }
+          f();
+        });
       });
   }
 
@@ -670,7 +696,15 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   function suivrePince(): void {
     if (!pince || ptrs.size < 2) return;
     const c = milieu();
-    const z = Math.exp(elastique(Math.log((pince.z * c.d) / pince.d), Math.log(ZOOM.min), Math.log(zMax())));
+    // en haut, l'élastique tend vers le zoom net sans jamais l'atteindre (la même résistance au départ : le tiers) — net à chaque image
+    const v = Math.log((pince.z * c.d) / pince.d);
+    const hb = Math.log(zMax());
+    const L = Math.log(zNet());
+    const z = Math.exp(
+      v > hb && L > hb
+        ? hb + (L - hb) * (1 - Math.exp(-(v - hb) / (3 * (L - hb))))
+        : elastique(v, Math.log(ZOOM.min), hb),
+    );
     const r = z / pince.z;
     const m = minS();
     const x = (c.x + (pince.c.x - pince.m.x) * r - boite.w / 2) / m;

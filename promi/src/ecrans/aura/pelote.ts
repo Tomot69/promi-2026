@@ -152,6 +152,12 @@ export interface Pelote {
    * réglage de taille, `css`, existe). `pret(c)` : le canevas, ou null (pas de carte graphique : l'aperçu garde l'image de l'Aura). Rend l'annulation.
    */
   imageNette(v: { lac: number; tan: number }, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
+  /**
+   * C-359 suite (défaut 2, Tom, 4 déc. : « nette directe ») — l'état à 2 048 px une fois construit (`imageNette`), la Pelote repeinte sous la vue `v`
+   * par la carte graphique seule, tout de suite (aucun calcul des poils) : le canevas même de la carte (il garde son image), ou null si l'état n'est
+   * pas (ou plus) construit pour cette Pelote.
+   */
+  rendreNette(v: { lac: number; tan: number }): HTMLCanvasElement | null;
   /** l'image partagée (lot 6c) : la Pelote prête, sans ouvrir l'Aura, puis `pret` */
   preparerImage(pret: () => void): void;
   /** le juge : où en est la préparation d'avance */
@@ -944,6 +950,16 @@ export function monterPelote(h: HotePelote): Pelote {
 
   /** C-359 : l'image nette du partage, et son jeton (une demande neuve annule la précédente) */
   let NETTE: { cle: string; c: HTMLCanvasElement; poils: number } | null = null;
+  /** l'état à 2 048 px, gardé vivant : sa base (la Pelote, sans la vue), ses options, le canevas que le moteur peint, la part de ses poils */
+  let NETTE_VIVE: { base: string; o: OptionsPelote; cv: HTMLCanvasElement; poils: number } | null = null;
+  const baseNette = (): string => [cleAvance(), TRACES.length].join('|');
+  /** la Pelote nette sous la vue `v`, par la carte seule (rien d'autre n'est recalculé) */
+  function rendreVive(v: { lac: number; tan: number }): HTMLCanvasElement | null {
+    if (!NETTE_VIVE || NETTE_VIVE.base !== baseNette() || !PEL.gl) return null;
+    const o = { ...NETTE_VIVE.o, lac: v.lac, tan: v.tan };
+    if (!M().peintGL(NETTE_VIVE.cv, o)) return null;
+    return (NETTE_VIVE.cv as HTMLCanvasElement & { __glc?: HTMLCanvasElement }).__glc ?? null;
+  }
   let jetonN = 0;
   /** le nom de chaque étape d'une ouverture (le relevé de l'iPhone : quelle étape a pris le temps) */
   const NOMS_ETAPES = new WeakMap<() => unknown, string>();
@@ -1131,6 +1147,13 @@ export function monterPelote(h: HotePelote): Pelote {
         pret(NETTE.c, NETTE.poils);
         return () => {};
       }
+      // l'état déjà construit : la carte seule repeint sous cette vue, tout de suite
+      const vive = rendreVive(v);
+      if (vive && NETTE_VIVE) {
+        NETTE = { cle, c: vive, poils: NETTE_VIVE.poils };
+        pret(vive, NETTE_VIVE.poils);
+        return () => {};
+      }
       const S0 = semis();
       const S2: SemisPelote = { ...S0 };
       delete S2['__st'];
@@ -1159,20 +1182,24 @@ export function monterPelote(h: HotePelote): Pelote {
         const boite = document.createElement('div');
         const cvG = document.createElement('canvas');
         boite.appendChild(cvG);
-        const ok = M().peintGL(cvG, o2);
+        // deux fois : le tout premier rendu d'un état neuf diffère d'un pixel des suivants (relevé) — on mesure sur un rendu posé
+        const ok = M().peintGL(cvG, o2) && M().peintGL(cvG, o2);
         const glc = (cvG as HTMLCanvasElement & { __glc?: HTMLCanvasElement }).__glc;
         if (!ok || !glc) {
           pret(null, 0);
           return;
         }
+        // une copie le temps de mesurer la part des poils (rendue ensuite : la mémoire reste bornée au canevas de la carte)
         const c = document.createElement('canvas');
         c.width = glc.width;
         c.height = glc.height;
         c.getContext('2d', { willReadFrequently: true })?.drawImage(glc, 0, 0);
         FIN = { c, x0: c.width, x1: -1, y0: c.height, y1: -1, y: 0 };
+        VIVE = { cv: cvG, glc };
       });
       // la part du canevas que ses poils occupent, lue sur CETTE image (ses pointes ne sont pas celles de l'image de l'Aura), par bandes de 256 rangées
       let FIN: { c: HTMLCanvasElement; x0: number; x1: number; y0: number; y1: number; y: number } | null = null;
+      let VIVE: { cv: HTMLCanvasElement; glc: HTMLCanvasElement } | null = null;
       for (let b = 0; b < PART_COTE; b += 256)
         E.push(() => {
           if (!FIN) return;
@@ -1193,8 +1220,13 @@ export function monterPelote(h: HotePelote): Pelote {
       E.push(() => {
         if (!FIN) return;
         const poils = FIN.x1 < 0 ? 0 : Math.max(FIN.x1 - FIN.x0 + 1, FIN.y1 - FIN.y0 + 1) / FIN.c.width;
-        NETTE = { cle, c: FIN.c, poils };
-        pret(FIN.c, poils);
+        FIN.c.width = FIN.c.height = 0;
+        if (!VIVE) return;
+        NETTE_VIVE = { base: baseNette(), o: o2, cv: VIVE.cv, poils };
+        // (la carte a pu repeindre pour l'Aura pendant la mesure : on repeint sous cette vue)
+        const c = rendreVive(v) ?? VIVE.glc;
+        NETTE = { cle, c, poils };
+        pret(c, poils);
       });
       let i = 0;
       const suite = (): void => {
@@ -1216,6 +1248,11 @@ export function monterPelote(h: HotePelote): Pelote {
       return () => {
         if (j === jetonN) jetonN++;
       };
+    },
+    rendreNette(v) {
+      const c = rendreVive(v);
+      if (c && NETTE_VIVE) NETTE = { cle: [cleAvance(), v.lac.toFixed(4), v.tan.toFixed(4), TRACES.length].join('|'), c, poils: NETTE_VIVE.poils };
+      return c;
     },
     preparerImage(pret) {
       if (PEL.pret && clePrete === cleAvance()) {

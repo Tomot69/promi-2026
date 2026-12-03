@@ -93,5 +93,10 @@
     "nom": "partage-doigts-colles",
     "test": "C-359 suite — après tout geste, un doigt tourne la Pelote et deux doigts la zooment : 200 suites tirées au hasard, fermer et rouvrir compris (part 1 sur 4)",
     "defaut": "l'état des doigts n'est jamais remis à zéro au premier doigt d'un toucher neuf : un lever perdu laisse un doigt « posé », chaque doigt seul devient un pincement"
+  },
+  {
+    "nom": "partage-grossiere",
+    "test": "C-359 suite — Ma Pelote nette à chaque image : pincement, déplacement, rotation",
+    "defaut": "l'image nette jamais prête : l'aperçu garde l'image de l'Aura, grossière quand on zoome"
   }
 ]
