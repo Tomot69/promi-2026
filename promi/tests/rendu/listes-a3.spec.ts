@@ -152,7 +152,9 @@ for (const theme of ['sombre', 'clair'] as const)
 
 /** la première hypothèse du rouge de la CI (2 déc.) : des polices en retard laisseraient le X à une place mesurée sur la police de repli — polices
  *  retardées de 3 s à 330 : une fois arrivées, le X de l'Aura est à la place qu'il a quand elles sont là d'emblée */
-test('A3 : polices retardées de 3 s à 330 — une fois arrivées, le X de l’Aura est à sa place', async ({ browser }) => {
+test('A3 : polices retardées (3 s au moins, jusqu’à la Pelote prête) à 330 — une fois arrivées, le X de l’Aura est à sa place', async ({
+  browser,
+}) => {
   test.setTimeout(180000);
   const ls = { ...stockageFiches(), promi_prenom: 'Tom', promi_theme: 'dark' };
   const lire = async (retard: boolean): Promise<number[]> => {
@@ -175,9 +177,18 @@ test('A3 : polices retardées de 3 s à 330 — une fois arrivées, le X de l’
         } as typeof a;
       });
     const page = await ctx.newPage();
+    // les polices retenues 3 s AU MOINS, et jusqu'à ce que la Pelote soit prête (l'Aura ne glisse qu'alors, R1) : sur une machine lente (la CI
+    // Linux, sans carte graphique), la préparation dépasse 3 s — les polices arrivaient AVANT l'Aura, et la sonde n'était plus prise
     if (retard)
       await page.route('**/*.woff2', async (r) => {
         await new Promise((ok) => setTimeout(ok, 3000));
+        await page
+          .waitForFunction(`${P_}?.aura?.()?.pelote?.()?.avance?.()?.prete === true`, undefined, {
+            timeout: 30000,
+            polling: 100,
+          })
+          .catch(() => undefined);
+        await new Promise((ok) => setTimeout(ok, 600));
         await r.continue();
       });
     // l'Aura touchée dès que l'app est là (sans le temps d'attente de `vraieApp`) : elle se pose pendant que les polices sont encore en route
