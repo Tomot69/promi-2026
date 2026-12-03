@@ -37,6 +37,20 @@
  "moteur/repris/pelote-moteur.js": {
   "source": "app.html#lot-AURA-PELOTE-MOTEUR",
   "sha256": "84dbd8f4d957fea15a66a01c09f9301f3962a0bbbd3c2e16a20afc055091c760",
-  "octets": 205388
+  "octets": 205388,
+  "ecart": {
+   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique.",
+   "sha256": "a15baf50687c4b601e1a568aeac7008e2df3b1663e582f1b09bb917b1889d73b",
+   "remplacements": [
+    [
+     "var D=2, DENS=D, TAU=6.283185307179586;",
+     "var D=2, TAU=6.283185307179586;"
+    ],
+    [
+     "function peint(cv,o){\n  var D=o.dens>0?o.dens:DENS;   /* C-359 (Tom, 3 déc. 2026) : le réglage de taille du canevas — la densité ; seule l'image nette du partage le pose */\n",
+     "function peint(cv,o){\n"
+    ]
+   ]
+  }
  }
 }

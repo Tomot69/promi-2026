@@ -149,7 +149,7 @@ function m_poli(G,x,y,z){
    versement, par un OR. Sans ca, 4 couleurs x 6 marches x 3 tailles x 8
    orientations x 6 niveaux faisaient 3 456 tampons ; il y en a 144.
    ════════════════════════════════════════════════════════════════════════════ */
-var D=2, TAU=6.283185307179586;
+var D=2, DENS=D, TAU=6.283185307179586;
 
 /* ⚑ 22 SEPTEMBRE 2026 — POURQUOI ON VOYAIT LA PEAU ENTRE LES POILS. C'EST ICI.
    `atlasAlpha` dessine le poil UNE FOIS en blanc plein, puis en tire NIV tampons, un par
@@ -1243,6 +1243,7 @@ function champPoil(x,y,z,t,B,TR){
 var SIX=[[0.34,0.30],[1.42,0.58],[2.31,0.86],[3.55,0.44],[4.48,0.72],[5.63,0.94]];
 
 function peint(cv,o){
+  var D=o.dens>0?o.dens:DENS;   /* C-359 (Tom, 3 déc. 2026) : le réglage de taille du canevas — la densité ; seule l'image nette du partage le pose */
   var CSS=o.css||520, W=CSS*D;
   var g=null;
   if(!o.seulementEtat){   /* v125 : `seulementEtat` — on ne veut que l'état des poils et la table des couleurs (pour la carte graphique) : le canevas n'est pas touché */

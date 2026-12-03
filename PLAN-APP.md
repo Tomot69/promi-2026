@@ -394,3 +394,4 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 - C-338 : le secours au processeur de la Pelote garde la composition d'avant v202a (exception acceptée par le chef de chantier, 29 nov. 2026, bornée :
   seulement si WebGL 2 est absent ; le relevé dit lequel peint).
 - Déjà reportés : C-175, C-241, C-272 (Q573, Q575, Q577, Q580).
+- C-359 (Tom, 3 déc. 2026) : ÉCART NOMMÉ — `pelote-moteur.js` n'est plus repris octet pour octet : deux lignes, la densité `o.dens` de `peint` (un réglage de taille du canevas, pour la Pelote nette du partage). Sans `dens`, le rendu est celui d'avant (l'Aura au pixel, ses 23 sondes). `repris.json` porte l'écart et le test le défait pour retrouver la pièce d'origine.

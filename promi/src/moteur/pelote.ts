@@ -103,6 +103,22 @@ export function reglerPelote(r: ReglagesPelote): void {
   if (r.perdu) w._auraPreInvalide = r.perdu;
 }
 
+/**
+ * C-359 — dessine avec l'épaisseur du poil multipliée par `k` (le réglage `epaisseur` que le moteur lit déjà), le temps de `f` seulement ; le réglage
+ * d'avant est rendu, même si `f` échoue
+ */
+export function avecEpaisseur<T>(k: number, f: () => T): T {
+  const w = window as unknown as FenetrePelote;
+  const av = w._peloteReglage;
+  w._peloteReglage = { facteur: av?.facteur ?? 1, doux: av?.doux ?? false, epaisseur: (av?.epaisseur ?? 1) * k };
+  try {
+    return f();
+  } finally {
+    if (av) w._peloteReglage = av;
+    else delete w._peloteReglage;
+  }
+}
+
 /** ce que le peintre WebGL dit de lui (le relevé, `?mesure=1`) */
 export function etatGLPelote(): unknown {
   const f = (window as unknown as FenetrePelote)._peloteGLEtat;

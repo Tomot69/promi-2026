@@ -35,6 +35,10 @@ export interface DemandeImage {
   /** un dessin partagé seul (C-068) : le dessin, la nature, la mention */
   dessin: { d: Dessin; nature: string; mention: boolean } | null;
   imagePelote: () => HTMLCanvasElement | null;
+  /** C-359 : Ma Pelote zoomée et déplacée — `z` le zoom (1 = la taille par défaut), `x`, `y` le centre décalé, en fraction du petit côté */
+  zp: { z: number; x: number; y: number };
+  /** la part du côté du canevas de la Pelote que ses poils occupent (le diamètre de la Pelote, pointes comprises) */
+  poils: number;
   /** le mot du Folio vide */
   vide: string;
 }
@@ -172,16 +176,22 @@ function folio(
   return F;
 }
 
-/** la Pelote dans l'image : sa part du petit côté (le canevas de la boule, ses pointes comprises) */
-export const PART_PELOTE = 0.78;
+/** C-359 (Tom, 2 déc. 2026 : « fais la plus grosse de base ya la place en laissant espaces au bord ») — par défaut, la Pelote, pointes comprises,
+ *  remplit le petit côté de l'image moins la marge du mot « Promi » (MARQUE.x), de chaque côté */
+export function placeMaPelote(o: Pick<DemandeImage, 'W' | 'H' | 'k' | 'zp'>): { cx: number; cy: number; d: number } {
+  const m = Math.min(o.W, o.H);
+  return { cx: o.W / 2 + o.zp.x * m, cy: o.H / 2 + o.zp.y * m, d: (m - 2 * MARQUE.x * o.k) * o.zp.z };
+}
 function pelote(g: CanvasRenderingContext2D, o: DemandeImage): void {
   g.fillStyle = o.fondClair ? palette.creme95 : palette.brun03;
   g.fillRect(0, 0, o.W, o.H);
   const src = o.imagePelote();
   if (!src?.width) return;
-  const k = (Math.min(o.W, o.H) * PART_PELOTE) / Math.max(src.width, src.height);
+  const P = placeMaPelote(o);
+  // le canevas de la boule : ses poils en occupent `poils` ; il se pose pour que ses poils fassent le diamètre voulu
+  const c = P.d / (o.poils || 1);
   g.imageSmoothingQuality = 'high';
-  g.drawImage(src, (o.W - src.width * k) / 2, (o.H - src.height * k) / 2, src.width * k, src.height * k);
+  g.drawImage(src, P.cx - c / 2, P.cy - c / 2, c, c);
 }
 
 /**

@@ -29,10 +29,11 @@ import { toast } from '../feuilles/feuilles.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { mouvementPlie, reduit } from '../../animation/plie.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { relever } from '../../animation/releve.ts';
+import { noterTravail, relever } from '../../animation/releve.ts';
 import { partagerImage, partagerTexte } from '../../natif/partage.ts';
 import { TEXTES_PARTAGER as TXT } from '../../textes/partager.ts';
-import { oublierTampons, PART_PELOTE, peindreImage, type DemandeImage } from './image.ts';
+import { oublierTampons, peindreImage, placeMaPelote, type DemandeImage } from './image.ts';
+import { PART_COTE } from '../aura/pelote.ts';
 import { encoderPng, encodages } from './encodeur.ts';
 import { brancherTourner } from './tourner.ts';
 
@@ -61,6 +62,7 @@ export interface HotePartager {
   pelote(): {
     image(v: VuePelote, dans: HTMLCanvasElement | null): HTMLCanvasElement | null;
     preparerImage(pret: () => void): void;
+    imageNette(v: VuePelote, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
     vue: VuePelote;
   } | null;
 }
@@ -108,6 +110,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     place: { r: 1, c: 0 },
     zoom: { zoom: 1, fx: 0, fy: 0 },
     tenue: null as { x: number; y: number } | null,
+    /** C-359 : Ma Pelote zoomée et déplacée (1 = la taille par défaut ; le centre décalé, en fraction du petit côté) */
+    zp: { z: 1, x: 0, y: 0 },
   };
   /** le partage d'une fiche (C-097, v117) : une parole, ou un Cercle */
   let fiche: { id?: number; cercle?: string } | null = null;
@@ -160,6 +164,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       tenue: S.tenue,
       dessin: dessinSeul(),
       imagePelote: sourcePelote,
+      zp: S.zp,
+      poils: poilsPoses(),
       vide: TXT.vide,
     };
   }
@@ -170,7 +176,66 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   let vueP: VuePelote | null = null;
   let srcP: HTMLCanvasElement | null = null;
   let srcOk = false;
+  /**
+   * C-359 — LA PELOTE NETTE : l'image de l'Aura (592 px) étirée ne se lit plus agrandie ; au repos, sous la vue du moment, la Pelote est redessinée
+   * à 2 048 px (`imageNette`, par tranches) et remplace l'image d'un coup, à la même place et à la même taille — rien ne saute
+   */
+  let nette: { c: HTMLCanvasElement; cle: string; poils: number } | null = null;
+  /** C-359 : les bornes du zoom (de la taille par défaut), comme demandées ; le retour amorti aux butées (s) */
+  const ZOOM = { min: 0.6, max: 2.5, retour: 0.28 } as const;
+  /** le pincement en cours (deux doigts : leur écart, leur milieu, le zoom et le centre au départ) ; le retour amorti en cours */
+  let pince: { d: number; m: { x: number; y: number }; z: number; c: { x: number; y: number } } | null = null;
+  let retour: number | null = null;
+  let annuleNette: (() => void) | null = null;
+  let attenteN: number | null = null;
+  /** la part du côté du canevas de la Pelote que ses poils occupent, lue une fois sur l'image (la même à toute taille) */
+  let poils = 0;
+  /** la part des poils de l'image posée : la nette, ou celle de l'Aura (chacune lue sur elle-même — ses poils font toujours le même diamètre) */
+  const poilsPoses = (): number => (nette && nette.cle === cleVue() ? nette.poils : poils) || 0.8;
+  const cleVue = (): string => (vueP ? `${vueP.lac.toFixed(4)}|${vueP.tan.toFixed(4)}` : '');
+  function mesurerPoils(c: HTMLCanvasElement): number {
+    const g = c.getContext('2d');
+    if (!g || !c.width) return 0;
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width,
+      x1 = -1,
+      y0 = c.height,
+      y1 = -1;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++)
+        if (d[(y * c.width + x) * 4 + 3]! > 8) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    return x1 < 0 ? 0 : Math.max(x1 - x0 + 1, y1 - y0 + 1) / c.width;
+  }
+  /** la Pelote nette se demande au repos (aucun doigt, aucun élan, aucun pincement qui revient) */
+  function demanderNette(): void {
+    if (sujet() !== 'pelote' || !vueP || nette?.cle === cleVue()) return;
+    if (attenteN != null) h.annuleMinuteur(attenteN);
+    attenteN = h.minuteur(() => {
+      attenteN = null;
+      const P = hote.pelote();
+      if (!P || !vueP || ptrs.size || retour != null || sh.hidden) return;
+      const cle = cleVue();
+      annuleNette?.();
+      annuleNette = P.imageNette({ ...vueP }, (c, pl) => {
+        annuleNette = null;
+        if (!c || !pl || cle !== cleVue()) return;
+        nette = { c, cle, poils: pl };
+        apercu();
+      });
+    }, 250);
+  }
+  /** le zoom le plus fort qui reste net : un pixel dessiné au moins par pixel affiché (la borne de 2 048 px) */
+  const zMax = (): number => {
+    const d0 = placeMaPelote({ W: boite.w, H: boite.h, k: 1, zp: { z: 1, x: 0, y: 0 } }).d * dpr();
+    return Math.min(ZOOM.max, (PART_COTE * poilsPoses()) / d0);
+  };
   function sourcePelote(): HTMLCanvasElement | null {
+    if (nette && nette.cle === cleVue()) return nette.c;
     if (srcOk) return srcP;
     const P = hote.pelote();
     if (!P) return null;
@@ -179,6 +244,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     if (c) {
       srcP = c;
       srcOk = true;
+      if (!poils) poils = mesurerPoils(c);
     }
     return c;
   }
@@ -187,6 +253,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     const k = dpr();
     folio = peindreImage(c, demande(Math.round(boite.w * k), Math.round(boite.h * k), k, 'apercu'), facade, dessinDe);
     perimer();
+    demanderNette();
   }
   function image(): HTMLCanvasElement {
     const { W, H } = taille(S.format);
@@ -228,9 +295,12 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
         return;
       }
       prepares++;
-      relever('Partager : image préparée', 1200);
-      // risque 7 du lot 6c : l'encodage hors du fil (encodeur.ts) ; repli au même rendu
-      encoderPng(image(), (b) => {
+      // risque 7 du lot 6c : l'encodage hors du fil (encodeur.ts) ; repli au même rendu. R3 : le travail sur le fil, noté à part (un relevé d'images
+      // l'aurait laissé écraser par le suivant — vécu sur l'iPhone, 2 déc.)
+      const t0 = performance.now();
+      const im = image();
+      const t1 = performance.now();
+      encoderPng(im, (b) => {
         if (!b || j !== jeton) return;
         const r = new FileReader();
         r.onload = () => {
@@ -238,6 +308,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
         };
         r.readAsDataURL(b);
       });
+      noterTravail('Partager : image préparée', performance.now() - t0, [t1 - t0, performance.now() - t1]);
     };
     h.minuteur(essai, CALME);
   }
@@ -570,12 +641,74 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       apercu();
     });
   };
+  // ── C-359 : MA PELOTE AU PINCEMENT, COMME PHOTOS — deux doigts : pincer zoome autour du point entre eux, glisser déplace ; au-delà d'une butée le geste
+  // résiste (élastique), lâché il y revient en douceur ; un doigt seul ne zoome jamais, deux doigts ne tournent jamais ──
+  const minS = (): number => Math.min(boite.w, boite.h);
+  /** au-delà d'une butée, le tiers du dépassement */
+  const elastique = (v: number, a: number, b: number): number =>
+    v < a ? a - (a - v) / 3 : v > b ? b + (v - b) / 3 : v;
+  const borneZp = (z: { z: number; x: number; y: number }): { z: number; x: number; y: number } => {
+    const m = minS();
+    const zz = Math.min(zMax(), Math.max(ZOOM.min, z.z));
+    return {
+      z: zz,
+      x: Math.min(boite.w / 2 / m, Math.max(-boite.w / 2 / m, z.x)),
+      y: Math.min(boite.h / 2 / m, Math.max(-boite.h / 2 / m, z.y)),
+    };
+  };
+  function pincer(): void {
+    if (ptrs.size < 2) return;
+    tourner.arreter();
+    if (retour != null) h.annuleImage(retour);
+    retour = null;
+    const c = milieu();
+    const P = placeMaPelote({ W: boite.w, H: boite.h, k: 1, zp: S.zp });
+    pince = { d: c.d || 1, m: { x: c.x, y: c.y }, z: S.zp.z, c: { x: P.cx, y: P.cy } };
+    relever('Partager : la Pelote pincée', 1500);
+  }
+  function suivrePince(): void {
+    if (!pince || ptrs.size < 2) return;
+    const c = milieu();
+    const z = Math.exp(elastique(Math.log((pince.z * c.d) / pince.d), Math.log(ZOOM.min), Math.log(zMax())));
+    const r = z / pince.z;
+    const m = minS();
+    const x = (c.x + (pince.c.x - pince.m.x) * r - boite.w / 2) / m;
+    const y = (c.y + (pince.c.y - pince.m.y) * r - boite.h / 2) / m;
+    S.zp = {
+      z,
+      x: elastique(x, -boite.w / 2 / m, boite.w / 2 / m),
+      y: elastique(y, -boite.h / 2 / m, boite.h / 2 / m),
+    };
+    repeindre();
+  }
+  /** les doigts levés (ou repris par iOS) : la Pelote revient dans ses butées en douceur, puis se redessine nette */
+  function lacherPince(): void {
+    pince = null;
+    const de = { ...S.zp };
+    const vers = borneZp(de);
+    if (vers.z === de.z && vers.x === de.x && vers.y === de.y) {
+      repeindre();
+      return;
+    }
+    const t0 = h.maintenant();
+    const pas = (): void => {
+      const u = Math.min(1, (h.maintenant() - t0) / (ZOOM.retour * 1000));
+      const q = 1 - (1 - u) ** 3;
+      S.zp = { z: de.z + (vers.z - de.z) * q, x: de.x + (vers.x - de.x) * q, y: de.y + (vers.y - de.y) * q };
+      apercu();
+      retour = u < 1 ? h.image(pas) : null;
+    };
+    retour = h.image(pas);
+  }
   // Ma Pelote se tourne au doigt (C-354) : sur la boule seulement ; l'image du partage se refait une fois tout arrêté
   const tourner = brancherTourner(zone, {
     actif: () => sujet() === 'pelote',
     local,
-    rayon: () => Math.min(boite.w, boite.h) * PART_PELOTE,
-    centre: () => ({ x: boite.w / 2, y: boite.h / 2 }),
+    rayon: () => placeMaPelote({ W: boite.w, H: boite.h, k: 1, zp: S.zp }).d / poilsPoses(),
+    centre: () => {
+      const P = placeMaPelote({ W: boite.w, H: boite.h, k: 1, zp: S.zp });
+      return { x: P.cx, y: P.cy };
+    },
     vue: () => vueP,
     tourne: () => {
       srcOk = false;
@@ -594,6 +727,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       /* un doigt synthétique */
     }
     if (sujet() === 'toile') partir();
+    else if (sujet() === 'pelote') pincer();
     else if (folio?.bloc && S.pelote) {
       const p = local(e);
       const b = folio.bloc;
@@ -617,6 +751,11 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       S.tenue = p;
       S.pelote = S.place = placePelote(folio, p.x, p.y);
       repeindre();
+      return;
+    }
+    if (pince) {
+      ptrs.set(e.pointerId, p);
+      suivrePince();
       return;
     }
     if (sujet() !== 'toile' || !base) return;
@@ -647,6 +786,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       repeindre();
     }
     partir();
+    if (pince && ptrs.size < 2) lacherPince();
     // le geste fini, la Toile se rend à son échelle (nette)
     if (!ptrs.size && sujet() === 'toile' && boug) repeindre();
     if (!ptrs.size) boug = false;
@@ -703,6 +843,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     panneau.hidden = true;
     ligne.style.transform = chev.style.transform = '';
     S.zoom = { zoom: 1, fx: 0, fy: 0 };
+    S.zp = { z: 1, x: 0, y: 0 };
     S.tenue = null;
     titre.style.opacity = '';
     if (sujet() === 'pelote' || (sujet() === 'folio' && !fiche && S.pelote)) avecPelote(paraitre);
@@ -714,6 +855,16 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     tourner.arreter();
     vueP = null;
     srcOk = false;
+    // l'image nette rend sa mémoire ; une demande en cours s'annule
+    annuleNette?.();
+    annuleNette = null;
+    if (attenteN != null) h.annuleMinuteur(attenteN);
+    attenteN = null;
+    if (nette) nette.c.width = nette.c.height = 0;
+    nette = null;
+    pince = null;
+    if (retour != null) h.annuleImage(retour);
+    retour = null;
     dire(false);
     G.fermer();
     fiche = null;
@@ -738,6 +889,10 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       encodages: { ...encodages },
       folio,
       vue: vueP && { ...vueP },
+      zp: { ...S.zp },
+      zMax: zMax(),
+      nette: !!nette && nette.cle === cleVue(),
+      poils,
     }),
   };
 }

@@ -42,6 +42,18 @@ _m2 = re.search(r'<script id="lot-AURA-PELOTE-MOTEUR">\n(.*?)</script>', _S, re.
 _pel = _m2.group(1).encode('utf-8')
 _dst2 = 'promi/src/moteur/repris/pelote-moteur.js'
 man['moteur/repris/pelote-moteur.js'] = {'source': 'app.html#lot-AURA-PELOTE-MOTEUR', 'sha256': hashlib.sha256(_pel).hexdigest(), 'octets': len(_pel)}
+# ⚑ C-359 (Tom, 3 déc. 2026) — UN ÉCART NOMMÉ : la copie n'est plus la pièce octet pour octet ; ses remplacements (déclarés dans repris.json, chacun
+# une seule fois) appliqués à la pièce d'origine donnent la copie. Rien d'autre ne peut changer.
+try: _ecart = json.load(open('promi/src/repris.json', encoding='utf-8'))['moteur/repris/pelote-moteur.js'].get('ecart')
+except Exception: _ecart = None
+if _ecart:
+    _t = _pel.decode('utf-8')
+    for _neuf, _ancien in _ecart['remplacements']:
+        assert _t.count(_ancien) == 1, 'écart : « %s » doit paraître une fois dans la pièce' % _ancien[:40]
+        _t = _t.replace(_ancien, _neuf)
+    _pel = _t.encode('utf-8')
+    _ecart['sha256'] = hashlib.sha256(_pel).hexdigest()
+    man['moteur/repris/pelote-moteur.js']['ecart'] = _ecart
 if not os.path.exists(_dst2) or open(_dst2, 'rb').read() != _pel:
     diff.append(_dst2)
     if '--verifie' not in sys.argv: open(_dst2, 'wb').write(_pel)

@@ -13,7 +13,13 @@
  */
 import type { Facade } from '../../moteur/facade.ts';
 import type { MondeDalle, Parole } from '../../donnees/schema.ts';
-import { chargerPelote, type MoteurPelote, type OptionsPelote, type SemisPelote } from '../../moteur/pelote.ts';
+import {
+  avecEpaisseur,
+  chargerPelote,
+  type MoteurPelote,
+  type OptionsPelote,
+  type SemisPelote,
+} from '../../moteur/pelote.ts';
 import { poserEtatNu, tranchesEtat } from '../../moteur/pelote-etat.ts';
 import { demanderAvance, type AvancePelote } from '../../moteur/pelote-avance.ts';
 import { horloge } from '../../animation/horloge.ts';
@@ -85,6 +91,10 @@ const G = {
 } as const;
 /** une tranche de la préparation : ce qu'elle prend au plus à une image (ms) — avant que l'Aura ne glisse, rien ne bouge ; Aura ouverte, la Pelote tourne */
 const TRANCHE_MS = { avant: 12, ouverte: 5 } as const;
+/** C-359 : le côté du canevas de la Pelote nette du partage (px) — la borne décidée */
+export const PART_COTE = 2048;
+/** la densité du moteur (`DENS` de pelote-moteur.js : 2 px par pt) */
+const DENSITE = 2;
 /** la respiration (v117, Q364 → A) : 0 → 0,55, 4 s qui monte, 6 s qui redescend, 0,6 s après l'affichage */
 export const SOUFFLE = { MAX: 0.55, MONTE: 4, DESCEND: 6, DEPART: 0.6 } as const;
 
@@ -136,6 +146,12 @@ export interface Pelote {
    * vue (l'aperçu de Partager la tourne, C-354) — la vue de l'Aura n'en est pas changée ; `dans` : le canevas de la copie, réemployé
    */
   image(v?: { lac: number; tan: number }, dans?: HTMLCanvasElement | null): HTMLCanvasElement | null;
+  /**
+   * C-359 — LA PELOTE NETTE POUR LE PARTAGE : dessinée à `PART_COTE` px de côté (la borne de 2 048), sous la vue `v`, sur un état des poils À PART
+   * (une copie du semis : l'état de l'Aura n'est pas touché), calculé par tranches de quelques millisecondes ; le moteur n'est pas modifié (son
+   * réglage de taille, `css`, existe). `pret(c)` : le canevas, ou null (pas de carte graphique : l'aperçu garde l'image de l'Aura). Rend l'annulation.
+   */
+  imageNette(v: { lac: number; tan: number }, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
   /** l'image partagée (lot 6c) : la Pelote prête, sans ouvrir l'Aura, puis `pret` */
   preparerImage(pret: () => void): void;
   /** le juge : où en est la préparation d'avance */
@@ -926,6 +942,9 @@ export function monterPelote(h: HotePelote): Pelote {
     }
   }
 
+  /** C-359 : l'image nette du partage, et son jeton (une demande neuve annule la précédente) */
+  let NETTE: { cle: string; c: HTMLCanvasElement; poils: number } | null = null;
+  let jetonN = 0;
   /** le nom de chaque étape d'une ouverture (le relevé de l'iPhone : quelle étape a pris le temps) */
   const NOMS_ETAPES = new WeakMap<() => unknown, string>();
   // ── LA PRÉPARATION D'AVANCE (C-350) : au repos seulement, par tranches de quelques millisecondes ; un doigt, une animation, un autre écran : elle attend ──
@@ -1100,6 +1119,103 @@ export function monterPelote(h: HotePelote): Pelote {
       g?.clearRect(0, 0, c.width, c.height);
       g?.drawImage(src, 0, 0);
       return c;
+    },
+    imageNette(v, pret) {
+      const j = ++jetonN;
+      if (!PEL.pret || !PEL.gl) {
+        pret(null, 0);
+        return () => {};
+      }
+      const cle = [cleAvance(), v.lac.toFixed(4), v.tan.toFixed(4), TRACES.length].join('|');
+      if (NETTE?.cle === cle) {
+        pret(NETTE.c, NETTE.poils);
+        return () => {};
+      }
+      const S0 = semis();
+      const S2: SemisPelote = { ...S0 };
+      delete S2['__st'];
+      delete S2['__stCle'];
+      // la même Pelote, plus dense : le moteur garde sa taille (`css`), sa densité monte (son réglage `dens`), l'atlas des poils suit (la même échelle)
+      const k = PART_COTE / (BO.d * DENSITE);
+      const t0 = atlasTailles();
+      const t = t0.map((x) => x * k);
+      // l'épaisseur d'un poil a un plancher de 0,82 px (GRAIN_POIL) : agrandi, il garde l'épaisseur qu'il a dans l'Aura, × k — par le réglage
+      // d'épaisseur que le moteur porte déjà, posé (par sa façade) le temps de dessiner chaque taille
+      const ep = (e: number): number => Math.max(0.82, e * 0.118);
+      const atl: unknown[] = t0.flatMap((e0, i) => avecEpaisseur((ep(e0) * k) / ep(e0 * k), () => atlasUne(t[i]!)));
+      const o2: OptionsPelote = {
+        ...opts(ILES),
+        dens: DENSITE * k,
+        tailles: t,
+        atlas: atl,
+        semis: S2,
+        lac: v.lac,
+        tan: v.tan,
+        emp: null,
+      };
+      const E: Array<() => unknown> = [...tranchesEtat(M(), S2, o2, ilesVides())];
+      E.push(() => {
+        // un canevas hors de la page, dans sa propre boîte : le moteur n'y retire aucun canevas de l'Aura
+        const boite = document.createElement('div');
+        const cvG = document.createElement('canvas');
+        boite.appendChild(cvG);
+        const ok = M().peintGL(cvG, o2);
+        const glc = (cvG as HTMLCanvasElement & { __glc?: HTMLCanvasElement }).__glc;
+        if (!ok || !glc) {
+          pret(null, 0);
+          return;
+        }
+        const c = document.createElement('canvas');
+        c.width = glc.width;
+        c.height = glc.height;
+        c.getContext('2d', { willReadFrequently: true })?.drawImage(glc, 0, 0);
+        FIN = { c, x0: c.width, x1: -1, y0: c.height, y1: -1, y: 0 };
+      });
+      // la part du canevas que ses poils occupent, lue sur CETTE image (ses pointes ne sont pas celles de l'image de l'Aura), par bandes de 256 rangées
+      let FIN: { c: HTMLCanvasElement; x0: number; x1: number; y0: number; y1: number; y: number } | null = null;
+      for (let b = 0; b < PART_COTE; b += 256)
+        E.push(() => {
+          if (!FIN) return;
+          const { c } = FIN;
+          const n = Math.min(256, c.height - FIN.y);
+          if (n <= 0) return;
+          const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, FIN.y, c.width, n).data;
+          for (let y = 0; y < n; y++)
+            for (let x = 0; x < c.width; x++)
+              if (d[(y * c.width + x) * 4 + 3]! > 8) {
+                if (x < FIN.x0) FIN.x0 = x;
+                if (x > FIN.x1) FIN.x1 = x;
+                if (FIN.y + y < FIN.y0) FIN.y0 = FIN.y + y;
+                if (FIN.y + y > FIN.y1) FIN.y1 = FIN.y + y;
+              }
+          FIN.y += n;
+        });
+      E.push(() => {
+        if (!FIN) return;
+        const poils = FIN.x1 < 0 ? 0 : Math.max(FIN.x1 - FIN.x0 + 1, FIN.y1 - FIN.y0 + 1) / FIN.c.width;
+        NETTE = { cle, c: FIN.c, poils };
+        pret(FIN.c, poils);
+      });
+      let i = 0;
+      const suite = (): void => {
+        if (j !== jetonN) return;
+        const t0 = horloge().maintenant();
+        while (i < E.length && horloge().maintenant() - t0 < TRANCHE_MS.ouverte) {
+          try {
+            E[i]!();
+          } catch (e) {
+            PEL.erreur = String((e as Error)?.stack ?? e);
+            pret(null, 0);
+            return;
+          }
+          i++;
+        }
+        if (i < E.length) horloge().minuteur(suite, 0);
+      };
+      horloge().minuteur(suite, 0);
+      return () => {
+        if (j === jetonN) jetonN++;
+      };
     },
     preparerImage(pret) {
       if (PEL.pret && clePrete === cleAvance()) {

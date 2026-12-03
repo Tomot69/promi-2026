@@ -78,5 +78,15 @@
     "nom": "partage-encode-fil",
     "test": "risque 7 du lot 6c",
     "defaut": "l'ouvrier absent : l'encodage repasse sur le fil principal"
+  },
+  {
+    "nom": "partage-ignore-zoom",
+    "test": "C-359 — Ma Pelote se pince et se déplace",
+    "defaut": "l'image partagée posée à la place par défaut, sans le zoom ni le déplacement"
+  },
+  {
+    "nom": "partage-floue",
+    "test": "C-359 — Ma Pelote se pince et se déplace",
+    "defaut": "aucune Pelote nette : l'image de l'Aura étirée au zoom maximal"
   }
 ]

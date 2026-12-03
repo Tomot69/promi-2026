@@ -599,8 +599,9 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   const peints = (): Promise<number> => page.evaluate(`${P_}.aura().pelote().etat().peints`);
   const z = (await page.locator('#shWrap').boundingBox())!;
   const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
-  // le pas de l'Aura, rapporté au rayon montré
-  const R = Math.min(z.width, z.height) * 0.78 * 0.392;
+  // le pas de l'Aura, rapporté au rayon montré (C-359 : la Pelote, poils compris, fait le petit côté moins 12 pt de chaque côté)
+  const poils0 = (await ecartMaPelote(page, FOND.pelote)).poils;
+  const R = ((Math.min(z.width, z.height) - 2 * MARGE_MOT) / poils0) * 0.392;
   const k = (0.011 * 142) / R;
   // hors de la boule : rien
   const v0 = await vue();
@@ -689,19 +690,10 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   await page.waitForTimeout(150);
   await page.mouse.up();
   await images(page, 20);
-  // ce qui part est ce qu'on voit : l'aperçu et l'image du partage sont, au pixel, la Pelote sous cette vue
-  const e = (await page.evaluate(`(() => {
-    const src = window.__image(${PART}.etat().vue);
-    const refaire = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { alpha: false });
-      g.fillStyle = '#100D0B'; g.fillRect(0, 0, W, H); const k = Math.min(W, H) * 0.78 / Math.max(src.width, src.height);
-      g.imageSmoothingQuality = 'high'; g.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k); return c; };
-    const ecart = (a) => { const b = refaire(a.width, a.height); const s = Math.round(Math.min(a.width, a.height) * 0.78);
-      const x = (a.width - s) >> 1, y = (a.height - s) >> 1; const t = document.createElement('canvas'); t.width = a.width; t.height = a.height;
-      const g = t.getContext('2d', { alpha: false }); g.drawImage(a, 0, 0);
-      const p = g.getImageData(x, y, s, s).data, q = b.getContext('2d').getImageData(x, y, s, s).data; let n = 0;
-      for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i]-q[i]), Math.abs(p[i+1]-q[i+1]), Math.abs(p[i+2]-q[i+2])) > 2) n++; return n; };
-    return { apercu: ecart(document.getElementById('shCanvas')), partage: ecart(${PART}.image()) };
-  })()`)) as { apercu: number; partage: number };
+  // ce qui part est ce qu'on voit : l'aperçu et l'image du partage sont, au pixel, la Pelote sous cette vue (nette, une fois arrivée : C-359)
+  for (let i = 0; i < 40 && !(await page.evaluate(`${PART}.etat().nette`)); i++) await images(page, 20);
+  const e0 = await ecartMaPelote(page, FOND.pelote);
+  const e = { apercu: e0.apercu, partage: e0.partage };
   expect(e, 'l’aperçu et l’image du partage, au pixel').toEqual({ apercu: 0, partage: 0 });
   const L = await lire(page, false);
   expect(L.alphas, 'aucun pixel transparent (C-344)').toBe(0);
@@ -709,6 +701,36 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   // la vue de l'Aura n'est pas changée
   expect(await page.evaluate(`${P_}.aura().pelote().vue.lac`)).toBe(v0.lac);
 });
+
+/**
+ * C-359 — MA PELOTE, RECOMPOSÉE PAR LE JUGE : la règle écrite EN DUR (Tom, 2 déc. 2026) — par défaut ses poils font le petit côté moins la marge du
+ * mot « Promi » (12 pt) de chaque côté ; × le zoom ; le centre décalé de (x, y) × le petit côté. La part du canevas que ses poils occupent est lue
+ * par le juge sur l'image même (sa propre mesure, pas celle de l'app). Rend les pixels écartés de plus de 2, dans le disque de la Pelote.
+ */
+const MARGE_MOT = 12;
+const ecartMaPelote = (
+  pg: Page,
+  fond: string,
+): Promise<{ apercu: number; partage: number; poils: number; source: number }> =>
+  pg.evaluate(`(() => {
+    const e = ${PART}.etat(), p = ${P_}.aura().pelote();
+    let src = null; p.imageNette(e.vue, (c) => { src = c; }); if (!src) src = window.__image(e.vue);
+    const sg = document.createElement('canvas'); sg.width = src.width; sg.height = src.height; const sgg = sg.getContext('2d'); sgg.drawImage(src, 0, 0);
+    const sd = sgg.getImageData(0, 0, sg.width, sg.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let y = 0; y < sg.height; y++) for (let x = 0; x < sg.width; x++) if (sd[(y * sg.width + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const poils = Math.max(x1 - x0 + 1, y1 - y0 + 1) / sg.width;
+    const bw = document.getElementById('shWrap').getBoundingClientRect().width;
+    const refaire = (W, H) => { const k = W / bw, m = Math.min(W, H), d = (m - 2 * ${MARGE_MOT} * k) * e.zp.z, cx = W / 2 + e.zp.x * m, cy = H / 2 + e.zp.y * m, c = d / poils;
+      const t = document.createElement('canvas'); t.__juge = 1; t.width = W; t.height = H; const g = t.getContext('2d', { alpha: false });
+      g.fillStyle = '${fond}'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(src, cx - c / 2, cy - c / 2, c, c); return { t, cx, cy, d }; };
+    const ecart = (a) => { const { t, cx, cy, d } = refaire(a.width, a.height); const b = document.createElement('canvas'); b.width = a.width; b.height = a.height;
+      const g = b.getContext('2d', { alpha: false }); g.drawImage(a, 0, 0); const p1 = g.getImageData(0, 0, a.width, a.height).data, q = t.getContext('2d').getImageData(0, 0, a.width, a.height).data;
+      // le mot « Promi » (en bas à gauche) est excepté : il est posé par-dessus, son propre juge le lit
+      const r2 = (d / 2 - 2) ** 2, mot = a.height - 40 * (a.width / bw); let n = 0;
+      for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) { if ((x - cx) ** 2 + (y - cy) ** 2 > r2 || y > mot) continue; const i = (y * a.width + x) * 4;
+        if (Math.max(Math.abs(p1[i] - q[i]), Math.abs(p1[i + 1] - q[i + 1]), Math.abs(p1[i + 2] - q[i + 2])) > 2) n++; } return n; };
+    return { apercu: ecart(document.getElementById('shCanvas')), partage: ecart(${PART}.image()), poils, source: src.width };
+  })()`);
 
 /** le mot-marque, piégé à l'écriture : ce qui s'écrit vraiment sur l'image du partage */
 type Ecrit = { t: string; x: number; y: number; police: string; encre: string; bas: number };
@@ -778,4 +800,180 @@ for (const theme of ['clair', 'sombre'] as const)
       await tap(page, '#shcPeaufiner');
       await images(page, 60);
     }
+  });
+
+/** deux doigts sur l'aperçu : de (écart e0, milieu m0) à (écart e1, milieu m1), en n pas ; `fin` : les lever, ou les laisser reprendre par iOS */
+const deuxDoigts = (
+  pg: Page,
+  o: {
+    e0: number;
+    e1: number;
+    m0: [number, number];
+    m1: [number, number];
+    n?: number;
+    fin?: 'pointerup' | 'pointercancel' | null;
+  },
+): Promise<void> =>
+  pg.evaluate((o) => {
+    const w = document.getElementById('shWrap')!;
+    const ev = (t: string, id: number, x: number, y: number): void => {
+      w.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: id, clientX: x, clientY: y }));
+    };
+    const pose = (u: number, t: string): void => {
+      const e = o.e0 + (o.e1 - o.e0) * u;
+      const mx = o.m0[0] + (o.m1[0] - o.m0[0]) * u;
+      const my = o.m0[1] + (o.m1[1] - o.m0[1]) * u;
+      ev(t, 21, mx - e / 2, my);
+      ev(t, 22, mx + e / 2, my);
+    };
+    pose(0, 'pointerdown');
+    const n = o.n ?? 10;
+    for (let i = 1; i <= n; i++) pose(i / n, 'pointermove');
+    if (o.fin) pose(1, o.fin);
+  }, o);
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`C-359 — Ma Pelote se pince et se déplace dans l’aperçu, comme Photos ; par défaut elle remplit le petit côté moins la marge du mot ; nette au repos ; l’image partagée est l’aperçu : ${theme}`, async ({
+    page,
+  }) => {
+    test.setTimeout(300000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await vraieApp(page, LS(theme), 123456);
+    await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await images(page, 60);
+    await page.evaluate(`(() => { const p = ${P_}.aura().pelote(), im = p.image; window.__image = (v) => im(v, null);
+      ${sonde('partage-floue') ? 'p.imageNette = (v, pret) => { pret(null, 0); return () => {}; };' : ''} })()`);
+    await choisir(page, 'pelote');
+    const etat = (): Promise<{
+      zp: { z: number; x: number; y: number };
+      zMax: number;
+      nette: boolean;
+      vue: { lac: number; tan: number };
+    }> => page.evaluate(`${PART}.etat()`);
+    const attendreNette = async (): Promise<void> => {
+      for (let i = 0; i < 60 && !(await etat()).nette; i++) await images(page, 20);
+    };
+    await attendreNette();
+    const fond = FOND.pelote;
+    const z = (await page.locator('#shWrap').boundingBox())!;
+    const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
+    // ① la taille par défaut, lue sur les pixels de l'aperçu : les poils font le petit côté moins 12 pt de chaque côté (le mot « Promi » excepté)
+    const lu =
+      (await page.evaluate(`(() => { const c = document.getElementById('shCanvas'); const g = c.getContext('2d'); const d = g.getImageData(0, 0, c.width, c.height).data;
+      const f = [${rgb(fond).join(',')}]; const k = c.width / ${z.width}; const mot = c.height - 40 * k; let x0 = 1e9, x1 = -1;
+      for (let y = 0; y < mot; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (Math.max(Math.abs(d[i] - f[0]), Math.abs(d[i + 1] - f[1]), Math.abs(d[i + 2] - f[2])) > 6) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+      return { w: c.width, k, x0, x1 }; })()`)) as { w: number; k: number; x0: number; x1: number };
+    const attendu = lu.w - 2 * MARGE_MOT * lu.k;
+    expect(
+      Math.abs(lu.x1 - lu.x0 + 1 - attendu),
+      `par défaut : ${String(lu.x1 - lu.x0 + 1)} px de poils pour ${String(attendu)}`,
+    ).toBeLessThanOrEqual(3);
+    expect(Math.abs(lu.x0 - MARGE_MOT * lu.k), 'la marge de gauche : celle du mot').toBeLessThanOrEqual(3);
+    expect(Math.abs(lu.w - 1 - lu.x1 - MARGE_MOT * lu.k), 'la marge de droite : la même').toBeLessThanOrEqual(3);
+    // ② un doigt ne zoome pas (il tourne)
+    const v0 = (await etat()).vue;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 30, cy);
+    await images(page, 2);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await images(page, 40);
+    const e1 = await etat();
+    expect(e1.zp, 'un doigt : ni zoom ni déplacement').toEqual({ z: 1, x: 0, y: 0 });
+    expect(e1.vue.lac, 'un doigt : il tourne').not.toBe(v0.lac);
+    // ③ deux doigts ne tournent pas ; pincer zoome autour du point entre eux ; au-delà de la butée le geste résiste, lâché il y revient
+    const v1 = e1.vue;
+    await deuxDoigts(page, { e0: 60, e1: 400, m0: [cx, cy], m1: [cx, cy], fin: null });
+    await images(page, 2);
+    const pendant = await etat();
+    expect(pendant.vue, 'deux doigts : elle ne tourne pas').toEqual(v1);
+    expect(pendant.zp.z, 'au-delà de la butée, le geste résiste (élastique)').toBeGreaterThan(pendant.zMax);
+    expect(pendant.zp.z, 'mais pas autant que les doigts').toBeLessThan((pendant.zMax * 400) / 60);
+    await deuxDoigts(page, { e0: 400, e1: 400, m0: [cx, cy], m1: [cx, cy], n: 1, fin: 'pointerup' });
+    await images(page, 40);
+    const haut = await etat();
+    expect(
+      haut.zp.z,
+      `lâché : à la butée haute, ${String(haut.zMax)} (le zoom net le plus fort, 2,5 au plus)`,
+    ).toBeCloseTo(haut.zMax, 6);
+    expect(haut.zMax).toBeLessThanOrEqual(2.5);
+    // ④ au repos, nette : un pixel dessiné au moins par pixel affiché
+    await attendreNette();
+    const e = await ecartMaPelote(page, fond);
+    expect(e.source, 'au repos, la Pelote nette (2 048 px)').toBe(2048);
+    const d = (lu.w - 2 * MARGE_MOT * lu.k) * haut.zp.z;
+    expect(d / e.poils, 'le canevas posé ne dépasse pas l’image dessinée').toBeLessThanOrEqual(2048 + 1);
+    // ⑤ l'image partagée est l'aperçu, au pixel ; coins pleins (C-344)
+    expect({ apercu: e.apercu, partage: e.partage }, 'l’aperçu et l’image du partage, au pixel').toEqual({
+      apercu: 0,
+      partage: 0,
+    });
+    const L = await lire(page, false);
+    expect(L.alphas, 'aucun pixel transparent (C-344)').toBe(0);
+    // ⑥ la butée basse ; glisser à deux doigts déplace, le centre reste dans l'image
+    await deuxDoigts(page, { e0: 300, e1: 20, m0: [cx, cy], m1: [cx + 400, cy + 300], fin: 'pointerup' });
+    await images(page, 40);
+    const bas = await etat();
+    expect(bas.zp.z, 'lâché : à la butée basse, 0,6').toBeCloseTo(0.6, 6);
+    const m = Math.min(z.width, z.height);
+    expect(Math.abs(bas.zp.x) * m, 'le centre de la Pelote reste dans l’image (x)').toBeLessThanOrEqual(
+      z.width / 2 + 0.5,
+    );
+    expect(Math.abs(bas.zp.y) * m, 'le centre de la Pelote reste dans l’image (y)').toBeLessThanOrEqual(
+      z.height / 2 + 0.5,
+    );
+    expect(bas.zp.x, 'elle s’est déplacée').toBeGreaterThan(0);
+    // ⑦ repris par iOS : rien ne reste collé — un doigt seul ensuite tourne, sans zoomer
+    await deuxDoigts(page, { e0: 60, e1: 200, m0: [cx, cy], m1: [cx, cy], fin: 'pointercancel' });
+    await images(page, 40);
+    const apres = await etat();
+    expect(apres.zp.z).toBeGreaterThanOrEqual(0.6);
+    expect(apres.zp.z).toBeLessThanOrEqual(apres.zMax + 1e-9);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 20, cy);
+    await images(page, 2);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await images(page, 40);
+    expect((await etat()).zp.z, 'un doigt après l’annulation : le zoom ne bouge pas').toBeCloseTo(apres.zp.z, 9);
+    // ⑧ dix zooms de suite : ni retour à blanc, ni canevas qui s'accumulent ; puis aucune image au repos
+    await page.evaluate(() => {
+      const w = window as unknown as { __cvN: number; __dessins: number };
+      w.__cvN = 0;
+      w.__dessins = 0;
+      const f = document.createElement.bind(document);
+      document.createElement = ((n: string, o?: ElementCreationOptions) => {
+        if (n === 'canvas') w.__cvN++;
+        return f(n, o);
+      }) as typeof document.createElement;
+      const di = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        if (this.canvas.id === 'shCanvas') w.__dessins++;
+        return (di as (...x: unknown[]) => void).apply(this, a);
+      } as typeof di;
+    });
+    for (let i = 0; i < 10; i++) {
+      await deuxDoigts(page, { e0: 80, e1: i % 2 ? 80 : 200, m0: [cx, cy], m1: [cx, cy], fin: 'pointerup' });
+      await images(page, 30);
+    }
+    await attendreNette();
+    expect(await page.evaluate('window.__cvN'), 'aucun canevas de plus pour dix zooms').toBeLessThanOrEqual(2);
+    const blanc =
+      (await page.evaluate(`(() => { const c = document.getElementById('shCanvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 400) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; n++; } return Math.sqrt(s2 / n - (s / n) ** 2); })()`)) as number;
+    expect(blanc, 'l’aperçu n’est pas un aplat (aucun retour à blanc)').toBeGreaterThan(8);
+    const n0 = (await page.evaluate('window.__dessins')) as number;
+    await images(page, 60);
+    expect(await page.evaluate('window.__dessins'), 'aucune image au repos').toBe(n0);
+    // la sonde : l'image partagée ignore le zoom (posée à sa place par défaut)
+    if (sonde('partage-ignore-zoom'))
+      await page.evaluate(`(() => { const di = CanvasRenderingContext2D.prototype.drawImage; const bw = ${z.width};
+        CanvasRenderingContext2D.prototype.drawImage = function (s, ...a) { if (!this.canvas.__juge && this.canvas.width >= 2000 && s && s.width === 2048 && a.length === 4) { const W = this.canvas.width, H = this.canvas.height, m = Math.min(W, H), d = m - 2 * 12 * (W / bw), c = d / 0.825; return di.call(this, s, W / 2 - c / 2, H / 2 - c / 2, c, c); } return di.call(this, s, ...a); }; })()`);
+    const ef = await ecartMaPelote(page, fond);
+    expect(
+      { apercu: ef.apercu, partage: ef.partage },
+      'après dix zooms, l’aperçu et l’image du partage, au pixel',
+    ).toEqual({ apercu: 0, partage: 0 });
   });
