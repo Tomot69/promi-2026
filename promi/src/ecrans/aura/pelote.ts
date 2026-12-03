@@ -1251,7 +1251,12 @@ export function monterPelote(h: HotePelote): Pelote {
     },
     rendreNette(v) {
       const c = rendreVive(v);
-      if (c && NETTE_VIVE) NETTE = { cle: [cleAvance(), v.lac.toFixed(4), v.tan.toFixed(4), TRACES.length].join('|'), c, poils: NETTE_VIVE.poils };
+      if (c && NETTE_VIVE)
+        NETTE = {
+          cle: [cleAvance(), v.lac.toFixed(4), v.tan.toFixed(4), TRACES.length].join('|'),
+          c,
+          poils: NETTE_VIVE.poils,
+        };
       return c;
     },
     preparerImage(pret) {
