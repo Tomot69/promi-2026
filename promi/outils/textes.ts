@@ -46,7 +46,7 @@ function fichiers(d: string): string[] {
     const p = join(d, n);
     if (statSync(p).isDirectory()) {
       if (n !== 'repris') r.push(...fichiers(p));
-    } else if (/\.ts$/.test(n) && !/\.d\.ts$/.test(n)) r.push(p);
+    } else if (/\.ts$/.test(n) && !/\.d\.ts$/.test(n) && n !== 'jetons.ts') r.push(p); // jetons.ts : engendré, des données (aucun texte affiché)
   }
   return r;
 }

@@ -1,7 +1,7 @@
 /**
  * TOUTES TAILLES (lot T0, C-352) — LE TEST DES SOURCES : aucune nouvelle cote figée 342, 390 ou 844 (la largeur de contenu, la largeur et la
  * hauteur de l'écran de référence) hors de la BASE (`src/design/` : les jetons et les règles de taille ; les pièces reprises, telles quelles).
- * Compté dans le code seul (les commentaires retirés) : 85 au 3 déc. 2026 — chaque écran repris en retire ; le plafond ne peut que baisser
+ * Compté dans le code seul (les commentaires retirés) : 85 au 3 déc. 2026, 73 après T0 — chaque écran repris en retire ; le plafond ne peut que baisser
  * (on l'abaisse ici à chaque reprise, jamais on ne le monte). ⚠ Le « 133 » annoncé le 2 déc. comptait aussi les commentaires.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
-const PLAFOND = 85;
+const PLAFOND = 73;
 
 function fichiers(d: string): string[] {
   return readdirSync(d).flatMap((n) => {
