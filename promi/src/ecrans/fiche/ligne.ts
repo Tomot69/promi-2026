@@ -9,8 +9,17 @@ import { chevron, ORANGE_DEPART, TRAIT_K, TRAIT_PTS } from '../page-plus/trait.t
 import type { EtatParts, ModeTrait } from '../../metier/fiche.ts';
 import { palette } from '../../design/jetons.ts';
 import { matiereTrait } from '../../animation/trace/pinceau.ts';
+import { largeurEcran, REF_L } from '../../design/taille.ts';
 
-export const W = 390;
+/**
+ * la largeur de la fiche : celle de l'écran (T0, C-352 : le champ, l'onde et le trait se calent sur la largeur réelle ; 390 à la référence).
+ * Une liaison vivante : ceux qui l'importent (la fiche, la jonction, le Cercle, le dessin, « tenir ») lisent la valeur posée par `caleLargeur`.
+ */
+export let W: number = REF_L;
+/** à l'ouverture d'une fiche (ou d'un Cercle) : la largeur de l'écran du moment */
+export function caleLargeur(): void {
+  W = largeurEcran();
+}
 /** la crête : le trait d'une parole tenue (`CRETE`) */
 export const CRETE = palette.crete27;
 const ECART_PARTS = 14;
@@ -36,7 +45,7 @@ export interface LigneFiche {
 
 /** la ligne de la fiche, peinte dans `g` (en pt 390), sur l'onde (base, amp) */
 export function peindreLigne(g: CanvasRenderingContext2D, base: number, amp: number, l: LigneFiche): void {
-  const y = onde(base, amp);
+  const y = onde(base, amp, W);
   const ep = 10 * TRAIT_K;
   const rr = 4.5 * TRAIT_PTS;
   const esp = 18;
@@ -49,7 +58,7 @@ export function peindreLigne(g: CanvasRenderingContext2D, base: number, amp: num
   g.lineJoin = 'round';
   const pin = l.pinceau && l.pinceau !== 'Plein' ? l.pinceau : null;
   const plein = (a: number, b: number, c = l.col): void => {
-    if (pin && matiereTrait(g, pin, y, a, b, c)) return;
+    if (pin && matiereTrait(g, pin, y, a, b, c, W)) return;
     g.strokeStyle = c;
     g.beginPath();
     cheminOnde(g, y, a, b, W);

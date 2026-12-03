@@ -15,6 +15,7 @@ import { onde } from '../page-plus/onde.ts';
 import { TRAIT_K } from '../page-plus/trait.ts';
 import { el } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { W } from './ligne.ts';
 
 /** la jonction (le bas du plateau), le débord de chaque côté, la hauteur du trait plat, les 2 pt de champ au-dessus, la marge haute de la vague */
 const J = 112;
@@ -22,7 +23,6 @@ const XO = 2;
 const HP = 40;
 const CH = 2;
 const MH = 30;
-const W = 390;
 
 export interface HoteJonction {
   defile: HTMLElement;
@@ -117,7 +117,7 @@ export function monterJonction(h: HoteJonction): Jonction {
           break;
         }
     // colonne par colonne de l'appareil : le haut du dernier pixel PLEIN (sinon du dernier pixel peint au bord d'un point), sinon le bas du trait
-    const P = onde(base, amp);
+    const P = onde(base, amp, W);
     const lw = 10 * TRAIT_K;
     const LF: number[] = [];
     for (let x = 0; x < w; x++) {
@@ -141,7 +141,7 @@ export function monterJonction(h: HoteJonction): Jonction {
   function poser(o: { base: number; amp: number; champ: string; hauteur: number }): void {
     const E = h.champ.width / W || 2;
     const lw = 10 * TRAIT_K;
-    const y = onde(o.base, o.amp);
+    const y = onde(o.base, o.amp, W);
     let mn = 1e9;
     let mx = -1e9;
     for (let x = 0; x <= W; x += 2) {

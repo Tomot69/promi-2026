@@ -1,0 +1,22 @@
+[
+  {
+    "nom": "tailles-coupe",
+    "test": "toutes tailles : 440 × 956, sombre",
+    "defaut": "l'encart de l'Index déborde de l'écran : son titre est coupé"
+  },
+  {
+    "nom": "tailles-bande",
+    "test": "toutes tailles : 440 × 956, sombre",
+    "defaut": "le champ de la fiche s'arrête avant le bord, la fiche ne couvre pas l'écran : une bande vide"
+  },
+  {
+    "nom": "tailles-zone",
+    "test": "toutes tailles : 440 × 956, sombre",
+    "defaut": "l'encart du Fil remonte sous la barre d'état : son X sort de la zone sûre"
+  },
+  {
+    "nom": "tailles-chevauche",
+    "test": "toutes tailles : 440 × 956, sombre",
+    "defaut": "deux cartes du Fil se recouvrent : leurs textes se chevauchent"
+  }
+]

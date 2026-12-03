@@ -11,8 +11,8 @@ import { palette } from '../../design/jetons.ts';
 import { el } from '../commun.ts';
 import { cheminOnde, type Onde } from '../page-plus/onde.ts';
 import { DESSIN, dessinEntier, dessinPose, type Dessin } from '../page-plus/dessin.ts';
+import { W } from './ligne.ts';
 
-const W = 390;
 const OEIL = { x: 24, ecart: 52 } as const;
 const TXT = { masquer: 'Masquer le dessin', afficher: 'Afficher le dessin' } as const;
 const SVG_OEIL =

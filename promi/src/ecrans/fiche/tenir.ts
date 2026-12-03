@@ -17,6 +17,7 @@ import { palette } from '../../design/jetons.ts';
 import { onde, type Onde } from '../page-plus/onde.ts';
 import { el } from '../commun.ts';
 import { W } from './ligne.ts';
+import { hauteurEcran } from '../../design/taille.ts';
 
 /** C-107 : un trait ne compte qu'à 60 pt d'avancée */
 export const MIN_TRAIT = 60;
@@ -234,7 +235,7 @@ export function monterTenir(h: HoteTenir): Tenir {
       mode: '' as '' | 'rideau' | 'part',
       basK: 0,
       tps: 0,
-      y: onde(T.base, T.amp),
+      y: onde(T.base, T.amp, W),
       ph: [0, 1, 2, 3].map(() => Math.random() * 6.28),
       img: null as number | null,
     };
@@ -335,7 +336,7 @@ export function monterTenir(h: HoteTenir): Tenir {
   function demarreRideau(T: { base: number; amp: number }): void {
     if (rideau) arreteRideau();
     const { BAR, DESC, MONTE, EP, BORD } = RIDEAU;
-    const y = onde(T.base, T.amp);
+    const y = onde(T.base, T.amp, W);
     const y0 = Math.floor(T.base - T.amp - EP);
     let F0 = 1e9;
     for (let x = 0; x <= W; x += 4) F0 = Math.min(F0, y(x) + EP / 2 - y0);
@@ -371,8 +372,8 @@ export function monterTenir(h: HoteTenir): Tenir {
     const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
     const cv = el('canvas', { id: 'tenirMaree', role: 'img', 'aria-label': h.phrase(), 'data-eng': 'tenir' });
     cv.width = Math.round(W * dpr);
-    cv.height = Math.round(844 * dpr);
-    cv.style.cssText = 'position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none;z-index:7';
+    cv.height = Math.round(hauteurEcran() * dpr);
+    cv.style.cssText = `position:absolute;left:0;top:0;width:${String(W)}px;height:${String(hauteurEcran())}px;pointer-events:none;z-index:7`;
     h.fi.appendChild(cv);
     const c = cv.getContext('2d')!;
     // la phrase, écrite une fois hors du document (le prototype : `TX`), posée à chaque image ; fixe à l'écran (C-311)
@@ -435,7 +436,7 @@ export function monterTenir(h: HoteTenir): Tenir {
       }
       const u = R.monte0 ? 1 - ioS((now - R.monte0) / MONTE) : Math.max(0, Math.min(1, t / DESC));
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.clearRect(0, 0, W, 844);
+      c.clearRect(0, 0, W, hauteurEcran());
       if (u <= 0.001 && R.monte0) {
         arreteRideau();
         return;

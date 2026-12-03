@@ -145,6 +145,7 @@ export function peindreTrait(t: TraitPeint): number {
       -W * 0.03,
       t.etat === 'plate' ? bout : cx,
       t.etat === 'signe' ? col : ORANGE_DEPART,
+      W,
     );
   if (fait) {
     // la matière est posée

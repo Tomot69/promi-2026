@@ -110,6 +110,8 @@ if M:   # L0 (§2) : la grille et les ancrages — calculés depuis les cotes du
           '  --marge-g:calc(%dpx + env(safe-area-inset-left, 0px));' % M['marge_laterale'], '  --marge-d:calc(%dpx + env(safe-area-inset-right, 0px));' % M['marge_laterale'],
           '  --ancre-haut:max(calc(env(safe-area-inset-top, 0px) - %dpx), %dpx);' % (M['haut']['retrait_zone_sure'], M['haut']['cote_prototype']),
           '  --ancre-bas:max(env(safe-area-inset-bottom, 0px), %dpx);' % M['bas']['marge_prototype']]
+    if M.get('largeur'):   # T0 (C-352) : l'écran et le contenu, à la largeur réelle
+        C += ['  --l-ecran:%s;' % M['largeur']['ecran'], '  --l-contenu:calc(var(--l-ecran) - var(--marge-g) - var(--marge-d));']
 C += ['}', '[data-theme="sombre"]{'] + ['  --p-%s:%s;' % (k, v['sombre']) for k, v in J['roles'].items()] + ['}']
 for nom, d in J['niveaux'].items():
     C.append('.t-%s{font-family:var(--f-%s);font-weight:%s;font-size:%spx;%s%s}' % (nom, d['famille'], d['poids'], d['taille'], 'text-transform:uppercase;' if d['capitales'] else '', ('opacity:%s;' % d['opacite']) if d['opacite'] < 1 else ''))

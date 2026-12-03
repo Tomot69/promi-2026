@@ -18,7 +18,7 @@ import { horloge } from '../../animation/horloge.ts';
 import { cheminOnde, onde } from '../page-plus/onde.ts';
 import { NATTRAIT, TRAIT_K } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc, largeurRendue, poserCroix, surToucher, SVG_PHOTO } from '../commun.ts';
-import { CRETE, peindreLigne, W } from './ligne.ts';
+import { caleLargeur, CRETE, peindreLigne, W } from './ligne.ts';
 import { estMoi, noyauxDe, noyauxMembres, peindreNoyaux, rangeeNoyaux, type Noyau } from './noyaux.ts';
 import { changerRangee } from './membres.ts';
 import { doux, mouvementPlie, PLIE, reduit } from '../../animation/plie.ts';
@@ -382,7 +382,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     g.clearRect(0, 0, W, H);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    const y = onde(T.base, T.amp);
+    const y = onde(T.base, T.amp, W);
     g.beginPath();
     cheminOnde(g, y, 0, W, W);
     g.lineTo(W, 0);
@@ -736,7 +736,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     const k = cercle;
     bandeDessin.poser({
       d: k ? dessinCercleDe(k) : null,
-      y: onde(T.base, T.amp),
+      y: onde(T.base, T.amp, W),
       nature: palette.mauve77,
       instant: false,
       masquer: () => {
@@ -874,7 +874,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
 
   /** le bouton photo : 24 pt du bord droit, 8 pt au-dessus du haut de l'onde sous lui (moins l'épaisseur du trait), au plus 52 au-dessus d'elle en 349 (C-201) */
   function poserPhoto(): void {
-    const y = onde(T.base, T.amp);
+    const y = onde(T.base, T.amp, W);
     let m = 1e9;
     for (let x = 330; x <= 368; x += 2) m = Math.min(m, y(x));
     const h = Math.max(5 * TRAIT_K, 6 * 1.15, 4.5 * 1.15);
@@ -1516,6 +1516,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     if (!p || p.draft) return;
     remettre();
     quitterCercle();
+    caleLargeur();
     courant = p;
     montrer(() => {
       poser(p);
@@ -1525,6 +1526,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   function ouvrirCercle(k: string): void {
     if (!(k in magasin.etat().cercles)) return;
     remettre();
+    caleLargeur();
     courant = null;
     cercle = k;
     montrer(() => {

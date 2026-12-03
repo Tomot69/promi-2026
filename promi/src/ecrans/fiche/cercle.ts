@@ -12,8 +12,8 @@ import { NATTRAIT } from '../page-plus/trait.ts';
 import { avecAlpha, el, esc } from '../commun.ts';
 import { motDuFil } from '../../metier/cercle.ts';
 import type { Noyau } from './noyaux.ts';
+import { W } from './ligne.ts';
 
-const W = 390;
 /** les tons des graines d'un Cercle vide (§10.6, `GLIGHT`) : sur le champ lilas, dans les deux thèmes */
 const GRAINES = [
   palette.graineCercle1,
@@ -50,7 +50,7 @@ export function peindreBande(
   },
 ): string {
   const { liste, base, amp } = o;
-  const y = onde(base, amp);
+  const y = onde(base, amp, W);
   g.beginPath();
   cheminOnde(g, y, 0, W, W);
   g.lineTo(W, 0);
@@ -81,7 +81,7 @@ function grille(
   photo: { x: number; bas: number } | null,
   sx: number,
 ): void {
-  const yL = onde(base, 40);
+  const yL = onde(base, 40, W);
   const n = liste.length;
   const A = 1.3;
   const yT = 112;

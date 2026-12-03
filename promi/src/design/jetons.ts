@@ -487,5 +487,10 @@ export const miseEnPage = {
   "bas": {
     "marge_prototype": 34,
     "note": "ce qui est ancré en bas (la barre de l'accueil, 710 → 810 sur 844) : max(zone sûre basse, 34) au-dessus du bord"
+  },
+  "largeur": {
+    "note": "T0 (C-352, 3 déc. 2026) : les règles de taille — l'écran (--l-ecran : la largeur réelle) et le contenu (--l-contenu : l'écran moins les deux marges latérales, 342 à la référence). Le champ, l'onde et le trait d'une fiche, de la page + et d'un Cercle se calent sur --l-ecran ; à 390 rien ne change au pixel.",
+    "ecran": "100vw",
+    "contenu": "largeur de l’écran − marge gauche − marge droite"
   }
 } as const;
