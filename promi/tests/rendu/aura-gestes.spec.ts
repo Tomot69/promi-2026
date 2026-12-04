@@ -25,13 +25,21 @@ const vue = async (pg: Page, app: boolean): Promise<Vue> =>
 const traces = async (pg: Page, app: boolean): Promise<Tr[]> =>
   (await pg.evaluate(app ? `${P_}.aura().pelote().traces()` : 'window._aura.tracesGeo()')) as Tr[];
 
+/**
+ * ÉCART VOULU AU PROTOTYPE (demande 3, Tom, 4 déc. 2026) : la Pelote de l'app est 251/242 fois celle du prototype, au même centre (195 ; 253,532).
+ * Le même geste se joue sur la même part de la boule : côté app, le point du doigt est rapporté à la Pelote agrandie (l'homothétie de son centre).
+ */
+const S_PELOTE = 251 / 242;
+/** côté app, le point rapporté tombe entre deux pixels et WebKit le tronque : jusqu'à un pixel d'écart, rapporté au rayon de la boule agrandie */
+const UN_PX = 1 / (((296 * 251) / 242) * 0.392);
 /** le point (en pt de l'appareil) en coordonnées de la page */
 async function ecran(pg: Page, x: number, y: number): Promise<[number, number]> {
   const r = await pg.evaluate(() => {
     const b = document.getElementById('device')!.getBoundingClientRect();
-    return { x: b.left, y: b.top, k: b.width / 390 };
+    return { x: b.left, y: b.top, k: b.width / 390, app: !!(window as unknown as { __promi?: unknown }).__promi };
   });
-  return [r.x + x * r.k, r.y + y * r.k];
+  const [px, py] = r.app ? [195 + (x - 195) * S_PELOTE, 253.532 + (y - 253.532) * S_PELOTE] : [x, y];
+  return [r.x + px * r.k, r.y + py * r.k];
 }
 /** un glissé de (x0, y0) de (dx, dy) en n pas, le doigt levé ou non */
 async function glisser(
@@ -90,17 +98,28 @@ test('les gestes de la Pelote : la prise, la trace sous le doigt, l’élan, l�
     const dP = [v1[0]!.lac - v0[0]!.lac, v1[0]!.tan - v0[0]!.tan];
     const dA = [v1[1]!.lac - v0[1]!.lac, v1[1]!.tan - v0[1]!.tan];
     expect(dP[0], 'le prototype tourne sous la main').toBeGreaterThan(0.1);
-    expect(dA[0], 'la vue suit la main (lac)').toBeCloseTo(dP[0]!, 4);
-    expect(dA[1], 'la vue suit la main (tan)').toBeCloseTo(dP[1]!, 4);
+    // (la demande 3 : la Pelote de l'app plus grande, le geste rapporté — WebKit tronque la position du doigt au pixel : on rapporte la rotation au
+    // déplacement réellement joué de chaque côté, arrondi compris ; à la Pelote du prototype ce rapport vaut 1)
+    const joue = async (pg: Page): Promise<[number, number]> => {
+      const [a, b] = await ecran(pg, 170, 240);
+      const [c, d] = await ecran(pg, 230, 220);
+      return [Math.floor(c) - Math.floor(a), Math.floor(d) - Math.floor(b)];
+    };
+    const [jP, jA] = [await joue(P), await joue(A)];
+    expect(dA[0], 'la vue suit la main (lac)').toBeCloseTo((dP[0]! * jA[0]) / (jP[0] * S_PELOTE), 4);
+    expect(dA[1], 'la vue suit la main (tan)').toBeCloseTo((dP[1]! * jA[1]) / (jP[1] * S_PELOTE), 4);
     const tP = await traces(P, false);
     const tA = await traces(A, true);
     expect(tA.length, 'autant de segments de trace sous le doigt').toBe(tP.length);
     expect(tP.length).toBeGreaterThan(0);
     tA.forEach((t, i) => {
-      expect(t.w, `segment ${String(i)} : sa largeur`).toBeCloseTo(tP[i]!.w, 5);
+      expect(
+        Math.abs(t.w - tP[i]!.w / S_PELOTE),
+        `segment ${String(i)} : sa largeur (le contact rapporté à la Pelote agrandie ; la direction du geste à un pixel près)`,
+      ).toBeLessThanOrEqual(UN_PX);
       for (let k = 0; k < 3; k++) {
-        expect(t.a[k], `segment ${String(i)} : son départ`).toBeCloseTo(tP[i]!.a[k]!, 4);
-        expect(t.b[k], `segment ${String(i)} : son arrivée`).toBeCloseTo(tP[i]!.b[k]!, 4);
+        expect(Math.abs(t.a[k]! - tP[i]!.a[k]!), `segment ${String(i)} : son départ`).toBeLessThanOrEqual(UN_PX);
+        expect(Math.abs(t.b[k]! - tP[i]!.b[k]!), `segment ${String(i)} : son arrivée`).toBeLessThanOrEqual(UN_PX);
       }
     });
     // B · le doigt continue et lâche en mouvement : un élan dans le sens du geste
@@ -128,7 +147,7 @@ test('les gestes de la Pelote : la prise, la trace sous le doigt, l’élan, l�
     const tA2 = await traces(A, true);
     expect(tP2.length - n0[0]!, 'le prototype : un appui, un segment').toBe(1);
     expect(tA2.length - n0[1]!, 'un appui immobile laisse la forme du contact').toBe(1);
-    expect(tA2.at(-1)!.w, 'sa largeur : le petit rayon du contact').toBeCloseTo(tP2.at(-1)!.w, 5);
+    expect(tA2.at(-1)!.w, 'sa largeur : le petit rayon du contact').toBeCloseTo(tP2.at(-1)!.w / S_PELOTE, 5);
     // D · le double toucher relisse — une seconde PILOTÉE d'abord : sous l'horloge pilotée, l'heure des événements n'avance qu'avec les images, et
     // l'appui de C tomberait à moins de 350 ms du premier toucher (un double toucher compté trop tôt)
     for (let k = 0; k < 2; k++) await Promise.all([images(P, 30), images(A, 30)]);

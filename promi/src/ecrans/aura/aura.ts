@@ -23,7 +23,7 @@ import { fondVisage } from '../fiche/mots.ts';
 import { relever } from '../../animation/releve.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { donneesAura, type DonneesAura } from '../../metier/aura.ts';
-import { monterPelote, type Pelote } from './pelote.ts';
+import { BO, monterPelote, type Pelote } from './pelote.ts';
 import { brancherGestes } from './gestes.ts';
 
 const TXT = {
@@ -104,6 +104,10 @@ export function monterAura(
   const cad = el('div', { id: 'auCadre', class: 'au-cadre au-voile', 'data-defile': '1', 'data-glisse': '' });
   const ombre = el('div', { id: 'auPeloteOmbre', class: 'au-ombre' });
   const bo = el('div', { class: 'au-bo' });
+  // la boîte de la Pelote, d'une seule source (BO, pelote.ts : la demande 3 l'agrandit)
+  bo.style.setProperty('--bo-x', `${String(BO.x)}px`);
+  bo.style.setProperty('--bo-y', `${String(BO.y)}px`);
+  bo.style.setProperty('--bo-d', `${String(BO.d)}px`);
   const rot = el('div', { class: 'au-rot' });
   const cv = el('canvas', { id: 'auBoule' });
   rot.appendChild(cv);

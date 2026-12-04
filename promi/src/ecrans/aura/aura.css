@@ -96,21 +96,21 @@
   background: radial-gradient(closest-side, var(--tr-brun09-10), var(--tr-brun09-0));
 }
 
-/* la Pelote : 296 × 296 à (47 ; 105,532) ; ses canevas dans un calque qui tourne (le roulis de la dérive, C-302) */
+/* la Pelote : sa boîte vient de BO (pelote.ts, posée par aura.ts : --bo-x, --bo-y, --bo-d — le prototype : 296 × 296 à (47 ; 105,532), la demande 3 l'agrandit) ; ses canevas dans un calque qui tourne (le roulis de la dérive, C-302) */
 .au-bo {
   position: absolute;
-  left: 47px;
-  top: 105.532px;
-  width: 296px;
-  height: 296px;
+  left: var(--bo-x);
+  top: var(--bo-y);
+  width: var(--bo-d);
+  height: var(--bo-d);
   z-index: 1;
 }
 .au-rot {
   position: absolute;
   left: 0;
   top: 0;
-  width: 296px;
-  height: 296px;
+  width: var(--bo-d);
+  height: var(--bo-d);
   transform-origin: 50% 50%;
   will-change: transform;
   pointer-events: none;
@@ -119,8 +119,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 296px;
-  height: 296px;
+  width: var(--bo-d);
+  height: var(--bo-d);
   display: block;
   max-width: none;
 }
@@ -128,8 +128,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 296px;
-  height: 296px;
+  width: var(--bo-d);
+  height: var(--bo-d);
   z-index: 2;
   touch-action: none;
   cursor: grab;

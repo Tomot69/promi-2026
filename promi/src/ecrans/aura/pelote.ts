@@ -48,8 +48,20 @@ import {
   type StockageCouleurs,
 } from '../../metier/pelote-couleurs.ts';
 
-/** la boule : sa boîte (296 × 296), la part du rayon (116 pt) */
-export const BO = { x: 47, y: 105.532, d: 296 } as const;
+/**
+ * la boule : sa boîte, la part du rayon. Le prototype : 296 × 296 à (47 ; 105,532), la silhouette (poils compris) 242 pt de diamètre.
+ * ⚑ ÉCART VOULU AU PROTOTYPE (demande 3, Tom, 4 déc. 2026 : « dans aura mets la pelote 1,5 mm plus gros de diamètre ») : la silhouette fait
+ * 242 + 9 = 251 pt (1,5 mm sur l'iPhone 16e : 460 points par pouce, densité 3) — toute la boîte à l'échelle 251/242 (le moteur met poils et état
+ * à la même échelle), le même centre (195 ; 253,532). Son test : aura-risques.spec « demande 3 ».
+ */
+const BO_PROTO = { x: 47, y: 105.532, d: 296 } as const;
+export const SILHOUETTE = { proto: 242, plus: 9 } as const;
+const BO_D = (BO_PROTO.d * (SILHOUETTE.proto + SILHOUETTE.plus)) / SILHOUETTE.proto;
+export const BO = {
+  x: BO_PROTO.x + (BO_PROTO.d - BO_D) / 2,
+  y: BO_PROTO.y + (BO_PROTO.d - BO_D) / 2,
+  d: BO_D,
+} as const;
 export const R_BOULE = 0.392;
 /** les réglages du peintre, repris de la planche (`page`, `ecranAura`) */
 const FROISSE = (() => {

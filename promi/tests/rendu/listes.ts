@@ -20,6 +20,11 @@ export interface Liste {
   /** d'autres matières, masquées dans leur boîte entière (la fiche d'une personne : les dalles de « Tenu ensemble », `.ps-bx`) */
   autres?: string;
   /**
+   * ÉCART VOULU AU PROTOTYPE, NOMMÉ (une décision de Tom, avec son propre test) : une zone masquée entière des deux côtés — le reste de l'écran
+   * reste au pixel. L'Aura : la Pelote agrandie de 9 pt (demande 3, 4 déc. 2026 ; jugée par aura-risques.spec « demande 3 »).
+   */
+  ecart?: { zone: Zone; pourquoi: string };
+  /**
    * EXCEPTION NOMMÉE, HORS DU MAC DE TOM SEULEMENT : une zone peinte par la CARTE GRAPHIQUE (la Pelote, WebGL 2) — la carte de la machine de la CI
    * arrondit autrement ses couleurs (relevé sur la CI de 5776b51 : 2 à 3 pixels voisins à 3 niveaux, au cœur de la Pelote, exacts sur le Mac). La
    * zone est jugée à part : `d` niveaux au plus, `n` pixels au plus au-delà de 2 niveaux, et aucun dans un aplat (chacun est au bord d'un poil : un
@@ -107,6 +112,7 @@ export async function juger(P: Page, A: Page, L: Liste, nom: string): Promise<vo
     expect(c.aplats, `${nom} : aucun d'eux dans un aplat`).toEqual([]);
     [ip, ia] = [masquer(ip, [L.carte.zone]), masquer(ia, [L.carte.zone])];
   }
+  if (L.ecart) [ip, ia] = [masquer(ip, [L.ecart.zone]), masquer(ia, [L.ecart.zone])];
   const e = ecart(ip, ia);
   expect(
     { n: e.n, boite: e.boite },

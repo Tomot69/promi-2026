@@ -73,5 +73,10 @@
     "nom": "secours-libre",
     "test": "C-338 : le secours ne peint que si WebGL 2 est absent",
     "defaut": "le secours peint alors que WebGL 2 est là"
+  },
+  {
+    "nom": "aura-ancien-diametre",
+    "test": "demande 3 : la Pelote de l’Aura, 9 pt de plus de diamètre que dans le prototype, au même centre, aucun poil coupé : sombre",
+    "defaut": "la boîte de la Pelote rendue à celle du prototype : l'ancien diamètre"
   }
 ]

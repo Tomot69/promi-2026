@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { vraieApp, images, sonde, stockageFiches, appareil, P_, RACINE } from './aides.ts';
+import { vraieApp, images, sonde, stockageFiches, appareil, P_, RACINE, prototype } from './aides.ts';
 
 type Ls = Record<string, string>;
 const LS = (): Ls => ({ ...stockageFiches(true), promi_prenom: 'Tom' });
@@ -744,3 +744,99 @@ test('C-338 : le secours ne peint que si WebGL 2 est absent, et le relevé dit q
   expect(absent.note, 'WebGL 2 absent').toMatch(/^secours au processeur/);
   expect(absent.secours).toBeGreaterThan(0);
 });
+
+/**
+ * DEMANDE 3 (Tom, 4 déc. 2026 : « dans aura mets la pelote 1,5 mm plus gros de diamètre ») — ÉCART VOULU AU PROTOTYPE : la silhouette de la Pelote,
+ * poils compris, lue sur le canevas peint, à la même vue figée des deux côtés : celle de l'app = celle du prototype + 9 pt (à 0,5 pt près), au même
+ * centre (195 ; 253,532), aucun poil coupé par le bord du canevas, la même densité (pixels du canevas par pt). Clair et sombre, huit tailles.
+ */
+const SILHOUETTE = `(() => { const c = document.querySelector('#auraScreen .au-bo canvas:last-of-type'); const r = c.getBoundingClientRect();
+  const dv = document.getElementById('device').getBoundingClientRect(); const g = document.createElement('canvas'); g.width = c.width; g.height = c.height;
+  const x = g.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data;
+  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, bord = 0;
+  for (let j = 0; j < g.height; j++) for (let i = 0; i < g.width; i++) { if (d[(j * g.width + i) * 4 + 3] <= 8) continue;
+    x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); if (i < 2 || j < 2 || i >= g.width - 2 || j >= g.height - 2) bord++; }
+  const b = document.querySelector('#auraScreen .au-bo').getBoundingClientRect();
+  const k = c.width / r.width; return { d: Math.max(x1 - x0 + 1, y1 - y0 + 1) / k, cx: r.left - dv.left + (x0 + x1 + 1) / 2 / k,
+    cy: r.top - dv.top + (y0 + y1 + 1) / 2 / k, bx: b.left - dv.left + b.width / 2, by: b.top - dv.top + b.height / 2, bord, densite: k }; })()`;
+type Sil = { d: number; cx: number; cy: number; bx: number; by: number; bord: number; densite: number };
+for (const theme of ['sombre', 'clair'] as const)
+  test(`demande 3 : la Pelote de l’Aura, 9 pt de plus de diamètre que dans le prototype, au même centre, aucun poil coupé : ${theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(600000);
+    const ls = { ...stockageFiches(), promi_prenom: 'Tom', promi_theme: theme === 'clair' ? 'light' : 'dark' };
+    // le prototype, à la vue figée
+    const cp = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
+    const P = await cp.newPage();
+    await prototype(P, ls);
+    await P.evaluate(() => (document.getElementById('souffleBtn') as HTMLElement).click());
+    await P.waitForTimeout(4000);
+    await P.evaluate(() => {
+      const a = (window as unknown as { _aura: { fige(b: boolean): void; vue(l: number, t: number): void } })._aura;
+      a.fige(true);
+      a.vue(2.9, 0.32);
+      const r = document.querySelector<HTMLElement>('#auraScreen .au-rot');
+      if (r) r.style.transform = 'rotate(0deg)';
+    });
+    await P.waitForTimeout(800);
+    const sP = (await P.evaluate(SILHOUETTE)) as Sil;
+    await cp.close();
+    expect(sP.d, 'le prototype : sa silhouette (242 pt environ)').toBeGreaterThan(230);
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+      [375, 667],
+      [393, 852],
+      [430, 932],
+      [440, 956],
+      [360, 800],
+      [412, 915],
+    ] as const) {
+      const ca = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3 });
+      const A = await ca.newPage();
+      try {
+        await vraieApp(A, ls, 123456);
+        // la sonde : la boîte de la Pelote rendue à celle du prototype (l'ancien diamètre)
+        if (sonde('aura-ancien-diametre'))
+          await A.addStyleTag({
+            content: '#auraScreen .au-bo{--bo-x:47px!important;--bo-y:105.532px!important;--bo-d:296px!important}',
+          });
+        await A.evaluate(`${P_}.nav.ouvrir('aura')`);
+        await A.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 60000 });
+        await images(A, 60);
+        await A.evaluate(
+          `(()=>{const p=${AURA}.pelote();p.fige(true);p.poserVue(2.9,0.32);document.querySelector('#auraScreen .au-rot').style.transform='rotate(0deg)';p.peindre();})()`,
+        );
+        await images(A, 30);
+        const sA = (await A.evaluate(SILHOUETTE)) as Sil;
+        const nom = `${String(w)} × ${String(h)}`;
+        expect(
+          Math.abs(sA.d - sP.d - 9),
+          `${nom} : le diamètre ${String(sA.d)} pt (prototype ${String(sP.d)} + 9)`,
+        ).toBeLessThanOrEqual(0.5);
+        // le même centre : à la référence, celui du prototype ; à toute taille, le centre de sa boîte (l'Aura n'est pas encore reprise aux autres
+        // tailles : sa colonne s'y pose ailleurs — écart daté de la matrice)
+        if (w === 390 && h === 844) {
+          expect(Math.abs(sA.cx - sP.cx), `${nom} : le centre du prototype (x)`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(sA.cy - sP.cy), `${nom} : le centre du prototype (y)`).toBeLessThanOrEqual(0.5);
+        }
+        // (dans sa boîte, à la place de celle du prototype — ses poils ne sont pas tout à fait centrés : le même décalage, à l'échelle 251/242)
+        const S = 251 / 242;
+        expect(
+          Math.abs(sA.cx - sA.bx - (sP.cx - sP.bx) * S),
+          `${nom} : dans sa boîte, à la place du prototype (x)`,
+        ).toBeLessThanOrEqual(0.5);
+        expect(
+          Math.abs(sA.cy - sA.by - (sP.cy - sP.by) * S),
+          `${nom} : dans sa boîte, à la place du prototype (y)`,
+        ).toBeLessThanOrEqual(0.5);
+        expect(sA.bord, `${nom} : aucun poil coupé par le bord du canevas`).toBe(0);
+        expect(sA.densite, `${nom} : nette — la densité du canevas, celle du prototype`).toBeGreaterThanOrEqual(
+          sP.densite - 0.01,
+        );
+      } finally {
+        await ca.close();
+      }
+    }
+  });

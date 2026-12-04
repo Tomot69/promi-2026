@@ -26,7 +26,12 @@ const L: Liste = {
   menu: '#aucunMenu',
   res: RES,
   autres: '#auraScreen .au-bx',
-  carte: { zone: [74, 132, 242, 243], d: 4, n: 12 },
+  // la Pelote agrandie (demande 3) : sa zone n'est plus comparée au prototype (un rayon de 130 pt autour de son centre (195 ; 253,532) : la silhouette de 251 pt et ses pointes) ; elle
+  // est jugée par son propre test. La zone de la carte graphique (la Pelote du prototype) y est contenue.
+  ecart: {
+    zone: [65, 123.5, 260, 260],
+    pourquoi: 'demande 3 : la Pelote de l’Aura 9 pt plus grande (Tom, 4 déc. 2026)',
+  },
 };
 
 /** la composition B (v126) : les cotes de la colonne pour une phrase de deux lignes, en dur */
