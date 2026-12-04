@@ -336,3 +336,47 @@ test('C-350 (lot 6e) — le premier mouvement de l’app (le frémissement de la
   ).toBe(true);
   await ctx.close();
 });
+
+/**
+ * C-350 SUITE — LE PREMIER MOUVEMENT, L'AURA OUVERTE TÔT (relevé de l'iPhone, 2 déc. 2026 : « Lancement : premier mouvement » à 4 076 ms). La Toile
+ * frémit 1,5 s après le chargement, mais attend la préparation de la Pelote (4 s au plus) ; ouverte pendant cette préparation, l'Aura la consomme, et
+ * l'attente ne la voyait pas : elle attendait le plafond. L'attente ne vaut que pour la préparation du lancement, l'Aura fermée.
+ */
+test('C-350 suite : l’Aura ouverte pendant la préparation, la Toile frémit à son heure (1,5 s), pas au plafond de 4 s', async ({
+  browser,
+}) => {
+  test.setTimeout(180000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const pg = await lancer(ctx);
+    const t0 = (await pg.evaluate(() => {
+      const w = window as unknown as { Toile_liven?: () => void; __liven?: number };
+      const f = w.Toile_liven;
+      w.Toile_liven = () => {
+        w.__liven ??= performance.now();
+        f?.();
+      };
+      return performance.now();
+    })) as number;
+    // la sonde : l'attente ne voit pas l'Aura ouverte (le défaut du 2 déc.)
+    if (sonde('premier-mouvement-tard')) await pg.evaluate(`${AURA}.ouvert = () => false`);
+    // l'instant où l'Aura s'ouvre (elle ne glisse qu'une fois sa Pelote prête, R1)
+    await pg.evaluate(
+      `(() => { const t = setInterval(() => { if (${AURA}.ouvert()) { window.__ouverte = performance.now(); clearInterval(t); } }, 5); })()`,
+    );
+    // l'Aura touchée tout de suite, pendant la préparation
+    await toucher(pg);
+    await pg.waitForFunction(() => (window as unknown as { __liven?: number }).__liven != null, undefined, {
+      timeout: 10000,
+    });
+    const [t, o] = (await pg.evaluate(() => {
+      const w = window as unknown as { __liven: number; __ouverte?: number };
+      return [w.__liven, w.__ouverte ?? Infinity];
+    })) as [number, number];
+    expect(o, 'l’Aura s’est ouverte').toBeLessThan(Infinity);
+    // la Toile frémit à la plus tardive de ses deux heures : 1,5 s après le démarrage, ou l'Aura ouverte — jamais au plafond de 4 s
+    expect(t - Math.max(t0 + 1500, o), 'le premier mouvement, en ms après son heure').toBeLessThanOrEqual(200);
+  } finally {
+    await ctx.close();
+  }
+});

@@ -38,5 +38,10 @@
     "nom": "premier-mouvement-tot",
     "test": "C-350 (lot 6e) — le premier mouvement de l’app",
     "defaut": "la Pelote se dit prête avant de l'être : la Toile frémit à 1,5 s, la préparation en cours"
+  },
+  {
+    "nom": "premier-mouvement-tard",
+    "test": "C-350 suite : l’Aura ouverte pendant la préparation, la Toile frémit à son heure (1,5 s), pas au plafond de 4 s",
+    "defaut": "l'attente du premier mouvement ne voit pas l'Aura ouverte : la Toile attend le plafond de 4 s (le relevé de l'iPhone du 2 déc.)"
   }
 ]
