@@ -291,9 +291,15 @@ export function monterPelote(h: HotePelote): Pelote {
   };
 
   // ── LES COULEURS : ce que l'écran sait au moment de décider ──
+  /**
+   * la couleur de la page, lue sur l'écran — C-357 : un fond TRANSPARENT (« rgba(0, 0, 0, 0) ») n'est pas une page noire. Lu comme du noir, il
+   * faisait choisir le poil, le corps et la couleur du bouton comme sur la page sombre, en clair (vu sur la CI : le juge « aspect B » retire tous les
+   * fonds, la Pelote peint une image de plus, le bouton passait du lilas au rose). Transparent : la page du thème.
+   */
   const rgbDe = (s: string): RGB | null => {
-    const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(s);
-    return m ? [+m[1]!, +m[2]!, +m[3]!] : null;
+    const m = /(\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)(?:[, /]+(\d*\.?\d+))?/.exec(s);
+    if (!m || (m[4] != null && +m[4] === 0)) return null;
+    return [Math.round(+m[1]!), Math.round(+m[2]!), Math.round(+m[3]!)];
   };
   const cleMonde = (p: Parole): string => {
     const m = (p.monde ?? {}) as Partial<MondeDalle>;

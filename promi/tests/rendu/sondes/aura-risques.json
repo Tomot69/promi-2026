@@ -78,5 +78,10 @@
     "nom": "aura-ancien-diametre",
     "test": "demande 3 : la Pelote de l’Aura, 9 pt de plus de diamètre que dans le prototype, au même centre, aucun poil coupé : sombre",
     "defaut": "la boîte de la Pelote rendue à celle du prototype : l'ancien diamètre"
+  },
+  {
+    "nom": "aura-fond-transparent",
+    "test": "C-357 : un fond transparent ne change ni le bouton, ni le poil",
+    "defaut": "le fond transparent de l'Aura lu comme du noir (l'ancienne lecture)"
   }
 ]

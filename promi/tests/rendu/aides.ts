@@ -505,6 +505,8 @@ export const CERCLE: EcranPorte = {
  * le hasard imposé à l'ouverture de l'Aura : une valeur, la même des deux côtés (le prototype y passe deux fois, l'app une), et aucune ouverture d'avant
  * (`promi_pelote_vue` : un tirage s'en écarte). Le prototype tire AU REPOS, avant l'ouverture (C-135) : sa propre fonction retire, le hasard imposé
  */
+/** C-357 : l'aide de l'Aura s'ouvre une fois l'Aura posée et restée ce temps à l'écran (une personne lit, puis touche le « i ») */
+export const AIDE_APRES_AURA_MS = Number(process.env['AIDE_APRES_AURA_MS'] ?? 1000);
 const HASARD_FIXE =
   "Math.random=()=>0.13;(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='promi_pelote_vue'?null:g.call(this,k);};})();";
 /** la feuille du téléphone (`navigator.share`), comptée au lieu d'être ouverte : son ouverture est l'effet de « Partager » et d'« Inviter » */
@@ -531,8 +533,12 @@ export const ECRANS_PORTES: EcranPorte[] = [
   LISTE(
     'aide de l’Aura',
     'auraHelp',
-    // (l'Aura arrivée, comme pour qui la touche : son « i » n'existe que sur elle)
-    `(async () => { ${P_}.nav.ouvrir('aura'); while (!${P_}.aura().ouvert()) await new Promise((s) => setTimeout(s, 50)); ${P_}.nav.ouvrir('aideAura'); })()`,
+    // (l'Aura arrivée, comme pour qui la touche : son « i » n'existe que sur elle) — C-357 (5 déc.) : ARRIVÉE ET LUE, pas seulement partie.
+    // `ouvert()` est vrai dès que l'Aura COMMENCE à glisser : le banc ouvrait l'aide 0 à 50 ms plus tard, et sur une machine lente l'Aura
+    // restait 284 à 527 ms à l'écran avant que l'aide la couvre — le juge « flash » mesurait la vitesse du test, pas un éclair de l'app (le même
+    // cas que le menu du +, `ouvrirPlus`). Comme le prototype (1,2 s), l'aide s'ouvre une fois l'Aura posée et restée 1 s à l'écran.
+    `(async () => { const w = (ms) => new Promise((s) => setTimeout(s, ms)); ${P_}.nav.ouvrir('aura');
+      while (!document.querySelector('#auraScreen.couvre')) await w(50); await w(${String(AIDE_APRES_AURA_MS)}); ${P_}.nav.ouvrir('aideAura'); })()`,
     `(() => { document.getElementById('souffleBtn').click(); setTimeout(() => document.getElementById('auraInfoBtn').click(), 1200); })()`,
   ),
   // lot 6c : Partager — sa structure n'est pas celle du prototype (une feuille refondue par six lots) : il se compare au pixel (partager.spec)

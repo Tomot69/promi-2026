@@ -268,6 +268,21 @@ for (const theme of ['sombre', 'clair'] as const)
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await vraieApp(page, { ...LS(), promi_theme: theme === 'clair' ? 'light' : 'dark' }, 0);
       await ouvrir(page);
+      // C-357 (5 déc. 2026) — L'AURA ARRIVÉE, PAS EN TRAIN D'ARRIVER. Ce juge rougissait 4 fois sur 120 avant l'agrandissement (b8a2709), 5 sur 120
+      // après : captures à l'appui, la photo partait pendant la glissière de l'écran (une transition du navigateur, en temps réel : l'horloge
+      // pilotée ne l'attend pas) — la Pelote encore 15 pt plus bas que la place où l'anneau la cherche (il mordait sa silhouette de biais, à 20–47°
+      // sous l'horizontale), ou l'écran encore en fondu (le fond à un niveau près). L'écran posé (ni `ix-bas`, ni transition en cours : la glissière et le fondu), opaque — sans `couvre`, posé par un minuteur de l'horloge, qui ne court pas en mode piloté
+      await page.waitForFunction(
+        () => {
+          const e = document.getElementById('auraScreen')!;
+          return (
+            !e.classList.contains('ix-bas') && getComputedStyle(e).opacity === '1' && e.getAnimations().length === 0
+          );
+          // (relu toutes les 50 ms : en mode piloté les images du navigateur ne servent pas d'horloge à l'attente)
+        },
+        undefined,
+        { polling: 50 },
+      );
       // la sonde : une frange claire d'un point autour de la boule
       if (sonde('aura-frange'))
         await page.addStyleTag({
@@ -290,16 +305,19 @@ for (const theme of ['sombre', 'clair'] as const)
         expect(Math.abs(fond[k]! - +v), 'le fond rendu').toBeLessThanOrEqual(1);
       });
       const fautes: string[] = [];
-      // de 130 à 134 pt du centre (les pointes du poil finissent à 128 au plus), hors de l'ombre portée au sol (le bas, ± 40°)
+      // de 130 à 134 pt du centre pour la Pelote du prototype (les pointes du poil finissent à 128 au plus), hors de l'ombre portée au sol
+      // (le bas, ± 40°). C-362 (demande 3, Tom, 4 déc. 2026) : la Pelote de l'Aura est 9 pt plus grande, POILS COMPRIS (silhouette 242 → 251 pt,
+      // en dur) : l'anneau suit la même échelle (134,8 → 139 pt)
+      const ECH = 251 / 242;
       for (let a = 0; a < 360; a += 1)
-        for (let r = 130; r <= 134; r += 0.5) {
+        for (let r = 130 * ECH; r <= 134 * ECH; r += 0.5) {
           const t = (a * Math.PI) / 180;
           if (Math.abs(((a - 90 + 540) % 360) - 180) < 40) continue;
           const x = Math.round((bo[0]! + r * Math.cos(t)) * 3);
           const y = Math.round((bo[1]! + r * Math.sin(t)) * 3);
           const i = (y * png.width + x) * 4;
           if ([0, 1, 2].some((k) => png.data[i + k] !== fond[k]))
-            fautes.push(`${String(a)}° à ${String(r)} pt : ${[...png.data.subarray(i, i + 3)].join(',')}`);
+            fautes.push(`${String(a)}° à ${r.toFixed(1)} pt : ${[...png.data.subarray(i, i + 3)].join(',')}`);
         }
       expect(fautes.slice(0, 5), `${String(fautes.length)} pixels de l'anneau ne sont pas le fond`).toEqual([]);
     } finally {
@@ -840,3 +858,32 @@ for (const theme of ['sombre', 'clair'] as const)
       }
     }
   });
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// C-357 (5 déc. 2026) — LA COULEUR DE LA PAGE LUE SUR L'ÉCRAN. La Pelote relit le fond de l'Aura à chaque image (`pageCouleur`, v207) ; le juge
+// « aspect B » retire tous les fonds (« rgba(0, 0, 0, 0) ») et, sur une machine lente, la Pelote peignait encore une image : lu comme du NOIR, le
+// fond transparent faisait choisir le poil, le corps et le bouton comme en sombre — « PARTAGER MA PELOTE » passait du lilas au rose (la CI de
+// 3940767). Un fond transparent n'est pas une page : la couleur du bouton, du poil et du corps ne bougent pas.
+// La sonde rend ce que l'ancienne lecture rendait (du noir), et le test rougit.
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+test('C-357 : un fond transparent ne change ni le bouton, ni le poil, ni le corps de l’Aura (clair)', async ({
+  page,
+}) => {
+  await vraieApp(page, { ...LS(), promi_theme: 'light' }, 0);
+  await ev(page, 'Math.random = () => 0.13');
+  await ouvrir(page);
+  const lire = (): Promise<string> =>
+    ev(page, `JSON.stringify([${AURA}.pelote().couleurs(), document.getElementById('auPartage').style.color])`);
+  const avant = await lire();
+  await page.addStyleTag({ content: '#device *{background:transparent!important}' });
+  if (sonde('aura-fond-transparent'))
+    await ev(
+      page,
+      `(() => { const g = window.getComputedStyle; window.getComputedStyle = (e, p) => { const r = g(e, p);
+        return e && e.id === 'auraScreen' ? new Proxy(r, { get: (o, k) => (k === 'backgroundColor' ? 'rgb(0, 0, 0)' : o[k]) }) : r; }; })()`,
+    );
+  // la Pelote peint une image de plus (sa boucle tourne : la couleur du bouton se recalcule après chaque image)
+  await ev(page, `${AURA}.pelote().peindre()`);
+  await images(page, 10);
+  expect(await lire(), 'le bouton, le poil et le corps, le fond retiré').toBe(avant);
+});
