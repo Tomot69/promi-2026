@@ -271,18 +271,20 @@ for (const theme of ['sombre', 'clair'] as const)
       // C-357 (5 déc. 2026) — L'AURA ARRIVÉE, PAS EN TRAIN D'ARRIVER. Ce juge rougissait 4 fois sur 120 avant l'agrandissement (b8a2709), 5 sur 120
       // après : captures à l'appui, la photo partait pendant la glissière de l'écran (une transition du navigateur, en temps réel : l'horloge
       // pilotée ne l'attend pas) — la Pelote encore 15 pt plus bas que la place où l'anneau la cherche (il mordait sa silhouette de biais, à 20–47°
-      // sous l'horizontale), ou l'écran encore en fondu (le fond à un niveau près). L'écran posé (ni `ix-bas`, ni transition en cours : la glissière et le fondu), opaque — sans `couvre`, posé par un minuteur de l'horloge, qui ne court pas en mode piloté
-      await page.waitForFunction(
-        () => {
+      // sous l'horizontale), ou l'écran encore en fondu (le fond à un niveau près). On attend l'écran posé : ni `ix-bas`, ni transition en cours
+      // (la glissière, le fondu), opaque. Relu DEPUIS LE BANC toutes les 50 ms : en mode piloté, les minuteurs et les images de la page sont ceux
+      // de l'horloge de l'app, qui ne court pas seule — une attente posée dans la page (`waitForFunction`) n'y était jamais relue
+      const pose = (): Promise<boolean> =>
+        page.evaluate(() => {
           const e = document.getElementById('auraScreen')!;
           return (
             !e.classList.contains('ix-bas') && getComputedStyle(e).opacity === '1' && e.getAnimations().length === 0
           );
-          // (relu toutes les 50 ms : en mode piloté les images du navigateur ne servent pas d'horloge à l'attente)
-        },
-        undefined,
-        { polling: 50 },
-      );
+        });
+      for (let t = 0; !(await pose()); t += 50) {
+        expect(t, 'l’écran de l’Aura posé').toBeLessThan(20000);
+        await page.waitForTimeout(50);
+      }
       // la sonde : une frange claire d'un point autour de la boule
       if (sonde('aura-frange'))
         await page.addStyleTag({
