@@ -1,0 +1,14 @@
+--- promi/src/moteur/repris/pelote-moteur.js	2026-12-05 23:19:48
++++ promi/src/moteur/repris/pelote-moteur.js (proposé)	2026-12-06 14:41:00
+@@ -2932,7 +2932,10 @@
+     '  float rb=uR1*(0.92/1.012), w=clamp((r-rb*(0.90/0.92))/(rb*(0.03/0.92)),0.0,1.0); w=w*w*(3.0-2.0*w)*uA;',
+     '  if(w>0.0 && al>0.0){ vec2 d=vec2(gl_FragCoord.x-uC2, gl_FragCoord.y-(uW2-uC2)); float rr=max(2.0*rb-r, rb*0.80);',
+     '    vec4 g=texelFetch(uFur, ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))), 0);',
+-    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
++    /* ⚑ C-363 (6 déc. 2026) — PLUS DE MIROIR DE COULEUR : une dalle près du bord y était reflétée (vue deux fois, la copie bougeait à l'inverse)
++       et sa vraie part du bord prenait le reflet du sol (une couture). Le pixel garde SA couleur de poil ; de l'intérieur ne vient que la part
++       poil / corps (l'opacité du vis-à-vis), qui ôte le liseré sans emprunter de teinte. */
++    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=(f.a>0.0?f.rgb:uCorps)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
+     '  o=vec4(pm, al); }'].join('\n');
+   var G={cv:cv, gl:gl, W:W, pts:PTS}, DIV=PTS?0:1;
+   G.p1=_glProg(gl,VS,FS); G.p2=_glProg(gl,VS2,FS2);
