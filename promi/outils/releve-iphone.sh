@@ -16,4 +16,4 @@ echo
 echo "ÉTAPES DE CRÉATION (C-336)"
 sqlite3 "$B" "select hex(value) from ItemTable where key='promi_etapes';" | xxd -r -p | iconv -f UTF-16LE -t UTF-8 | tr ',' '\n'
 echo
-rm -rf "$D"
+/usr/bin/trash "$D"   # jamais rm (chef de chantier, 4 déc. 2026) : la corbeille

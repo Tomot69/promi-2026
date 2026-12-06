@@ -676,8 +676,15 @@ const FOND_PLAT = '#7f7f7f';
 /** les fonds posés EN LIGNE avec `important` (le prototype en pose : la pastille du verbe, les pointillés, la barre Peaufiner) ne cèdent pas
  *  à une feuille : ils sont retirés en ligne, des deux côtés ; de même les canevas qu'une couche déclare visibles en ligne (la bande du haut
  *  d'une fiche du prototype, `#v187Bande`, `visibility: visible !important` : la feuille ne la cachait pas, lot 3a-1) */
+// C-357 (5 déc. 2026) — UN FOND RETIRÉ GARDE SA COULEUR, À L'ALPHA NUL. La Pelote relit le fond de l'Aura après chaque image (`pageCouleur`, v207, des
+// deux côtés) et l'ancienne lecture prenait « rgba(0, 0, 0, 0) » pour du noir : une image peinte après le retrait des fonds faisait choisir le
+// poil, le corps et le bouton comme en sombre — « PARTAGER MA PELOTE » sortait rose, côté app (CI de 3940767) puis, l'app corrigée, côté prototype
+// (CI d'e6ec345), qui garde cette lecture (il ne se touche plus). Le fond retiré garde donc les composantes de sa couleur, à l'alpha nul : à l'écran
+// rien ne change (transparent), et un script qui le relit lit la même page. Ce passage précède la feuille (qui, sans lui, effacerait la couleur lue).
 const TEXTES_SEULS_LIGNE = `(() => { for (const e of document.querySelectorAll('#device *, #createSheet, #createSheet *')) {
-  for (const [p, v] of [['background-color', 'transparent'], ['background-image', 'none'], ['border-color', 'transparent'],
+  const m = /(\\d+(?:\\.\\d+)?)[, ]+(\\d+(?:\\.\\d+)?)[, ]+(\\d+(?:\\.\\d+)?)/.exec(getComputedStyle(e).backgroundColor);
+  const fond = m ? 'rgba(' + m[1] + ', ' + m[2] + ', ' + m[3] + ', 0)' : 'transparent';
+  for (const [p, v] of [['background-color', fond], ['background-image', 'none'], ['border-color', 'transparent'],
     ['box-shadow', 'none'], ['outline-color', 'transparent'], ['filter', 'none']]) e.style.setProperty(p, v, 'important');
   if (/^(svg|canvas|img)$/i.test(e.tagName)) e.style.setProperty('visibility', 'hidden', 'important'); } })()`;
 const TEXTES_SEULS =
@@ -689,7 +696,17 @@ const TEXTES_SEULS =
   '[data-recouvert]{visibility:hidden!important}#device::before,#device::after{display:none!important}' +
   `html,body,.frame,#device{background:${FOND_PLAT}!important}`;
 
-type Rel = Releve & { png: Buffer; pngTextes: Buffer; erreurs: string[]; filetsCanevas: string[] };
+type Rel = Releve & {
+  png: Buffer;
+  pngTextes: Buffer;
+  erreurs: string[];
+  filetsCanevas: string[];
+  /** C-357 : l'état de la Pelote du prototype (le sol, son ton effectif, le corps, le bouton) avant et après le retrait des fonds — il ne bouge pas */
+  pelote?: [string, string];
+};
+/** l'état de la Pelote du prototype, lu par ce qu'elle expose aux juges (`_aura.sol`, `corps`, `bouton`) : rien sur un écran sans Pelote */
+const ETAT_PELOTE = `(() => { const a = window._aura; if (!a || !a.sol || !document.querySelector('#auraScreen.show')) return '';
+  const s = a.sol(), c = a.corps(), b = a.bouton(); return JSON.stringify([s.rgb, s.eff, c.rgb, b.rgb]); })()`;
 const memo = new Map<string, Promise<Rel>>();
 
 async function releveApp(browser: Browser, theme: Theme, e: EcranPorte): Promise<Rel> {
@@ -710,8 +727,8 @@ async function releveApp(browser: Browser, theme: Theme, e: EcranPorte): Promise
     await page.addStyleTag({ content: GEL });
     await page.waitForTimeout(400);
     const png = await page.screenshot();
-    await page.addStyleTag({ content: TEXTES_SEULS });
     await page.evaluate(TEXTES_SEULS_LIGNE);
+    await page.addStyleTag({ content: TEXTES_SEULS });
     await page.waitForTimeout(250);
     const pngTextes = await page.screenshot();
     return { ...r, png, pngTextes, erreurs, filetsCanevas };
@@ -737,11 +754,18 @@ async function releveProto(browser: Browser, theme: Theme, e: EcranPorte): Promi
     await page.addStyleTag({ content: GEL });
     await page.waitForTimeout(400);
     const png = await page.screenshot({ clip: dv });
+    // la sonde (C-357) : l'ancien retrait (« transparent », relu comme du noir) — la Pelote change de sol, de corps ou de bouton : aspect B le prend
+    // (le bouton seul n'y suffit pas : selon la palette tirée par la machine il garde sa couleur — en local, le sol cède au ton suivant)
+    const fondNoir = sonde('textes-fond-noir');
+    const avant = (await page.evaluate(ETAT_PELOTE)) as string;
+    await page.evaluate(
+      fondNoir ? TEXTES_SEULS_LIGNE.replace(/'rgba\(' \+ m\[1\][^;]*0\)'/, "'transparent'") : TEXTES_SEULS_LIGNE,
+    );
     await page.addStyleTag({ content: TEXTES_SEULS });
-    await page.evaluate(TEXTES_SEULS_LIGNE);
     await page.waitForTimeout(250);
     const pngTextes = await page.screenshot({ clip: dv });
-    return { ...r, png, pngTextes, erreurs: [], filetsCanevas: [] };
+    const pelote: [string, string] = [avant, (await page.evaluate(ETAT_PELOTE)) as string];
+    return { ...r, png, pngTextes, erreurs: [], filetsCanevas: [], pelote };
   } finally {
     await ctx.close();
   }
@@ -1767,6 +1791,11 @@ test('aspect B : les textes seuls, au pixel, comme dans le prototype (≤ 0,5 % 
       fautes.push(`${nom} : images de tailles différentes`);
       return;
     }
+    // C-357 : le retrait des fonds ne change rien de ce que la Pelote du prototype a tiré (une page relue comme noire la ferait virer)
+    if (proto!.pelote && proto!.pelote[0] !== proto!.pelote[1])
+      fautes.push(
+        `${nom} : la Pelote du prototype a changé au retrait des fonds (${proto!.pelote[0]} → ${proto!.pelote[1]})`,
+      );
     for (const p of proto!.noeuds.filter((q) => q.texte)) {
       n++;
       const part = partEcartee(A, P, p.r);

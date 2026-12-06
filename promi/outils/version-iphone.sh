@@ -12,4 +12,4 @@ B="$(find "$D" -name localstorage.sqlite3 | head -1)"
 # le stockage de WebKit : la valeur en UTF-16 ; on la convertit
 sqlite3 "$B" "select hex(value) from ItemTable where key='promi_version';" | xxd -r -p | iconv -f UTF-16LE -t UTF-8
 echo
-rm -rf "$D"
+/usr/bin/trash "$D"   # jamais rm (chef de chantier, 4 déc. 2026) : la corbeille

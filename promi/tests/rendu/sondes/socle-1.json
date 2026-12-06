@@ -98,5 +98,10 @@
     "nom": "volume-aura",
     "test": "volume : l’exception de l’Aura est bornée",
     "defaut": "un dégradé ailleurs dans l'Aura que sous la Pelote et sur un visage"
+  },
+  {
+    "nom": "textes-fond-noir",
+    "test": "aspect B : les textes seuls, au pixel, comme dans le prototype",
+    "defaut": "l'ancien retrait des fonds (« transparent », lu comme du noir) et une image de plus de la Pelote : le bouton de l'Aura sort rose côté prototype"
   }
 ]
