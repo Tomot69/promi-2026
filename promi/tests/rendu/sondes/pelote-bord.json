@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "bord-sans-correction",
+    "test": "C-363 : sur un tour complet, pas d'anneau au bord (v137)",
+    "defaut": "plus aucune correction de couleur au bord : l'anneau de v137 revient"
+  }
+]
