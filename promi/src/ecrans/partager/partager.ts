@@ -185,7 +185,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   /** C-359 : les bornes du zoom (de la taille par défaut), comme demandées ; le retour amorti aux butées (s) */
   const ZOOM = { min: 0.6, max: 2.5, retour: 0.28, marge: 1.08 } as const;
   /** le pincement en cours (deux doigts : leur écart, leur milieu, le zoom et le centre au départ) ; le retour amorti en cours */
-  let pince: { d: number; m: { x: number; y: number }; z: number; c: { x: number; y: number } } | null = null;
+  let pince: { d: number; m: { x: number; y: number }; z: number; c: { x: number; y: number }; deplace?: boolean } | null = null;
   let retour: number | null = null;
   let annuleNette: (() => void) | null = null;
   let attenteN: number | null = null;
@@ -706,6 +706,11 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
         : elastique(v, Math.log(ZOOM.min), hb),
     );
     const r = z / pince.z;
+    // le relevé de l'iPhone distingue le déplacement à deux doigts du pincement : les doigts ont glissé de plus de 12 pt sans changer d'écart
+    if (!pince.deplace && Math.hypot(c.x - pince.m.x, c.y - pince.m.y) > 12 && Math.abs(c.d / pince.d - 1) < 0.08) {
+      pince.deplace = true;
+      relever('Partager : la Pelote déplacée', 1500);
+    }
     const m = minS();
     const x = (c.x + (pince.c.x - pince.m.x) * r - boite.w / 2) / m;
     const y = (c.y + (pince.c.y - pince.m.y) * r - boite.h / 2) / m;

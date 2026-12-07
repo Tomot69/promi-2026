@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "aide-tot-tard",
+    "test": "le « i » touché au doigt",
+    "defaut": "l'ouverture de l'aide retardée de 600 ms : l'Aura reste seule, l'éclair"
+  }
+]

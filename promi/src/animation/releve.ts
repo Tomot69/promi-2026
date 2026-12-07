@@ -14,6 +14,8 @@ export interface Releve {
   pire: number;
   p95: number;
   lentes: number;
+  /** l'instant de la pire image, en ms depuis le début du relevé */
+  pireA?: number;
   /** le détail (R3) : par exemple les étapes de plus de 8 ms d'une préparation */
   detail?: string;
 }
@@ -86,10 +88,19 @@ export function relever(nom: string, ms: number, attente = 0): void {
   const j = ++courant;
   const L: number[] = [];
   let avant = -1;
+  /** l'instant (ms depuis le début du relevé) où finit la pire image : il dit à quelle étape elle tombe */
+  let pireA = 0;
+  let pireD = 0;
   const debut = horloge().maintenant();
   const im = (t: number): void => {
     if (j !== courant) return;
-    if (avant >= 0) L.push(t - avant);
+    if (avant >= 0) {
+      L.push(t - avant);
+      if (t - avant > pireD) {
+        pireD = t - avant;
+        pireA = horloge().maintenant() - debut;
+      }
+    }
     avant = t;
     if (horloge().maintenant() - debut < ms) {
       horloge().image(im);
@@ -105,6 +116,7 @@ export function relever(nom: string, ms: number, attente = 0): void {
       pire: r1(s[s.length - 1] ?? 0),
       p95: r1(s[Math.floor(s.length * 0.95)] ?? 0),
       lentes: L.filter((d) => d > 33.4).length,
+      pireA: Math.round(pireA),
     });
   };
   horloge().image(im);
