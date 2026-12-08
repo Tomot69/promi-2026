@@ -890,6 +890,9 @@ const val = (v: unknown): string => String(v).replaceAll('%27', "'");
 test('couleurs : chaque écran porté a les couleurs du prototype, nœud par nœud (styles calculés), clair et sombre', async ({
   browser,
 }) => {
+  // lot 7a : deux écrans de plus (le Studio, le Studio sur un monde de Ma Parole !), relevés des deux côtés et dans les deux thèmes — au-delà des
+  // 15 min d'un test sur le Mac (6 déc. 2026 : les quatre juges qui relèvent les deux côtés, arrêtés à 15 min), le plafond de redteam_pastilles
+  test.setTimeout(25 * 60 * 1000);
   const ecarts: string[] = [];
   const seuls: string[] = [];
   let compares = 0;
@@ -1419,6 +1422,9 @@ function paires(b: BlocR[]): Map<string, number> {
 }
 
 test('air : entre deux blocs de texte, jamais moins d’air à l’encre que dans le prototype', async ({ browser }) => {
+  // lot 7a : deux écrans de plus (le Studio, le Studio sur un monde de Ma Parole !), relevés des deux côtés et dans les deux thèmes — au-delà des
+  // 15 min d'un test sur le Mac (6 déc. 2026 : les quatre juges qui relèvent les deux côtés, arrêtés à 15 min), le plafond de redteam_pastilles
+  test.setTimeout(25 * 60 * 1000);
   const fautes: string[] = [];
   let n = 0;
   await parcours(browser, true, ({ nom, app, proto }) => {
@@ -1702,6 +1708,9 @@ const ASPECT = [
 test('aspect A : chaque morceau de texte a le texte, la police, la taille, la couleur et la place du prototype', async ({
   browser,
 }) => {
+  // lot 7a : deux écrans de plus (le Studio, le Studio sur un monde de Ma Parole !), relevés des deux côtés et dans les deux thèmes — au-delà des
+  // 15 min d'un test sur le Mac (6 déc. 2026 : les quatre juges qui relèvent les deux côtés, arrêtés à 15 min), le plafond de redteam_pastilles
+  test.setTimeout(25 * 60 * 1000);
   const fautes: string[] = [];
   let n = 0;
   await parcours(browser, true, ({ nom, app, proto }) => {
@@ -1782,6 +1791,9 @@ function ecrire(nom: string, app: Buffer, proto: Buffer): void {
 test('aspect B : les textes seuls, au pixel, comme dans le prototype (≤ 0,5 % au-delà de 24 niveaux)', async ({
   browser,
 }) => {
+  // lot 7a : deux écrans de plus (le Studio, le Studio sur un monde de Ma Parole !), relevés des deux côtés et dans les deux thèmes — au-delà des
+  // 15 min d'un test sur le Mac (6 déc. 2026 : les quatre juges qui relèvent les deux côtés, arrêtés à 15 min), le plafond de redteam_pastilles
+  test.setTimeout(25 * 60 * 1000);
   const fautes: string[] = [];
   let n = 0;
   await parcours(browser, true, ({ nom, app, proto }) => {

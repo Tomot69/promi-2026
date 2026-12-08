@@ -1,0 +1,351 @@
+/* LE STUDIO (lot 7a) — les cotes sont celles du prototype RENDU (relevé du 6 déc. 2026, WebKit, 390 × 844, clair et sombre : lot-STUDIO-PLATEAUX,
+   ses rangées descendues de 12 par lot-V10-STUDIO, le titre et le X de lot-V210-ENCART et lot-V157-CROIX). La Toile du monde bord à bord, deux
+   plateaux : ce qu'on touche est sur un aplat (lisible à 100 % sous n'importe quelle palette), ce qui reste sur la Toile nue est gros. Le plateau
+   du haut suit l'ancrage du haut ; le nom du monde, le milieu de l'écran ; le plateau du bas et ses rangées, l'ancrage du bas (`--ancre-bas`). */
+
+#studioScreen.ecran-studio {
+  /* le fond de l'écran (il ne se voit qu'aux coins de la Toile, arrondis) : le même dans les deux thèmes */
+  background: var(--c-brun05-2);
+  color: var(--c-creme92);
+  /* le prototype (lot-STUDIO-ENTREE-V21) : à l'ENTRÉE, aucun fondu — pleine opacité dès la première image, le glissement seul ; la sortie garde
+     le sien (la transition de `.ix-bas`) */
+  transition: transform var(--monte);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#studioScreen.ecran-studio.ix-bas {
+  transition:
+    transform var(--monte),
+    opacity var(--monte-fondu);
+}
+.device.light #studioScreen.ecran-studio {
+  background: var(--c-brun05-2);
+  color: var(--c-creme92);
+}
+
+#stpCadre {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 36px;
+  z-index: 3;
+  pointer-events: none;
+}
+#stpCadre > * {
+  pointer-events: auto;
+}
+
+/* la Toile du monde, bord à bord, derrière tout */
+#stBg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  z-index: 0;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+/* un monde de Ma Parole ! : on voit le design, et il reste flou (v70 : 1,4 px pour tous les mondes, dans les deux thèmes) */
+#studioScreen.stp-verrou #stBg {
+  filter: blur(1.4px);
+  will-change: filter;
+}
+
+/* LES DEUX PLATEAUX */
+#stpHaut.enh,
+#stpBas {
+  box-sizing: border-box;
+  background: var(--c-brun05-2);
+  border: 2px solid var(--c-creme95);
+  z-index: 4;
+}
+.device.light #stpHaut.enh,
+.device.light #stpBas {
+  background: var(--c-creme95);
+  border-color: var(--c-brun09);
+}
+#stpBas {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  top: calc(100% - var(--ancre-bas) - 243px);
+  height: 253px;
+  border-radius: 30px;
+}
+
+/* l'entête, DANS le plateau du haut (le titre de tous les encarts : PromiLate 29,5) */
+#stpHaut .stp-t {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* LE NOM DU MONDE — sur la Toile nue, 46 px, le seul texte qui y reste ; puis « en » et la palette (v47) */
+#stpNom {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  /* au milieu de l'écran (330 à la référence) ; sur un écran plus court, il remonte pour laisser 36 pt d'air au-dessus de l'adoption, jamais sous
+     le plateau du haut */
+  top: max(calc(var(--ancre-haut) + 72px), min(calc(50% - 92px), calc(100% - var(--ancre-bas) - 480px)));
+  text-align: center;
+  z-index: 6;
+  font: 700 46px/1 var(--f-libelle);
+  letter-spacing: -0.045em;
+  color: var(--c-creme95);
+  pointer-events: none;
+}
+.device.light #stpNom {
+  color: var(--c-brun09);
+}
+#stpNom .stp-m {
+  display: block;
+}
+#stpNom .stp-en,
+#stpNom .stp-p {
+  display: block;
+  font: 400 22px/1.2 var(--f-texte);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#stpNom .stp-en {
+  margin-top: 8px;
+}
+
+/* LES QUATRE TONS — ceux de la palette du moteur */
+#stpTons {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--ancre-bas) - 217px);
+  display: flex;
+  justify-content: center;
+  gap: min(26px, calc((var(--l-contenu) - 264px) / 3));
+  z-index: 6;
+}
+#stpTons .stp-ton {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  flex: none;
+  cursor: pointer;
+}
+#studioScreen.stp-verrou #stpTons {
+  filter: blur(2.4px);
+  pointer-events: none;
+}
+
+/* UN MOT PAR PAIRE — celui qui est choisi (« sombre » ou « clair », « avec texte » ou « sans texte »), centré sur sa paire */
+#stpLab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--ancre-bas) - 148.5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 6;
+  pointer-events: none;
+}
+#stpLab .stp-l {
+  font: 500 13px var(--f-texte);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-creme95);
+  text-align: center;
+  white-space: nowrap;
+  width: 108px;
+  flex: none;
+}
+.device.light #stpLab .stp-l {
+  color: var(--c-brun09);
+}
+#stpLab .stp-lsep {
+  width: 56px;
+  flex: none;
+}
+
+/* LES DEUX PAIRES DE VUE — quatre disques, l'anneau dit lequel est pris ; 20 dedans, 56 entre (plus grand que dedans : deux paires) */
+#stpVue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--ancre-bas) - 108px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 6;
+}
+#stpVue .stp-d {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--c-creme95);
+  box-sizing: border-box;
+  flex: none;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3.4px;
+}
+#stpVue .stp-d.on {
+  box-shadow:
+    0 0 0 6.5px var(--c-brun05-2),
+    0 0 0 9.7px var(--c-creme95);
+}
+#stpVue .stp-d.stp-sombre {
+  background: var(--c-brun09);
+}
+#stpVue .stp-d.stp-clair {
+  background: var(--c-creme95);
+}
+.device.light #stpVue .stp-d {
+  border-color: var(--c-brun09);
+}
+.device.light #stpVue .stp-d.on {
+  box-shadow:
+    0 0 0 6.5px var(--c-creme95),
+    0 0 0 9.7px var(--c-brun09);
+}
+#stpVue .stp-bar {
+  height: 3.4px;
+  border-radius: 1.7px;
+  background: var(--c-creme95);
+}
+.device.light #stpVue .stp-bar {
+  background: var(--c-brun09);
+}
+#stpVue .stp-g1 {
+  width: 18px;
+}
+#stpVue .stp-g2 {
+  width: 23px;
+}
+#stpVue .stp-g3 {
+  width: 13px;
+}
+#stpVue .stp-sep {
+  width: 56px;
+  flex: none;
+}
+#stpVue .stp-in {
+  width: 20px;
+  flex: none;
+}
+
+/* LES BARRETTES — la pagination des vingt mondes (v135, C-011 : la loi des points), dans l'encart, à la marge des tons (22) */
+#stpDots {
+  position: absolute;
+  left: calc(var(--marge-g) + 22px);
+  right: calc(var(--marge-d) + 22px);
+  top: calc(100% - var(--ancre-bas) - 30px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 6;
+}
+#stpDots .stp-dot {
+  width: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-creme95);
+  opacity: 0.38;
+  cursor: pointer;
+  flex: none;
+}
+#stpDots .stp-dot.on {
+  width: 18px;
+  opacity: 1;
+}
+.device.light #stpDots .stp-dot {
+  background: var(--c-brun09);
+}
+
+/* L'INVITE DE GLISSEMENT — elle prend la ligne des barrettes, et elle meurt au premier toucher dans le Studio */
+#stpInv {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  top: calc(100% - var(--ancre-bas) - 34px);
+  text-align: center;
+  z-index: 7;
+  font: 700 14px var(--f-libelle);
+  letter-spacing: -0.01em;
+  color: var(--c-creme95);
+  pointer-events: none;
+  display: none;
+}
+#studioScreen.stp-inv #stpInv {
+  display: block;
+}
+#studioScreen.stp-inv #stpDots {
+  visibility: hidden;
+}
+.device.light #stpInv {
+  color: var(--c-brun09);
+}
+#stpInv i {
+  font-style: normal;
+  opacity: 0.9;
+  padding: 0 10px;
+}
+
+/* LE MONDE VERROUILLÉ — l'adoption se pose sur la Toile, au-dessus du plateau (son action : lot 7b) */
+#stLock {
+  position: absolute;
+  inset: 0;
+  display: none;
+  z-index: 9;
+  pointer-events: none;
+}
+#studioScreen.stp-verrou #stLock {
+  display: block;
+}
+#stLockBuy {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  top: calc(100% - var(--ancre-bas) - 337px);
+  height: 62px;
+  border-radius: 31px;
+  background: var(--c-creme95);
+  border: 0;
+  margin: 0;
+  padding: 0 26px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 14px var(--f-libelle);
+  color: var(--p-blanc);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.device.light #stLockBuy {
+  background: var(--c-brun09);
+}
+#stLockBuy .st-buy-tx {
+  font: 700 19px var(--f-libelle);
+  letter-spacing: -0.01em;
+  color: var(--c-brun05-2);
+  position: relative;
+  z-index: 5;
+}
+#stLockBuy .st-buy-arr {
+  font: 700 21px var(--f-libelle);
+  color: var(--c-brun05-2);
+  opacity: 0.85;
+  position: relative;
+  z-index: 5;
+}
+.device.light #stLockBuy .st-buy-tx,
+.device.light #stLockBuy .st-buy-arr {
+  color: var(--c-creme95);
+}

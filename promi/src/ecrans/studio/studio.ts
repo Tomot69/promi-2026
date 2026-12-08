@@ -1,0 +1,442 @@
+/**
+ * LE STUDIO (lot 7a, étape 1 ; SPEC-ECRANS §12 ; le prototype : `buildStudio`, lot-STUDIO-PLATEAUX, lot-V10-STUDIO, lot-STUDIO-ENTREE-V21,
+ * lot-V163B-STUDIO-LIBRE) — la Toile du monde en plein écran, VIVANTE (l'aperçu du moteur : une dalle arrive, repart, en boucle), et deux plateaux :
+ *  · en haut, « Le Studio » et son X ;
+ *  · au centre, sur la Toile nue, le nom du monde (Gilbert 46), puis « en » et le nom de la palette ;
+ *  · en bas, le panneau : les quatre tons de la palette, « clair » / « sombre » et ses deux disques, « avec texte » / « sans texte » et les siens,
+ *    et « ‹ glisse pour changer de monde › » — l'invite meurt au premier toucher dans le Studio ; les barrettes des vingt mondes prennent sa ligne.
+ * UN GLISSÉ HORIZONTAL N'IMPORTE OÙ (le X excepté, comme dans le prototype : son `_skip` ne vise que les commandes de l'ancien rail) change de
+ * monde : dès 34 pt d'horizontale franche pendant le geste, ou 30 pt au lever. Un monde de Ma Parole ! non acquis se montre flou, ses tons flous,
+ * « Adopte ce design pour 4 € / 6 € » posé dessus (son action : lot 7b) ; la Toile de l'accueil ne le prend pas.
+ * L'APERÇU NE DESSINE QUE QUAND ON LE VOIT : arrêté à la fermeture, quand l'onglet se cache, ou quand une autre couche le couvre (lu au doigt, une
+ * image sur vingt) ; il repart au retour.
+ * Pas encore (lot 7a, étape 2) : le panneau des 24 palettes et la jauge de teinte qui s'ouvrent au toucher des tons, le geste de couleur (appui
+ * maintenu) ; (étape 3) le confort de Ramage, la mémoire bornée des aperçus.
+ */
+import './studio.css';
+import type { Facade } from '../../moteur/facade.ts';
+import { MONDES_ORDRE } from '../../moteur/facade.ts';
+import type { Magasin } from '../../etat/magasin.ts';
+import type { Navigation } from '../../navigation/navigation.ts';
+import { prixDesign } from '../../metier/achats.ts';
+import { horloge } from '../../animation/horloge.ts';
+import { el, surToucher } from '../commun.ts';
+import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
+import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
+
+const TXT = {
+  titre: 'Le Studio',
+  fermer: 'Fermer',
+  fermerGlyphe: 'X',
+  en: 'en',
+  premium: ' ✦',
+  clair: 'clair',
+  sombre: 'sombre',
+  avecTexte: 'avec texte',
+  sansTexte: 'sans texte',
+  invite: 'glisse pour changer de monde',
+  palettes: 'Les palettes',
+  adopte: (prix: number) => 'Adopte ce design pour ' + String(prix) + '\u00a0€',
+  fleche: '›',
+  flecheG: '‹',
+  ecranSombre: 'Écran sombre',
+  ecranClair: 'Écran clair',
+  avecTexteAria: 'Avec texte sur les dalles',
+  sansTexteAria: 'Sans texte sur les dalles',
+} as const;
+
+/** les noms des vingt mondes (le `WL` du prototype) */
+export const NOMS_MONDES: Readonly<Record<string, string>> = {
+  pixel: 'Buvard',
+  braille: 'Braille',
+  sillons: 'Houle',
+  gravure: 'Taille-douce',
+  mosaique: 'Tesselle',
+  encre: 'Pochade',
+  terrazzo: 'Éclisse',
+  touffe: 'Touffe',
+  esquille: 'Esquille',
+  halin: 'Halin',
+  brouillamini: 'Brouillamini',
+  chamade: 'Chamade',
+  volubilis: 'Volubilis',
+  guingois: 'Guingois',
+  chantourne: 'Chantourné',
+  mascaret: 'Mascaret',
+  ramage: 'Ramage',
+  bobinette: 'Bobinette',
+  ritournelle: 'Ritournelle',
+  madrure: 'Madrure',
+};
+
+/** le glissé de monde (le prototype, `buildStudio`) : pendant le geste, 34 pt d'horizontale franche (1,3 × la verticale) ; au lever, 30 pt */
+export const GLISSE = { pendant: 34, franc: 1.3, lever: 30 } as const;
+/** une image sur vingt, l'aperçu regarde s'il est couvert ; couvert, il réessaie toutes les 500 ms */
+const COUVERT_TOUS = 20;
+const COUVERT_REESSAI = 500;
+
+export interface Studio {
+  ouvrir(): void;
+  fermer(): void;
+  ouvert(): boolean;
+  /** pour les juges : le monde affiché, s'il est verrouillé, et l'aperçu (vit-il, combien d'images il a dessinées) */
+  etat(): { monde: string; verrou: boolean; vit: boolean; images: number };
+  /** pour les juges : passer au monde suivant (+1) ou précédent (−1), comme un glissé */
+  glisser(sens: 1 | -1): void;
+}
+
+export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation): Studio {
+  const dv = facade.appareil();
+  const ordre = Object.keys(MONDES_ORDRE);
+  const sh = el('div', { id: 'studioScreen', class: 'ecran-liste ecran-studio', role: 'dialog' });
+  sh.hidden = true;
+  const cadre = el('div', { id: 'stpCadre' });
+  const cv = el('canvas', { id: 'stBg', class: 'st-bg' });
+
+  // le plateau du haut : « Le Studio » et le X
+  const haut = el('div', { id: 'stpHaut', class: 'enh' });
+  const titre = el('div', { class: 'stp-t scr-ti enh-t' });
+  titre.textContent = TXT.titre;
+  const croix = el('div', { class: 'closeb', role: 'button', 'aria-label': TXT.fermer, 'data-close': '' });
+  const croixG = el('span', { class: 'cb-mot' });
+  croixG.textContent = TXT.fermerGlyphe;
+  croix.appendChild(croixG);
+  haut.append(titre, croix);
+
+  // le nom du monde, sur la Toile
+  const nom = el('div', { id: 'stpNom' });
+  const nomM = el('span', { class: 'stp-m' });
+  const nomEn = el('span', { class: 'stp-en' });
+  nomEn.textContent = TXT.en;
+  const nomP = el('span', { class: 'stp-p' });
+  nom.append(nomM, nomEn, nomP);
+
+  // le plateau du bas et ses rangées
+  const bas = el('div', { id: 'stpBas' });
+  const tons = el('div', { id: 'stpTons' });
+  const tonsD: HTMLElement[] = [];
+  for (let i = 0; i < 4; i++) {
+    // lot 7a, étape 2 : le toucher d'un ton ouvrira les 24 palettes et la jauge de teinte ; d'ici là, il ne fait rien (exception nommée,
+    // socle-2.spec : « aucun bouton sans action »)
+    const t = el('div', { class: 'stp-ton', role: 'button', 'aria-label': TXT.palettes });
+    tonsD.push(t);
+    tons.appendChild(t);
+  }
+  const lab = el('div', { id: 'stpLab' });
+  const labTheme = el('div', { class: 'stp-l' });
+  const labTexte = el('div', { class: 'stp-l' });
+  lab.append(labTheme, el('div', { class: 'stp-lsep' }), labTexte);
+  const vue = el('div', { id: 'stpVue' });
+  const disque = (cls: string, aria: string, barres: boolean): HTMLElement => {
+    const d = el('div', { class: `stp-d ${cls}`, role: 'button', 'aria-label': aria });
+    if (barres) for (const g of ['stp-g1', 'stp-g2', 'stp-g3']) d.appendChild(el('div', { class: `stp-bar ${g}` }));
+    return d;
+  };
+  const dSombre = disque('stp-sombre', TXT.ecranSombre, false);
+  const dClair = disque('stp-clair', TXT.ecranClair, false);
+  const dAvec = disque('stp-avec', TXT.avecTexteAria, true);
+  const dSans = disque('stp-sans', TXT.sansTexteAria, false);
+  vue.append(
+    dSombre,
+    el('div', { class: 'stp-in' }),
+    dClair,
+    el('div', { class: 'stp-sep' }),
+    dAvec,
+    el('div', { class: 'stp-in' }),
+    dSans,
+  );
+  const dots = el('div', { id: 'stpDots' });
+  const barrettes = ordre.map((m) => {
+    const d = el('div', { class: 'stp-dot', 'data-w': m });
+    // le prototype : `onclick` — le clic suffit (une barrette se touche, sa zone de 10 × 4 ne passe pas pour un bouton)
+    d.addEventListener('click', () => {
+      montrer(ordre.indexOf(m));
+    });
+    dots.appendChild(d);
+    return d;
+  });
+  const inv = el('div', { id: 'stpInv' });
+  const ig = el('i');
+  ig.textContent = TXT.flecheG;
+  const id = el('i');
+  id.textContent = TXT.fleche;
+  inv.append(ig, document.createTextNode(TXT.invite), id);
+
+  // l'adoption (lot 7b) : posée sur la Toile, au-dessus du plateau
+  const lock = el('div', { id: 'stLock', class: 'st-lock' });
+  const buy = el('button', { type: 'button', id: 'stLockBuy', class: 'st-lock-buy' });
+  const buyTx = el('span', { id: 'stBuyTx', class: 'st-buy-tx' });
+  const buyArr = el('span', { class: 'st-buy-arr' });
+  buyArr.textContent = TXT.fleche;
+  buy.append(buyTx, buyArr);
+  lock.appendChild(buy);
+
+  cadre.append(cv, haut, nom, bas, tons, lab, vue, dots, inv, lock);
+  sh.appendChild(cadre);
+  dv.appendChild(sh);
+
+  /** le monde affiché (son rang dans l'ordre du Studio) ; le premier nom porte « ✦ » s'il est de Ma Parole ! (le prototype : au bâti seulement) */
+  let idx = 0;
+  let premierNom = '';
+  const verrou = (m: string): boolean => !!MONDES_ORDRE[m] && !magasin.etat().studio.acquis[m];
+  const monde = (): string => ordre[idx] ?? 'encre';
+
+  function poserNom(): void {
+    const m = monde();
+    const n = premierNom || NOMS_MONDES[m] || m;
+    if (nomM.textContent !== n) nomM.textContent = n;
+    const k = facade.paletteCourante();
+    const p = facade.palettes()[k]?.name ?? '';
+    if (nomP.textContent !== p) nomP.textContent = p;
+  }
+  function poserTons(): void {
+    const k = facade.paletteCourante();
+    const cols = facade.palettes()[k]?.cols ?? [];
+    tonsD.forEach((t, i) => {
+      const c = cols[i];
+      t.style.background = c
+        ? `rgb(${c
+            .slice(0, 3)
+            .map((v) => String(v | 0))
+            .join(', ')})`
+        : '';
+    });
+  }
+  function poserVue(): void {
+    const e = magasin.etat();
+    const clair = e.reglages.theme === 'clair';
+    const mots = !!e.reglages.labels;
+    for (const [d, on] of [
+      [dSombre, !clair],
+      [dClair, clair],
+      [dAvec, mots],
+      [dSans, !mots],
+    ] as const) {
+      d.classList.toggle('on', on);
+      d.setAttribute('aria-pressed', String(on));
+    }
+    const t = clair ? TXT.clair : TXT.sombre;
+    if (labTheme.textContent !== t) labTheme.textContent = t;
+    const x = mots ? TXT.avecTexte : TXT.sansTexte;
+    if (labTexte.textContent !== x) labTexte.textContent = x;
+  }
+  function poserDots(): void {
+    barrettes.forEach((b, i) => b.classList.toggle('on', i === idx));
+    // l'écart se CALCULE sur le nombre de barrettes (v74 : jamais une mesure) — 13 au plus, la rangée tient dans l'encart à la marge des tons
+    const n = barrettes.length;
+    const larg = largeurContenu() - 2 * 22;
+    const pts = 10 * Math.max(0, n - 1) + 18;
+    const gap = n > 1 ? Math.min(13, (larg - pts) / (n - 1)) : 0;
+    dots.style.gap = `${Math.max(2, gap).toFixed(2)}px`;
+  }
+  function poserInv(): void {
+    sh.classList.toggle('stp-inv', magasin.etat().autres['promi_studio_glisse'] !== '1');
+  }
+  function poserVerrou(): void {
+    const m = monde();
+    const v = verrou(m);
+    sh.classList.toggle('stp-verrou', v);
+    // sur un monde de Ma Parole !, les tons sont un mur flou : ils ne se touchent pas (et ne se disent pas des commandes)
+    for (const t of tonsD)
+      if (v) t.removeAttribute('role');
+      else t.setAttribute('role', 'button');
+    sh.dataset['stpMonde'] = m;
+    if (v) {
+      const t = TXT.adopte(prixDesign(m));
+      if (buyTx.textContent !== t) buyTx.textContent = t;
+    }
+  }
+  function poser(): void {
+    poserNom();
+    poserTons();
+    poserVue();
+    poserDots();
+    poserInv();
+    poserVerrou();
+  }
+
+  // ── L'APERÇU VIVANT ──
+  let vit = false;
+  let images = 0;
+  let n = 0;
+  let reessai: number | null = null;
+  function couvert(): boolean {
+    const r = cv.getBoundingClientRect();
+    if (!r.width) return true;
+    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.45);
+    return !(e && sh.contains(e));
+  }
+  function arreter(): void {
+    vit = false;
+    facade.apercuArreter(cv);
+  }
+  function pas(): void {
+    if (!vit) return;
+    if (!G.ouvert() || document.hidden) {
+      arreter();
+      return;
+    }
+    if (n++ % COUVERT_TOUS === 0 && couvert()) {
+      arreter();
+      if (reessai != null) horloge().annuleMinuteur(reessai);
+      reessai = horloge().minuteur(function encore(): void {
+        reessai = null;
+        if (!G.ouvert()) return;
+        if (!couvert()) animer();
+        else reessai = horloge().minuteur(encore, COUVERT_REESSAI);
+      }, COUVERT_REESSAI);
+      return;
+    }
+    if (facade.apercuImage(cv)) images++;
+    horloge().image(pas);
+  }
+  function animer(): void {
+    if (vit || !G.ouvert() || document.hidden) return;
+    vit = true;
+    n = 0;
+    horloge().image(pas);
+  }
+  function semer(): void {
+    facade.apercuSemer(cv, monde(), largeurEcran(), hauteurEcran());
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) animer();
+  });
+
+  // ── CHANGER DE MONDE (le `setW` du prototype) ──
+  function montrer(i: number): void {
+    idx = (i + ordre.length) % ordre.length;
+    premierNom = '';
+    const m = monde();
+    // un monde de Ma Parole ! non acquis se montre, mais la Toile de l'accueil ne le prend pas
+    if (!verrou(m)) magasin.choisirMonde(m);
+    facade.apercuMonde(cv, m);
+    poser();
+  }
+
+  // le glissé, n'importe où sauf sur le X (en capture : un disque, un ton ne l'arrêtent pas)
+  let g: { x: number; y: number; id: number } | null = null;
+  let tire = false;
+  sh.addEventListener(
+    'pointerdown',
+    (ev) => {
+      const t = ev.target instanceof Element ? ev.target : null;
+      if (t?.closest('.closeb')) {
+        g = null;
+        return;
+      }
+      g = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      tire = false;
+    },
+    true,
+  );
+  sh.addEventListener(
+    'pointermove',
+    (ev) => {
+      if (!g || tire || g.id !== ev.pointerId) return;
+      const dx = ev.clientX - g.x;
+      const dy = ev.clientY - g.y;
+      if (Math.abs(dx) > GLISSE.pendant && Math.abs(dx) > Math.abs(dy) * GLISSE.franc) {
+        tire = true;
+        montrer(idx + (dx > 0 ? -1 : 1));
+      }
+    },
+    true,
+  );
+  sh.addEventListener(
+    'pointerup',
+    (ev) => {
+      if (g && !tire && g.id === ev.pointerId) {
+        const dx = ev.clientX - g.x;
+        const dy = ev.clientY - g.y;
+        if (Math.abs(dx) >= GLISSE.lever && Math.abs(dx) >= Math.abs(dy)) montrer(idx + (dx > 0 ? -1 : 1));
+      }
+      g = null;
+      tire = false;
+      // l'invite meurt au premier toucher dans le Studio (le prototype : `inviteFaite`, au lever de tout doigt sur l'écran)
+      magasin.studioInviteFaite();
+      poserInv();
+    },
+    true,
+  );
+  sh.addEventListener(
+    'pointercancel',
+    () => {
+      g = null;
+      tire = false;
+    },
+    true,
+  );
+
+  surToucher(croix, () => {
+    fermer();
+  });
+  surToucher(dSombre, () => {
+    magasin.choisirTheme('sombre');
+  });
+  surToucher(dClair, () => {
+    magasin.choisirTheme('clair');
+  });
+  surToucher(dAvec, () => {
+    magasin.choisirTexte(true);
+  });
+  surToucher(dSans, () => {
+    magasin.choisirTexte(false);
+  });
+
+  magasin.abonner((_e, action) => {
+    if (sh.hidden) return;
+    // le thème change : les cellules vides de l'aperçu prennent les gris du thème (le prototype : `setTheme` → `Toile.reGrayStudio`)
+    if (action === 'choisirTheme') facade.apercuRegriser(cv);
+    if (action === 'choisirTheme' || action === 'choisirTexte' || action === 'choisirPalette' || action === 'importer')
+      poser();
+  });
+
+  const G = glissiere(sh, dv, false, () => {
+    // le monde affiché : celui de la Toile ; son nom porte « ✦ » s'il est de Ma Parole ! (le prototype, `buildStudio`)
+    const cur = facade.mondeCourant().m;
+    const i = ordre.indexOf(cur);
+    idx = i < 0 ? 0 : i;
+    premierNom = (NOMS_MONDES[monde()] ?? monde()) + (MONDES_ORDRE[monde()] ? TXT.premium : '');
+    poser();
+    ajusterAuX(haut, titre, croix, croixG, false);
+    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit
+    semer();
+  });
+  void document.fonts.ready.then(() => {
+    if (!sh.hidden) ajusterAuX(haut, titre, croix, croixG, false);
+  });
+
+  function ouvrir(): void {
+    if (G.ouvert()) return;
+    G.ouvrir();
+    // le moteur ne peint plus la Toile de l'accueil tant que le Studio porte `.show` (promi-moteur.js, `frame`) : elle est dessous
+    sh.classList.add('show');
+    // C-356 : le titre s'ajuste au X une fois l'écran posé (avant, ses mesures sont nulles) — à 390 il tient, rien ne bouge
+    ajusterAuX(haut, titre, croix, croixG, false);
+    horloge().image(() => {
+      ajusterAuX(haut, titre, croix, croixG, false);
+    });
+    animer();
+  }
+  function fermer(): void {
+    if (!G.ouvert()) return;
+    if (reessai != null) horloge().annuleMinuteur(reessai);
+    reessai = null;
+    arreter();
+    sh.classList.remove('show');
+    G.fermer();
+  }
+  nav.poser('studio', () => {
+    ouvrir();
+  });
+  return {
+    ouvrir,
+    fermer,
+    ouvert: G.ouvert,
+    etat: () => ({ monde: monde(), verrou: verrou(monde()), vit, images }),
+    glisser(sens) {
+      montrer(idx + sens);
+    },
+  };
+}

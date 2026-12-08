@@ -77,29 +77,38 @@ export interface MoteurToile {
   cle(): number;
   labelsOn?: () => boolean;
   labelOf?: (s: GraineMoteur) => EtiquetteDalle | null;
+  // ── le Studio (lot 7a) : l'aperçu vivant d'un monde, sur son propre canevas ──
+  /** sème un aperçu du monde `th` sur `cv` (taille `pw × ph` pt ; la densité est celle du canevas) et y garde son état (`cv.__c`) */
+  preview(cv: HTMLCanvasElement, th: string, pw: number, ph: number): void;
+  /** une image de l'aperçu vivant (une dalle arrive, repart, en boucle) — vrai si elle a été peinte */
+  apercuImage(cv: HTMLCanvasElement, now?: number): boolean;
+  /** l'aperçu ne vit plus (il ne prépare plus rien) */
+  apercuArret(cv: HTMLCanvasElement): void;
+  /** l'aperçu passe au monde `w` : mêmes graines dans la même famille de semis, ressemé sinon */
+  repaintWorld(cv: HTMLCanvasElement, w: string): void;
+  /** les cellules vides de l'aperçu prennent les gris du thème */
+  reGrayStudio(cv: HTMLCanvasElement): void;
+  /** la vue et la densité de la Toile */
+  vue(): { s: number; ox: number; oy: number; dpr: number };
   // ── l'inventaire du prototype, à préciser lot par lot ──
   dalleAbs: Libre;
   dalleTrame: Libre;
   cols: Libre;
-  preview: Libre;
   addPromi: Libre;
   reserve: Libre;
   voisines: Libre;
   dalleAvenir: Libre;
   vueVers: Libre;
-  vue: Libre;
   voisinesBande: Libre;
   shapeOf: Libre;
   repaint: Libre;
   hit: Libre;
   addNuee: Libre;
-  repaintWorld: Libre;
   refigeCouleurs: Libre;
   fondToile: Libre;
   taille: Libre;
   scale: Libre;
   resetView: Libre;
-  reGrayStudio: Libre;
   reGray: Libre;
   fingers: Libre;
   ecarte: Libre;
@@ -109,7 +118,6 @@ export interface MoteurToile {
   addMember: Libre;
   vu: Libre;
   mauve: Libre;
-  apercuImage: Libre;
 }
 
 /** Les fonctions `window.Toile_*` du moteur (lecture et commandes de bas niveau). */

@@ -1,6 +1,6 @@
 /**
  * Le démarrage de la vraie app : l'horloge (la seule), le magasin (l'état unique), la Synchro (locale en v1), la façade du moteur, la
- * navigation, puis l'accueil (la Toile vivante, son plateau, sa barre) et la page + (lot 2a).
+ * navigation, puis l'accueil (la Toile vivante, son plateau, sa barre), la page + (lot 2a)… et le Studio (lot 7a).
  *  · `?pilote=<t0>` : l'horloge en mode piloté (tests de rendu) ;
  *  · `?banc=1`      : l'app attend qu'un test lui donne son état (`window.__promi.demarrer()`) — pour comparer au prototype.
  */
@@ -23,6 +23,7 @@ import { monterPersonne, type Personne } from './ecrans/personne/personne.ts';
 import { monterAura, type Aura } from './ecrans/aura/aura.ts';
 import { monterAideAura, type AideAura } from './ecrans/aura/aide.ts';
 import { monterPartager, type Partager } from './ecrans/partager/partager.ts';
+import { monterStudio, type Studio } from './ecrans/studio/studio.ts';
 import { creerNavigation } from './navigation/navigation.ts';
 import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
@@ -68,6 +69,7 @@ let personne: Personne | null = null;
 let aura: Aura | null = null;
 let aideAura: AideAura | null = null;
 let partager: Partager | null = null;
+let studio: Studio | null = null;
 
 /**
  * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
@@ -96,7 +98,7 @@ function repos(): boolean {
   const t = h.maintenant();
   const seul =
     !document.hidden &&
-    ![index, fil, personne, aura, aideAura, partager].some((e) => e?.ouvert()) &&
+    ![index, fil, personne, aura, aideAura, partager, studio].some((e) => e?.ouvert()) &&
     ['detailPoster', 'createSheet'].every((i) => document.getElementById(i)?.hidden !== false);
   const anime =
     !h.libre() ||
@@ -158,6 +160,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     partager = monterPartager(facade, magasin, nav, { pelote: () => aura?.pelote() ?? null });
+    studio = monterStudio(facade, magasin, nav);
     fiche = monterFiche(facade, magasin, nav);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
@@ -187,6 +190,7 @@ if (q.get('banc') != null) {
     aura: () => aura,
     aideAura: () => aideAura,
     partager: () => partager,
+    studio: () => studio,
     demarrer,
     chargerTrace,
     chargerFlaques,

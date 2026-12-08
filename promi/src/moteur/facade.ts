@@ -179,6 +179,25 @@ export interface Facade {
   placeDalle(id: number): { x: number; y: number; w: number; h: number; cv: HTMLCanvasElement } | null;
   /** le canevas de la Toile vivante (le fond de la naissance la recopie à chaque image) */
   toileCanevas(): HTMLCanvasElement | null;
+  // ── LE STUDIO (lot 7a ; le prototype : `poseToile`, `anime`, `setW` de lot-STUDIO-PLATEAUX) ──
+  /**
+   * sème l'aperçu VIVANT du monde `monde` sur `cv`, à la taille `l × h` pt et à la densité de la Toile (`_toileDPR`) : toutes ses cellules
+   * colorées (`_shAllColored`, Q132 — sans lui, une douzaine de dalles dans un coin), un semis neuf dans les deux familles (`__fam`). Faux si le
+   * moteur ne l'a pas posé.
+   */
+  apercuSemer(cv: HTMLCanvasElement, monde: string, l: number, h: number): boolean;
+  /** une image de l'aperçu vivant (`Toile.apercuImage`) — faux s'il n'est pas semé */
+  apercuImage(cv: HTMLCanvasElement): boolean;
+  /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
+  apercuArreter(cv: HTMLCanvasElement): void;
+  /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
+  apercuMonde(cv: HTMLCanvasElement, monde: string): void;
+  /** les cellules vides de l'aperçu prennent les gris du thème (`Toile.reGrayStudio`) */
+  apercuRegriser(cv: HTMLCanvasElement): void;
+  /** les palettes du moteur (nom, quatre tons) — dans l'ordre du moteur */
+  palettes(): Record<string, { name: string; cols: number[][] }>;
+  /** le thème a changé : les cellules vides de la Toile prennent les gris du thème (le prototype : `setTheme` → `Toile.reGray`) */
+  regriser(): void;
 }
 
 export interface DalleTouchee {
@@ -437,6 +456,41 @@ export function creerFacade(magasin: Magasin): Facade {
     },
     toileCanevas() {
       return device?.querySelector<HTMLCanvasElement>('#toileCv') ?? null;
+    },
+    apercuSemer(cv, monde, l, h) {
+      const T = toile();
+      const dpr = T.vue().dpr || 2;
+      cv.width = Math.round(l * dpr);
+      cv.height = Math.round(h * dpr);
+      const c = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: unknown; __c?: unknown };
+      const av = w['_shAllColored'];
+      w['_shAllColored'] = true;
+      c.__vif = true;
+      c.__fam = null;
+      try {
+        T.preview(cv, monde, l, h);
+      } finally {
+        w['_shAllColored'] = av;
+      }
+      return !!c.__c;
+    },
+    apercuImage(cv) {
+      if (!(cv as HTMLCanvasElement & { __c?: unknown }).__c) return false;
+      return toile().apercuImage(cv);
+    },
+    apercuArreter(cv) {
+      (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
+      toile().apercuArret(cv);
+    },
+    apercuMonde(cv, monde) {
+      toile().repaintWorld(cv, monde);
+    },
+    apercuRegriser(cv) {
+      toile().reGrayStudio(cv);
+    },
+    palettes: () => toile().palettes(),
+    regriser() {
+      toile().reGray();
     },
     dalleAvenir(id, tw, th, a) {
       const T = toile() as MoteurToile & {

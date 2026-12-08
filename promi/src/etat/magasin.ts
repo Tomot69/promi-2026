@@ -22,6 +22,13 @@ export interface Actions {
   choisirMonde(monde: string): void;
   choisirPalette(palette: string, teinte?: number): void;
   choisirTheme(theme: 'clair' | 'sombre'): void;
+  /** « avec texte » / « sans texte » (le Studio, lot 7a ; le prototype : `#txToggle`) : les titres sur les dalles de la Toile */
+  choisirTexte(labels: boolean): void;
+  /**
+   * le Studio (lot 7a) : l'invite « ‹ glisse pour changer de monde › » meurt au premier toucher dans le Studio (le prototype : `inviteFaite`,
+   * `promi_studio_glisse`, dans les clés du prototype) — écrite, jamais publiée (aucun autre écran ne la montre)
+   */
+  studioInviteFaite(): void;
   /** le moteur a choisi la place d'une dalle (il la note lui-même, _placeNote) : elle est gardée */
   noterPlaces(
     places: Array<{ id: number; place: Place | undefined; dalle?: CouleurDalle | undefined }>,
@@ -243,6 +250,15 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     choisirTheme(theme) {
       if (e.reglages.theme === theme) return;
       valider('choisirTheme', { ...e, reglages: { ...e.reglages, theme } });
+    },
+    choisirTexte(labels) {
+      if (e.reglages.labels === labels) return;
+      valider('choisirTexte', { ...e, reglages: { ...e.reglages, labels } });
+    },
+    studioInviteFaite() {
+      if (e.autres['promi_studio_glisse'] === '1') return;
+      e = { ...e, autres: { ...e.autres, promi_studio_glisse: '1' } };
+      stockage.ecrire(JSON.stringify(e));
     },
     noterPlaces(places, dallesCercles) {
       // la place (`_placeNote`) et la couleur figée (`_dalleFigee`, Q213) que le moteur a notées sur chaque parole ; et la couleur de

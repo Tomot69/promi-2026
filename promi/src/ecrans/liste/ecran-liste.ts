@@ -229,27 +229,42 @@ export function encart(
     titre,
     croix,
     poserEncart: () => {
-      // C-356 : le titre s'ajuste, il ne se rogne pas — son encre s'arrête 4 pt avant la zone du X (le prototype, `ajusteTitres`, v165 Q585,
-      // C-301) ; à la largeur de l'iPhone rien ne bouge (il tient), dans une fenêtre plus étroite (330) il passait sous le X
-      titre.style.removeProperty('font-size');
-      for (let essai = 0; essai < 4; essai++) {
-        centrerTitre(plateau, titre);
-        poserCroix(croix, croixG, titre);
-        const rp = plateau.getBoundingClientRect();
-        const k = rp.width / (plateau.offsetWidth || 1) || 1;
-        const rg = document.createRange();
-        rg.selectNodeContents(titre);
-        const fin = rg.getBoundingClientRect().right;
-        const place = croix.getBoundingClientRect().left - 4 * k;
-        if (!fin || !place || fin <= place) break;
-        const g = rg.getBoundingClientRect().left;
-        const fs = parseFloat(getComputedStyle(titre).fontSize) || 29.5;
-        const n = Math.max(12, Math.floor(((fs * (place - g)) / (fin - g)) * 4) / 4);
-        if (n >= fs) break;
-        titre.style.setProperty('font-size', `${String(n)}px`, 'important');
-      }
+      ajusterAuX(plateau, titre, croix, croixG, true);
     },
   };
+}
+
+/**
+ * C-356 : le titre d'un plateau s'ajuste, il ne se rogne pas — son encre s'arrête 4 pt avant la zone du X (le prototype, `ajusteTitres`, v165 Q585,
+ * C-301) ; à la largeur de l'iPhone rien ne bouge (il tient), dans une fenêtre plus étroite (330, 320) il passait sous le X. Partagé par l'encart
+ * des listes et le plateau du Studio (lot 7a), qui ne recentre pas son titre (`centrer` faux).
+ */
+export function ajusterAuX(
+  plateau: HTMLElement,
+  titre: HTMLElement,
+  croix: HTMLElement,
+  croixG: HTMLElement,
+  centrer: boolean,
+): void {
+  // sans mesure (l'écran pas encore posé), rien n'est touché : la taille posée avant reste
+  if (!plateau.getBoundingClientRect().width) return;
+  titre.style.removeProperty('font-size');
+  for (let essai = 0; essai < 4; essai++) {
+    if (centrer) centrerTitre(plateau, titre);
+    poserCroix(croix, croixG, titre);
+    const rp = plateau.getBoundingClientRect();
+    const k = rp.width / (plateau.offsetWidth || 1) || 1;
+    const rg = document.createRange();
+    rg.selectNodeContents(titre);
+    const fin = rg.getBoundingClientRect().right;
+    const place = croix.getBoundingClientRect().left - 4 * k;
+    if (!fin || !place || fin <= place) break;
+    const g = rg.getBoundingClientRect().left;
+    const fs = parseFloat(getComputedStyle(titre).fontSize) || 29.5;
+    const n = Math.max(12, Math.floor(((fs * (place - g)) / (fin - g)) * 4) / 4);
+    if (n >= fs) break;
+    titre.style.setProperty('font-size', `${String(n)}px`, 'important');
+  }
 }
 
 /**

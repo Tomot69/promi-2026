@@ -46,7 +46,13 @@ export function monterToile(
     facade.rafraichir();
     if (action === 'renommer' || action === 'renommerCercle') facade.redessiner();
     if (action === 'choisirMonde') facade.choisirMonde(e.studio.monde);
-    if (action === 'choisirTheme') facade.appliquerTheme(e.reglages.theme);
+    if (action === 'choisirTheme') {
+      facade.appliquerTheme(e.reglages.theme);
+      // (le prototype : `setTheme` → `Toile.reGray`) les cellules vides prennent les gris du thème — un changement de thème, jamais au lancement
+      facade.regriser();
+    }
+    // « avec texte » / « sans texte » (le Studio) : le moteur relit `labelsOn` — la Toile se repeint (le prototype : `#txToggle`, `Toile.redraw`)
+    if (action === 'choisirTexte') facade.redessiner();
     if (action === 'importer') facade.planterTout();
   });
   const stage = facade.appareil().querySelector<HTMLElement>('#stage')!;

@@ -1,0 +1,37 @@
+[
+  {
+    "nom": "studio-porte",
+    "test": "le Studio s’ouvre depuis la barre au vrai doigt, et son X le ferme",
+    "defaut": "l’entrée STUDIO de la barre ne reçoit plus le doigt"
+  },
+  {
+    "nom": "studio-x",
+    "test": "le Studio s’ouvre depuis la barre au vrai doigt, et son X le ferme",
+    "defaut": "le X du Studio ne reçoit plus le doigt"
+  },
+  {
+    "nom": "studio-accueil",
+    "test": "un glissé change de monde, la Toile de l’accueil le prend ; un monde de Ma Parole ! se montre flou, l’accueil ne le prend pas",
+    "defaut": "le monde choisi au Studio n’est plus donné à la Toile de l’accueil"
+  },
+  {
+    "nom": "studio-oubli",
+    "test": "le monde choisi au Studio est gardé au rechargement",
+    "defaut": "rien n’est plus écrit dans le stockage après le choix"
+  },
+  {
+    "nom": "studio-disques",
+    "test": "Sombre / Clair et Avec / Sans texte agissent : l’appareil, le magasin, le mot de la paire",
+    "defaut": "les quatre disques ne reçoivent plus le doigt"
+  },
+  {
+    "nom": "studio-invite",
+    "test": "l’invite « glisse pour changer de monde » meurt au premier toucher, les barrettes prennent sa ligne",
+    "defaut": "le toucher dans le Studio ne fait plus mourir l’invite"
+  },
+  {
+    "nom": "studio-apercu-vif",
+    "test": "l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé",
+    "defaut": "l’aperçu dessine encore une fois le Studio fermé"
+  }
+]

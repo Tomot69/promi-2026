@@ -1353,7 +1353,9 @@ test("l'inventaire des fonctions de l'accueil : chaque geste a son résultat dan
     // lot 2a : une pilule OUVRE la page + (elle couvre l'accueil) — son X la referme avant le geste suivant
     if (f.vers === 'pagePlus') await refermerPagePlus(pg);
     // lot 4 : INDEX ouvre l'Index, FIL le Fil, lot 6c : Partager (ils couvrent l'accueil) — refermés avant le geste suivant
-    if (f.vers === 'index' || f.vers === 'fil' || f.vers === 'aura' || f.vers === 'partager') await fermerIndex(pg);
+    // lot 7a : STUDIO ouvre le Studio (il couvre l'accueil) — refermé de même
+    if (f.vers === 'index' || f.vers === 'fil' || f.vers === 'aura' || f.vers === 'partager' || f.vers === 'studio')
+      await fermerIndex(pg);
     if (f.vers === 'compte') {
       const a1 = (await pg.evaluate(`${P_}.magasin.etat().autres`)) as Record<string, string>;
       if (a1['promi_rappel_n'] !== String((+(JSON.parse(a0) as Record<string, string>)['promi_rappel_n']! || 0) + 1))
@@ -1501,7 +1503,10 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
 const EN_ATTENTE: ReadonlyArray<[ecran: RegExp, bouton: string, lot: string]> = [
   [/^accueil$/, 'span « Ma Parole ! »', '8'], // l'offre
   [/^accueil$/, '#settingsBtn', '8'], // les Réglages
-  [/^accueil$/, '#studioBtn', '7'], // le Studio
+  // EXCEPTION NOMMÉE ET DATÉE (6 déc. 2026), JUSQU'À L'ÉTAPE 2 DU LOT 7a : toucher un des quatre tons du Studio ouvrira les 24 palettes et la jauge
+  [/^Studio$/, 'div « Les palettes »', '7a'],
+  // EXCEPTION NOMMÉE ET DATÉE (6 déc. 2026), JUSQU'AU LOT 7b : « Adopte ce design pour 4 € / 6 € » (les achats)
+  [/^Studio, monde de Ma Parole !$/, '#stLockBuy', '7b'],
 ];
 
 test('aucun bouton n’attend un lot clos (C-337)', () => {

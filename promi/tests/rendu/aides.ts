@@ -512,6 +512,31 @@ const HASARD_FIXE =
 /** la feuille du téléphone (`navigator.share`), comptée au lieu d'être ouverte : son ouverture est l'effet de « Partager » et d'« Inviter » */
 const FEUILLE =
   "window.__feuilles=0;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:()=>{window.__feuilles++;return Promise.resolve();}});";
+/**
+ * LOT 7a — LE STUDIO. ⚑ PROTOCOLE NOMMÉ : dans le prototype, `#studioScreen` vit sous `.frame`, HORS de `#device` (§8, « un `.screen` ne coïncide pas
+ * avec `#device` ») — un relevé fait dans `#device` ne le verrait pas. Le banc le range dans `#device` avant de l'ouvrir : son cadre (`#stpCadre`) se
+ * cale sur sa mise en page (`cale()` : (largeur − 390) / 2, ici 0) ; rien d'autre ne bouge (ses règles visent `#studioScreen`, `.frame.light`,
+ * `#device.light`, qui le trouvent toujours). Et l'invite « ‹ glisse pour changer de monde › » est déjà faite des deux côtés (`promi_studio_glisse`,
+ * l'état de Tom la porte ; celui du banc, non) : les barrettes sont là, et toucher un ton ne la fait pas mourir — studio.spec juge l'invite à part.
+ */
+const STUDIO_PROTO = `(() => { localStorage.setItem('promi_studio_glisse', '1'); const s = document.getElementById('studioScreen');
+  document.getElementById('device').appendChild(s); document.getElementById('studioBtn').click(); })()`;
+const STUDIO_APP = `${P_}.magasin.studioInviteFaite(); ${P_}.nav.ouvrir('studio')`;
+export const STUDIO: EcranPorte = LISTE('Studio', 'studioScreen', STUDIO_APP, STUDIO_PROTO);
+/** le Studio sur un monde de Ma Parole ! non acquis (Ramage) : flou, ses tons flous, « Adopte ce design pour 6 € » (son action : lot 7b) */
+export const STUDIO_MUR: EcranPorte = {
+  nom: 'Studio, monde de Ma Parole !',
+  ouvrir: async (p) => {
+    await STUDIO.ouvrir(p);
+    await p.evaluate(() => (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click());
+    await p.waitForTimeout(1500);
+  },
+  prototype: async (p) => {
+    await STUDIO.prototype(p);
+    await p.evaluate(() => (document.querySelector('#studioBody .st3-dot[data-w="ramage"]') as HTMLElement).click());
+    await p.waitForTimeout(2500);
+  },
+};
 export const ECRANS_PORTES: EcranPorte[] = [
   { nom: 'accueil', ouvrir: async () => {}, prototype: async () => {} },
   { nom: 'accueil, menu du + ouvert', ouvrir: ouvrirPlus, prototype: ouvrirPlus },
@@ -543,6 +568,9 @@ export const ECRANS_PORTES: EcranPorte[] = [
   ),
   // lot 6c : Partager — sa structure n'est pas celle du prototype (une feuille refondue par six lots) : il se compare au pixel (partager.spec)
   { ...LISTE('Partager', 'shareScreen', `${FEUILLE}${P_}.nav.ouvrir('partager')`, `openShare()`), reposAuPixel: true },
+  // lot 7a : le Studio, sur le monde de la Toile, puis sur un monde de Ma Parole ! (Ramage, par sa barrette)
+  STUDIO,
+  STUDIO_MUR,
 ];
 
 /**
@@ -656,7 +684,7 @@ export async function fermerIndex(page: Page): Promise<void> {
   // l'Aura touchée mais encore en préparation (R1 : elle ne glisse qu'ensuite) : son ouverture est annulée, sinon elle arriverait plus tard
   const ouvert = (await page.evaluate(`(() => { let o = false;
     if (${P_}.aura && ${P_}.aura() && !${P_}.aura().ouvert()) ${P_}.aura().fermer();
-    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()], ['shareScreen', ${P_}.partager && ${P_}.partager()]]) { const e = document.getElementById(id);
+    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()], ['shareScreen', ${P_}.partager && ${P_}.partager()], ['studioScreen', ${P_}.studio && ${P_}.studio()]]) { const e = document.getElementById(id);
       if (e && !e.hidden && !e.classList.contains('ix-bas') && f) { f.fermer(); o = true; } }
     return o; })()`)) as boolean;
   if (ouvert) await page.waitForTimeout(450);

@@ -185,7 +185,13 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   /** C-359 : les bornes du zoom (de la taille par défaut), comme demandées ; le retour amorti aux butées (s) */
   const ZOOM = { min: 0.6, max: 2.5, retour: 0.28, marge: 1.08 } as const;
   /** le pincement en cours (deux doigts : leur écart, leur milieu, le zoom et le centre au départ) ; le retour amorti en cours */
-  let pince: { d: number; m: { x: number; y: number }; z: number; c: { x: number; y: number }; deplace?: boolean } | null = null;
+  let pince: {
+    d: number;
+    m: { x: number; y: number };
+    z: number;
+    c: { x: number; y: number };
+    deplace?: boolean;
+  } | null = null;
   let retour: number | null = null;
   let annuleNette: (() => void) | null = null;
   let attenteN: number | null = null;

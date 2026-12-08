@@ -151,6 +151,17 @@
     "Voir la photo en entier",
     "Voir le dessin en entier"
   ],
+  "src/ecrans/studio/studio.ts": [
+    "Adopte ce design pour ",
+    "Avec texte sur les dalles",
+    "Chantourné",
+    "Le Studio",
+    "Les palettes",
+    "Sans texte sur les dalles",
+    "Éclisse",
+    "Écran clair",
+    "Écran sombre"
+  ],
   "src/etat/magasin.ts": [
     " · invité ",
     " » de côté",
