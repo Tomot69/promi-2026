@@ -7,10 +7,13 @@
  *     — chaque dalle une fois : les dalles sont la différence avec la même vue SANS ÎLES (même semis), un double est une dalle dedans et sa copie au bord ;
  *     — pas d'anneau au bord (ce que réparait v137) : la bande 0,94–0,985 R contre l'intérieur 0,84–0,90 R, sur la vue sans îles, ΔE médian ≤ 1,5 ;
  *     — les deux rendus montrent les mêmes dalles dedans (à l'horizon, relevé sans verdict : C-338) ;
+ *   ⚑ (9 déc.) les poils du bord COUCHÉS comme quand la Pelote tourne (`poserTour`, la force du repos 0,236) : dans un sens en clair, dans l'autre en
+ *     sombre — figée, la Pelote ne les couche pas (`tour()` rend null), et le premier juge ne voyait que ce cas ; la dérive de l'axe fait tourner la
+ *     Pelote dans un sens ou dans l'autre, au hasard ;
  *   · en deçà de 0,90 R, rien ne change : la règle d'avant et la nouvelle, au pixel, sur la Pelote sans îles.
  * Sondes : `bord-sans-correction` (l'anneau), `bord-ancien-miroir` (les doubles), `bord-rendus-divergent` (l'ancien miroir dans le secours seul).
  * `BORD_ESSAI` (JSON de remplacements [ancien, neuf]) réécrit le moteur dans la page ET dans l'ouvrier ; `BORD_DEBUG` garde les images (`BORD_TOUT` :
- * toutes) ; `BORD_PAS`, `BORD_DE`, `BORD_A` règlent le tour ; `BORD_TEMOIN` compare deux pages au même code (le bruit de l'instrument).
+ * toutes) ; `BORD_PAS`, `BORD_DE`, `BORD_A` règlent le tour ; `BORD_TEMOIN` compare deux pages au même code (le bruit de l'instrument) ; `BORD_TOUR` (1 ou -1) force le sens des poils couchés.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
@@ -302,7 +305,7 @@ async function ouvrir(
   await page.evaluate(`${P_}.nav.ouvrir('aura')`);
   await page.waitForFunction(`!!document.querySelector('#auraScreen.couvre')`, null, { timeout: 30000 });
   await page.evaluate(
-    `(()=>{const p=${AURA}.pelote();p.poserTirages({solTire:0,corpsOrdre:[2,1,0],corpsIdx:2,texteOrdre:[1,2,3,0],solEvite:-1});p.souffleU(0);p.fige(true);p.sansIles(${String(sansIles)});document.querySelector('#auraScreen .au-rot').style.transform='rotate(0deg)';})()`,
+    `(()=>{const p=${AURA}.pelote();p.poserTirages({solTire:0,corpsOrdre:[2,1,0],corpsIdx:2,texteOrdre:[1,2,3,0],solEvite:-1});p.souffleU(0);p.fige(true);p.sansIles(${String(sansIles)});p.poserTour([${String((process.env['BORD_TOUR'] ? Number(process.env['BORD_TOUR']) : theme === 'clair' ? 1 : -1) * 0.236)},0]);document.querySelector('#auraScreen .au-rot').style.transform='rotate(0deg)';})()`,
   );
   await page.waitForTimeout(sansIles ? 4000 : 1500);
   return { page, close: () => ctx.close() };

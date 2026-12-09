@@ -196,6 +196,8 @@ export interface Pelote {
   /** le juge : les traces (posées et en attente), chacune avec sa largeur, son intensité et ses deux bouts dans l'objet */
   traces(): Array<{ a: number[]; b: number[]; L: number; w: number; f: number }>;
   poserVue(lac: number, tan: number): void;
+  /** le juge (C-363) : le sens où les poils du bord se couchent (v141), posé même la Pelote figée — `null` : figée, ils ne se couchent pas (le défaut) */
+  poserTour(t: number[] | null | undefined): void;
   souffleU(u: number | null): void;
   peindre(): boolean;
   /** le juge : l'empreinte de l'état des poils (R1 : celui des tranches, ou refait d'un bloc par le moteur) */
@@ -615,7 +617,9 @@ export function monterPelote(h: HotePelote): Pelote {
     return SOUFFLE.MAX * s;
   }
   /** le sens où la Pelote tourne : il couche les poils du bord (v141) */
+  let tourJuge: number[] | null | undefined;
   function tour(): number[] | null {
+    if (tourJuge !== undefined) return tourJuge;
     if (PEL.fige) return null;
     const wl = (AC.prise ? 0 : DRW.lac) + vue.vlac;
     const wt = (AC.prise ? 0 : DRW.tan) + vue.vtan;
@@ -1380,6 +1384,9 @@ export function monterPelote(h: HotePelote): Pelote {
       peintes: ILES ? ILES.iles.filter((I) => !!I.m).length : 0,
       derniere: ILES?.derniere ? ILES.derniere.slice() : null,
     }),
+    poserTour(t) {
+      tourJuge = t;
+    },
     poserVue(l, t) {
       vue.lac = +l;
       vue.tan = borne(+t);

@@ -328,7 +328,10 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       }, COUVERT_REESSAI);
       return;
     }
+    const tDeb = performance.now();
     if (facade.apercuImage(cv)) images++;
+    // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
+    if (n > 2) facade.apercuPreparer(cv, tDeb);
     horloge().image(pas);
   }
   function animer(): void {
@@ -343,6 +346,23 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) animer();
   });
+  // v162 (C-175) : un doigt posé sur le Studio — sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare ; tout reprend 400 ms après le lever
+  for (const t of ['touchstart', 'pointerdown'])
+    sh.addEventListener(
+      t,
+      () => {
+        facade.apercuDoigt(true);
+      },
+      { capture: true, passive: true },
+    );
+  for (const t of ['touchend', 'touchcancel', 'pointerup', 'pointercancel'])
+    sh.addEventListener(
+      t,
+      () => {
+        facade.apercuDoigt(false);
+      },
+      { capture: true, passive: true },
+    );
 
   // ── CHANGER DE MONDE (le `setW` du prototype) ──
   function montrer(i: number): void {

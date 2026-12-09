@@ -84,6 +84,12 @@ export interface MoteurToile {
   apercuImage(cv: HTMLCanvasElement, now?: number): boolean;
   /** l'aperçu ne vit plus (il ne prépare plus rien) */
   apercuArret(cv: HTMLCanvasElement): void;
+  /** v75 — prépare d'avance l'arrivée d'un monde lourd (Ramage, Volubilis), par tranches de `budget` ms ; vrai quand c'est prêt */
+  apercuPrepare(cv: HTMLCanvasElement, monde: string, budget: number): boolean;
+  /** v89 — Ramage affiché : prépare l'événement tiré d'avance */
+  apercuPrepareProchain(cv: HTMLCanvasElement, budget: number): boolean;
+  /** compose le semis de l'autre famille (un saut d'une famille à l'autre retrouve un semis préparé) */
+  apercuCompose(cv: HTMLCanvasElement, monde: string): unknown;
   /** l'aperçu passe au monde `w` : mêmes graines dans la même famille de semis, ressemé sinon */
   repaintWorld(cv: HTMLCanvasElement, w: string): void;
   /** les cellules vides de l'aperçu prennent les gris du thème */

@@ -11,6 +11,7 @@
  */
 import moteurSource from './repris/promi-moteur.js?raw';
 import type { Etat, Parole } from '../donnees/schema.ts';
+import { horloge } from '../animation/horloge.ts';
 import type { Magasin } from '../etat/magasin.ts';
 import type { EtiquetteDalle, GraineMoteur, MondeDalle, MoteurFonctions, MoteurToile } from './types.ts';
 
@@ -190,6 +191,15 @@ export interface Facade {
   apercuImage(cv: HTMLCanvasElement): boolean;
   /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
   apercuArreter(cv: HTMLCanvasElement): void;
+  /**
+   * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
+   * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
+   * semis de l'autre famille. Sans elle, l'aperçu de Ramage reste FIGÉ (Tom, 9 déc. : « il est statique et pas animé »). `tDeb` : l'heure du
+   * début de l'image (avant `apercuImage`).
+   */
+  apercuPreparer(cv: HTMLCanvasElement, tDeb: number): void;
+  /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
+  apercuDoigt(pose: boolean): void;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
   apercuMonde(cv: HTMLCanvasElement, monde: string): void;
   /** les cellules vides de l'aperçu prennent les gris du thème (`Toile.reGrayStudio`) */
@@ -206,11 +216,18 @@ export interface DalleTouchee {
   nuee?: string;
 }
 
+/** v162 (C-175) : les mondes dont l'aperçu ne prépare rien sous le doigt */
+const GESTE_APERCU = new Set(['ramage', 'mascaret', 'chantourne', 'guingois']);
+
 export function creerFacade(magasin: Magasin): Facade {
   let paroles: ParoleMoteur[] = [];
   const avenirs = new Map<string, HTMLCanvasElement>();
   let device: HTMLElement | null = null;
 
+  /** la préparation de l'aperçu (le `prepare` du Studio du prototype) : sa phase, son départ ; le doigt posé (v162) */
+  let prepPhase: unknown = null;
+  let prepDepuis = 0;
+  let apercuLeve: number | null = null;
   function toile(): MoteurToile {
     if (!w.Toile) throw new Error("façade : le moteur n'est pas chargé");
     return w.Toile;
@@ -481,6 +498,59 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
       toile().apercuArret(cv);
+    },
+    apercuPreparer(cv, tDeb) {
+      const T = toile();
+      const bg = cv as HTMLCanvasElement & {
+        __c?: { th: string; cy?: { prem?: boolean; n?: number } };
+        __fam?: { clair?: unknown } | null;
+      };
+      const c = bg.__c;
+      if (!c) return;
+      if (w['_apDoigt'] && GESTE_APERCU.has(c.th)) return;
+      const clair = (w['_apercuClair'] ?? {}) as Record<string, unknown>;
+      const ecoule = (): number => performance.now() - tDeb;
+      // v89 : Ramage affiché et immobile — il prépare l'événement tiré d'avance (v91 : aussi pendant la pousse)
+      if (c.th === 'ramage') {
+        const cy0 = c.cy;
+        const lim = w['_ramBouge'] ? 12 : cy0?.prem && cy0.n === 1 ? 34 : 30;
+        const r2 = lim - ecoule();
+        if (r2 > 2) T.apercuPrepareProchain(bg, Math.min(lim - 2, r2));
+        return;
+      }
+      // v91 : Ramage prépare son premier événement dès l'ouverture du Studio, quel que soit le monde affiché (tranches de 5 ms)
+      const r3 = 10 - ecoule();
+      if (r3 > 2) {
+        if (!clair[c.th] && !bg.__fam?.clair) T.apercuCompose(bg, 'ramage');
+        else T.apercuPrepare(bg, 'ramage', Math.min(5, r3));
+      }
+      const ph = w['_apPhase'];
+      if (ph !== prepPhase) {
+        prepPhase = ph;
+        prepDepuis = performance.now();
+      }
+      if (performance.now() - prepDepuis < 4000) return;
+      if (!clair[c.th] && !bg.__fam?.clair) {
+        if (ecoule() < 8) T.apercuCompose(bg, 'ramage');
+        return;
+      }
+      for (const m of ['ramage', 'volubilis']) {
+        if (m === c.th) continue;
+        const reste = 10 - ecoule();
+        if (reste < 2) return;
+        if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
+      }
+    },
+    apercuDoigt(pose) {
+      if (apercuLeve != null) horloge().annuleMinuteur(apercuLeve);
+      apercuLeve = null;
+      if (pose) w['_apDoigt'] = true;
+      // tout reprend 400 ms après le lever (v162)
+      else
+        apercuLeve = horloge().minuteur(() => {
+          w['_apDoigt'] = false;
+          apercuLeve = null;
+        }, 400);
     },
     apercuMonde(cv, monde) {
       toile().repaintWorld(cv, monde);
