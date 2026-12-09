@@ -39,8 +39,8 @@
   "sha256": "84dbd8f4d957fea15a66a01c09f9301f3962a0bbbd3c2e16a20afc055091c760",
   "octets": 205388,
   "ecart": {
-   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique.",
-   "sha256": "a15baf50687c4b601e1a568aeac7008e2df3b1663e582f1b09bb917b1889d73b",
+   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique. — C-363 (Tom, 9 déc. 2026, « oui pour ta variante ») : au bord de la Pelote (au-delà de 0,90 R), le vis-à-vis replié ne donne plus que son OPACITÉ ; la couleur est celle du poil du pixel lui-même — une dalle n'y est plus reflétée (elle paraissait deux fois). La même règle dans le rendu par la carte graphique (la passe de composition) et dans le rendu de secours ; rien d'autre.",
+   "sha256": "af5a450983fd6154efd56cd7423af750207d901b39ef1fcc33ed9b38340b8e52",
    "remplacements": [
     [
      "var D=2, DENS=D, TAU=6.283185307179586;",
@@ -49,6 +49,14 @@
     [
      "function peint(cv,o){\n  var D=o.dens>0?o.dens:DENS;   /* C-359 (Tom, 3 déc. 2026) : le réglage de taille du canevas — la densité ; seule l'image nette du partage le pose */\n",
      "function peint(cv,o){\n"
+    ],
+    [
+     "    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=(f.a>0.0?f.rgb:uCorps)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',",
+     "    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',"
+    ],
+    [
+     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push((_sy+_y0)*cv.__im.width+(_sx+_x0)); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bF=cv.__im.data, _bI=cv.__im.width, _bq, _bt, _bp, _bf, _ba, _bg, _bc;\n    /* C-363 (Tom, 8 déc. 2026) : le vis-à-vis ne donne plus que son OPACITÉ ; la couleur est celle du poil du pixel lui-même (sans poil, le pixel reste tel quel) — la carte graphique fait de même */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      _bf=((((_bt>>2)/_B.w|0)+_B.y)*_bI+((_bt>>2)%_B.w)+_B.x)*4; if(!_bF[_bf+3]) continue;\n      _ba=_bF[_B.S[_bq]*4+3]/255; _bg=_ba<=0.30?0:(_ba>=0.62?1:(_ba-0.30)/0.32); _bg=_bg*_bg*(3-2*_bg)*_bp;\n      for(_bc=0;_bc<3;_bc++) _bd[_bt+_bc]+=(_bF[_bf+_bc]-_bd[_bt+_bc])*_bg; }",
+     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }"
     ]
    ]
   }

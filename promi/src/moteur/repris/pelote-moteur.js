@@ -2403,12 +2403,14 @@ function peint(cv,o){
           _x1=Math.min(W,Math.ceil(CX+_rm)), _y1=Math.min(W,Math.ceil(CY+_rm)), _bw=_x1-_x0, _bh=_y1-_y0, _Dn=[], _Sn=[], _Wn=[];
       for(var _by=_y0;_by<_y1;_by++) for(var _bx=_x0;_bx<_x1;_bx++){ var _dx=_bx+0.5-CX, _dy=_by+0.5-CY, _br=Math.hypot(_dx,_dy); if(_br<=_a0 || _br>_rm) continue;
         var _bw_=(_br-_a0)/(_a1-_a0); _bw_=_bw_>=1?1:_bw_*_bw_*(3-2*_bw_); var _rr=Math.max(2*_rb-_br, _rb*0.80), _sx=Math.floor(CX+_dx*_rr/_br)-_x0, _sy=Math.floor(CY+_dy*_rr/_br)-_y0;
-        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }
-      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }
-    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;
-    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */
+        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push((_sy+_y0)*cv.__im.width+(_sx+_x0)); _Wn.push(_bw_); }
+      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn)}; }
+    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bF=cv.__im.data, _bI=cv.__im.width, _bq, _bt, _bp, _bf, _ba, _bg, _bc;
+    /* C-363 (Tom, 8 déc. 2026) : le vis-à-vis ne donne plus que son OPACITÉ ; la couleur est celle du poil du pixel lui-même (sans poil, le pixel reste tel quel) — la carte graphique fait de même */
     for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];
-      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }
+      _bf=((((_bt>>2)/_B.w|0)+_B.y)*_bI+((_bt>>2)%_B.w)+_B.x)*4; if(!_bF[_bf+3]) continue;
+      _ba=_bF[_B.S[_bq]*4+3]/255; _bg=_ba<=0.30?0:(_ba>=0.62?1:(_ba-0.30)/0.32); _bg=_bg*_bg*(3-2*_bg)*_bp;
+      for(_bc=0;_bc<3;_bc++) _bd[_bt+_bc]+=(_bF[_bf+_bc]-_bd[_bt+_bc])*_bg; }
     g.putImageData(_bi,_B.x,_B.y);
   }
   /* ⚠ PLUS AUCUNE PASTILLE. Les six et le Noyau sont maintenant DANS la
@@ -2932,7 +2934,7 @@ function _glInit(W){
     '  float rb=uR1*(0.92/1.012), w=clamp((r-rb*(0.90/0.92))/(rb*(0.03/0.92)),0.0,1.0); w=w*w*(3.0-2.0*w)*uA;',
     '  if(w>0.0 && al>0.0){ vec2 d=vec2(gl_FragCoord.x-uC2, gl_FragCoord.y-(uW2-uC2)); float rr=max(2.0*rb-r, rb*0.80);',
     '    vec4 g=texelFetch(uFur, ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))), 0);',
-    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
+    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=(f.a>0.0?f.rgb:uCorps)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
     '  o=vec4(pm, al); }'].join('\n');
   var G={cv:cv, gl:gl, W:W, pts:PTS}, DIV=PTS?0:1;
   G.p1=_glProg(gl,VS,FS); G.p2=_glProg(gl,VS2,FS2);

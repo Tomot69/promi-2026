@@ -1,7 +1,17 @@
 [
   {
     "nom": "bord-sans-correction",
-    "test": "C-363 : sur un tour complet, pas d'anneau au bord (v137)",
+    "test": "C-363 : dans l'Aura, sur un tour complet, par les deux rendus",
     "defaut": "plus aucune correction de couleur au bord : l'anneau de v137 revient"
+  },
+  {
+    "nom": "bord-ancien-miroir",
+    "test": "C-363 : dans l'Aura, sur un tour complet, par les deux rendus",
+    "defaut": "l'ancien miroir de couleur du bord (v137–v138) remis dans les deux rendus : les dalles du bord paraissent deux fois"
+  },
+  {
+    "nom": "bord-rendus-divergent",
+    "test": "C-363 : dans l'Aura, sur un tour complet, par les deux rendus",
+    "defaut": "l'ancien miroir remis dans le secours seul : les deux rendus divergent"
   }
 ]
