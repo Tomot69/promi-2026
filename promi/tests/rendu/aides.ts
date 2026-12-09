@@ -513,28 +513,56 @@ const HASARD_FIXE =
 const FEUILLE =
   "window.__feuilles=0;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:()=>{window.__feuilles++;return Promise.resolve();}});";
 /**
- * LOT 7a — LE STUDIO. ⚑ PROTOCOLE NOMMÉ : dans le prototype, `#studioScreen` vit sous `.frame`, HORS de `#device` (§8, « un `.screen` ne coïncide pas
- * avec `#device` ») — un relevé fait dans `#device` ne le verrait pas. Le banc le range dans `#device` avant de l'ouvrir : son cadre (`#stpCadre`) se
- * cale sur sa mise en page (`cale()` : (largeur − 390) / 2, ici 0) ; rien d'autre ne bouge (ses règles visent `#studioScreen`, `.frame.light`,
- * `#device.light`, qui le trouvent toujours). Et l'invite « ‹ glisse pour changer de monde › » est déjà faite des deux côtés (`promi_studio_glisse`,
- * l'état de Tom la porte ; celui du banc, non) : les barrettes sont là, et toucher un ton ne la fait pas mourir — studio.spec juge l'invite à part.
+ * LOT 7a — LE STUDIO. ⚑ EXCEPTIONS NOMMÉES : dans le prototype, `#studioScreen` vit sous `.frame`, HORS de `#device` (§8) — un relevé fait dans
+ * `#device` ne le voit pas (`horsAppareil`) ; et le prototype n'y atteint pas le repos en temps réel : son aperçu vivant fait tourner le moteur à
+ * chaque image (`reposAuPixel`). Les juges qui comparent nœud à nœud au prototype le passent ; studio.spec le juge contre le prototype (« au repos,
+ * comme le prototype » : le plateau et le panneau au pixel, le nom du monde texte par texte). ⚠ Le premier protocole (C-365, 8 déc.) rangeait
+ * `#studioScreen` dans `#device` : le prototype ne rendait alors PLUS JAMAIS la main (mesuré : aucune réponse en 290 s, ouvert puis rangé aussi) —
+ * c'est lui qui portait dix tranches de la CI de f74971c au-delà de 60 min. L'invite « ‹ glisse pour changer de monde › » est déjà faite des deux
+ * côtés (`promi_studio_glisse`) : les barrettes sont là ; studio.spec juge l'invite à part.
  */
-const STUDIO_PROTO = `(() => { localStorage.setItem('promi_studio_glisse', '1'); const s = document.getElementById('studioScreen');
-  document.getElementById('device').appendChild(s); document.getElementById('studioBtn').click(); })()`;
+const STUDIO_PROTO = `(() => { localStorage.setItem('promi_studio_glisse', '1'); document.getElementById('studioBtn').click(); })()`;
 const STUDIO_APP = `${P_}.magasin.studioInviteFaite(); ${P_}.nav.ouvrir('studio')`;
-export const STUDIO: EcranPorte = LISTE('Studio', 'studioScreen', STUDIO_APP, STUDIO_PROTO);
+/**
+ * L'APERÇU VIVANT FIGÉ, DES DEUX CÔTÉS (CI de f74971c : dix tranches au-delà de 60 min — l'aperçu du prototype, le moteur à chaque image à la densité 3,
+ * laissait la page sans réponse plusieurs minutes, mesuré). Les deux boucles s'arrêtent d'elles-mêmes quand l'onglet est caché, et ne repartent qu'au
+ * `visibilitychange` du retour : l'onglet est dit caché le temps de quelques images, sans annoncer le retour. Le Studio reste à l'écran, sa Toile figée
+ * sur sa dernière image (la matière est exceptée des comparaisons) ; l'aperçu vivant est jugé par studio.spec, qui ne fige rien.
+ */
+const FIGER_APERCU = `(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); setTimeout(() => { delete document.hidden; }, 400); })()`;
+async function figerApercu(p: Page): Promise<void> {
+  await p.evaluate(FIGER_APERCU);
+  await p.waitForTimeout(600);
+}
+const STUDIO_BASE = LISTE('Studio', 'studioScreen', STUDIO_APP, STUDIO_PROTO, true);
+export const STUDIO: EcranPorte = {
+  ...STUDIO_BASE,
+  reposAuPixel: true,
+  ouvrir: async (p) => {
+    await STUDIO_BASE.ouvrir(p);
+    await figerApercu(p);
+  },
+  prototype: async (p) => {
+    await STUDIO_BASE.prototype(p);
+    await figerApercu(p);
+  },
+};
 /** le Studio sur un monde de Ma Parole ! non acquis (Ramage) : flou, ses tons flous, « Adopte ce design pour 6 € » (son action : lot 7b) */
 export const STUDIO_MUR: EcranPorte = {
   nom: 'Studio, monde de Ma Parole !',
+  horsAppareil: true,
+  reposAuPixel: true,
   ouvrir: async (p) => {
     await STUDIO.ouvrir(p);
     await p.evaluate(() => (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click());
     await p.waitForTimeout(1500);
+    await figerApercu(p);
   },
   prototype: async (p) => {
     await STUDIO.prototype(p);
     await p.evaluate(() => (document.querySelector('#studioBody .st3-dot[data-w="ramage"]') as HTMLElement).click());
     await p.waitForTimeout(2500);
+    await figerApercu(p);
   },
 };
 export const ECRANS_PORTES: EcranPorte[] = [

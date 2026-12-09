@@ -33,5 +33,10 @@
     "nom": "studio-apercu-vif",
     "test": "l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé",
     "defaut": "l’aperçu dessine encore une fois le Studio fermé"
+  },
+  {
+    "nom": "studio-repos",
+    "test": "au repos, comme le prototype",
+    "defaut": "le titre du plateau à une autre taille"
   }
 ]

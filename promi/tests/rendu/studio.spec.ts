@@ -7,11 +7,17 @@
  *  · le choix est gardé au rechargement ;
  *  · Sombre / Clair et Avec / Sans texte agissent (l'appareil, le magasin, le mot de la paire) ;
  *  · l'invite « ‹ glisse pour changer de monde › » meurt au premier toucher, les barrettes prennent sa ligne ;
- *  · l'aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé.
+ *  · l'aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé ;
+ *  · AU REPOS, COMME LE PROTOTYPE (les exceptions `horsAppareil` et `reposAuPixel` : les socles ne le comparent pas nœud à nœud) — le plateau du
+ *    haut et le panneau du bas au pixel (au plus 0,5 % au-delà de 24 niveaux), le nom du monde texte par texte (police, taille, couleur, place à
+ *    0,5 pt), clair et sombre, sur le monde de la Toile et sur un monde de Ma Parole !.
  * Chaque test a sa sonde (sondes/studio.json).
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { P_, sonde, stockage, vraieApp } from './aides.ts';
+import { PNG } from 'pngjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { P_, sonde, stockage, vraieApp, prototype, STUDIO, STUDIO_MUR, type EcranPorte } from './aides.ts';
 import { centre } from './listes.ts';
 
 const ETAT = `${P_}.studio().etat()`;
@@ -312,3 +318,95 @@ test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une imag
     await fermer();
   }
 });
+
+/** ce qu'un écran du Studio montre au repos : ses deux plateaux en image, et chaque texte du nom du monde */
+async function repos(pg: Page): Promise<{ haut: PNG; bas: PNG; textes: string[] }> {
+  const clip = async (sel: string): Promise<PNG> => PNG.sync.read(await pg.locator(sel).screenshot());
+  const textes = (await pg.evaluate(() => {
+    const d = document.getElementById('device')!.getBoundingClientRect();
+    const k = d.width / 390;
+    const r1 = (x: number): number => Math.round(x * 2) / 2;
+    return [...document.querySelectorAll('#stpNom *')]
+      .filter((e) => e.children.length === 0 && (e.textContent ?? '').trim() && e.getClientRects().length)
+      .map((e) => {
+        const c = getComputedStyle(e);
+        const q = e.getBoundingClientRect();
+        return [
+          e.textContent!.trim(),
+          c.fontFamily.split(',')[0],
+          c.fontSize,
+          c.color,
+          r1((q.left - d.left) / k),
+          r1((q.top - d.top) / k),
+        ].join(' · ');
+      });
+  })) as string[];
+  return { haut: await clip('#stpHaut'), bas: await clip('#stpBas'), textes };
+}
+/**
+ * la part des pixels écartés de plus de 24 niveaux sur un canal (−1 : tailles différentes), DANS la forme du plateau seulement : un rectangle aux
+ * coins arrondis (rayon 30 pt, la moitié de la hauteur au plus), moins les 2 px de son bord extérieur — hors de lui, la capture montre la Toile
+ * vivante, qui n'est pas la même des deux côtés (la matière est exceptée), et le bord se lisse sur elle
+ */
+function part(a: PNG, b: PNG): number {
+  if (a.width !== b.width || a.height !== b.height) return -1;
+  const W = a.width;
+  const H = a.height;
+  const r = Math.min(30 * 2, H / 2);
+  const dedans = (x: number, y: number): boolean => {
+    const cx = Math.min(Math.max(x + 0.5, r), W - r);
+    const cy = Math.min(Math.max(y + 0.5, r), H - r);
+    return Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r - 2;
+  };
+  let n = 0;
+  let t = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      if (!dedans(x, y)) continue;
+      t++;
+      const i = (y * W + x) * 4;
+      if ([0, 1, 2].some((c) => Math.abs(a.data[i + c]! - b.data[i + c]!) > 24)) n++;
+    }
+  return n / t;
+}
+for (const theme of ['clair', 'sombre'] as const)
+  for (const [nom, E] of [
+    ['monde de la Toile', STUDIO],
+    ['monde de Ma Parole !', STUDIO_MUR],
+  ] as [string, EcranPorte][])
+    test(`au repos, comme le prototype : le plateau, le panneau, le nom du monde — ${nom}, ${theme}`, async ({
+      browser,
+    }) => {
+      test.setTimeout(240_000);
+      const ls = { ...stockage(), promi_theme: theme === 'clair' ? 'light' : 'dark', promi_studio_glisse: '1' };
+      const cA = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      const A = await cA.newPage();
+      await vraieApp(A, ls);
+      await E.ouvrir(A);
+      // la sonde : le titre du plateau à une autre taille
+      if (sonde('studio-repos')) await A.addStyleTag({ content: '#stpHaut .stp-t{font-size:24px!important}' });
+      const cP = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 });
+      const P = await cP.newPage();
+      await prototype(P, ls);
+      await E.prototype(P);
+      const a = await repos(A);
+      const p = await repos(P);
+      await cA.close();
+      await cP.close();
+      const d = join(import.meta.dirname, 'resultats', 'studio-repos');
+      mkdirSync(d, { recursive: true });
+      for (const [k, x, y] of [
+        ['haut', a.haut, p.haut],
+        ['bas', a.bas, p.bas],
+      ] as const) {
+        const f = `${nom}-${theme}-${k}`.replace(/[^\wÀ-ÿ]+/g, '-');
+        writeFileSync(join(d, `${f}-app.png`), PNG.sync.write(x));
+        writeFileSync(join(d, `${f}-prototype.png`), PNG.sync.write(y));
+      }
+      console.log(`${nom}, ${theme} : haut ${part(a.haut, p.haut).toFixed(4)}, bas ${part(a.bas, p.bas).toFixed(4)}`);
+      expect(part(a.haut, p.haut), 'le plateau du haut au pixel').toBeGreaterThanOrEqual(0);
+      expect(part(a.haut, p.haut), 'le plateau du haut au pixel').toBeLessThanOrEqual(0.005);
+      expect(part(a.bas, p.bas), 'le panneau du bas au pixel').toBeGreaterThanOrEqual(0);
+      expect(part(a.bas, p.bas), 'le panneau du bas au pixel').toBeLessThanOrEqual(0.005);
+      expect(a.textes, 'le nom du monde, texte par texte').toEqual(p.textes);
+    });
