@@ -980,8 +980,30 @@ test('× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, l
               const s = document.createElement('span');
               s.id = 'croixTemoin';
               s.textContent = 'X';
-              s.style.cssText = `position:absolute;left:${String(110 + q.left - Math.floor(q.left))}px;top:${String(290 + q.top - Math.floor(q.top))}px;z-index:99;font:400 ${String(t)}px PromiLate;line-height:${String(q.height)}px;padding:10px;color:${String(c)}`;
+              // ⚠ à la première place où RIEN ne le recouvre (vérifiée au point du doigt) : sur un monde de Ma Parole !, à 330 × 714, « Adopte ce design »
+              // passait au-dessus du témoin du Studio, et le juge ne lisait « aucune encre » (CI de 9d3af84) — le X, lui, était juste
               (e.parentElement ?? document.body).appendChild(s);
+              const places: Array<[number, number]> = [
+                [110, 290],
+                [110, 200],
+                [110, 400],
+                [110, 120],
+                [20, 290],
+                [20, 480],
+                [110, 520],
+              ];
+              for (const [dx, dy] of places) {
+                s.style.cssText = `position:absolute;left:${String(dx + q.left - Math.floor(q.left))}px;top:${String(dy + q.top - Math.floor(q.top))}px;z-index:99;font:400 ${String(t)}px PromiLate;line-height:${String(q.height)}px;padding:10px;color:${String(c)}`;
+                const b = s.getBoundingClientRect();
+                const libre = [
+                  [0.5, 0.5],
+                  [0.15, 0.15],
+                  [0.85, 0.85],
+                  [0.15, 0.85],
+                  [0.85, 0.15],
+                ].every(([u, v]) => document.elementFromPoint(b.left + b.width * u!, b.top + b.height * v!) === s);
+                if (libre) break;
+              }
             },
             [couleur, TAILLE_X, i] as const,
           );

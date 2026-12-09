@@ -20,6 +20,7 @@ import type { Magasin } from '../../etat/magasin.ts';
 import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { chargerTrace } from '../../animation/trace/trace.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -181,13 +182,53 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   const verrou = (m: string): boolean => !!MONDES_ORDRE[m] && !magasin.etat().studio.acquis[m];
   const monde = (): string => ordre[idx] ?? 'encre';
 
+  /**
+   * C-279, C-271 — LE NOM QUI CHANGE SE DÉTRACE, PUIS LE NOUVEAU SE TRACE (le prototype : les noms de monde et de palette, v203) ; jamais d'un coup
+   * sous les yeux (CI de 9d3af84, « changements secs » : « Pochade » → « Ramage »). Studio fermé, ou rien d'écrit encore : posé tel quel. Un glissé
+   * rapide sur plusieurs mondes ne lance pas plusieurs tracés l'un sur l'autre : le dernier nom demandé l'emporte, une fois le tracé en cours fini.
+   */
+  const enCours = new WeakSet<HTMLElement>();
+  const cibles = new WeakMap<HTMLElement, string>();
+  const depuis = new WeakMap<HTMLElement, number>();
+  function nommer(e: HTMLElement, n: string): void {
+    cibles.set(e, n);
+    // un tracé qui ne rend jamais la main (coupé sans rappel) ne bloque pas le nom : au-delà de 3 s, il est oublié
+    if (enCours.has(e) && performance.now() - (depuis.get(e) ?? 0) < 3000) return;
+    enCours.delete(e);
+    const avant = e.textContent ?? '';
+    if (avant === n) return;
+    let reduit = false;
+    try {
+      reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      reduit = false;
+    }
+    if (!G.ouvert() || !avant || reduit) {
+      e.textContent = n;
+      return;
+    }
+    enCours.add(e);
+    depuis.set(e, performance.now());
+    const t = chargerTrace();
+    t.trace(e, null, {
+      inverse: true,
+      surFin: () => {
+        e.textContent = cibles.get(e) ?? n;
+        t.trace(e, null, {
+          surFin: () => {
+            enCours.delete(e);
+            const c = cibles.get(e) ?? n;
+            if (e.textContent !== c) nommer(e, c);
+          },
+        });
+      },
+    });
+  }
   function poserNom(): void {
     const m = monde();
-    const n = premierNom || NOMS_MONDES[m] || m;
-    if (nomM.textContent !== n) nomM.textContent = n;
+    nommer(nomM, premierNom || NOMS_MONDES[m] || m);
     const k = facade.paletteCourante();
-    const p = facade.palettes()[k]?.name ?? '';
-    if (nomP.textContent !== p) nomP.textContent = p;
+    nommer(nomP, facade.palettes()[k]?.name ?? '');
   }
   function poserTons(): void {
     const k = facade.paletteCourante();
