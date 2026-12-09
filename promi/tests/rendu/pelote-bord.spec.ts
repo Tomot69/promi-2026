@@ -10,8 +10,9 @@
  *   ⚑ (9 déc.) les poils du bord COUCHÉS comme quand la Pelote tourne (`poserTour`, la force du repos 0,236) : dans un sens en clair, dans l'autre en
  *     sombre — figée, la Pelote ne les couche pas (`tour()` rend null), et le premier juge ne voyait que ce cas ; la dérive de l'axe fait tourner la
  *     Pelote dans un sens ou dans l'autre, au hasard ;
- *   · en deçà de 0,90 R, rien ne change : la règle d'avant et la nouvelle, au pixel, sur la Pelote sans îles.
- * Sondes : `bord-sans-correction` (l'anneau), `bord-ancien-miroir` (les doubles), `bord-rendus-divergent` (l'ancien miroir dans le secours seul).
+ *   · sans île, la Pelote est celle d'avant au pixel, bord compris (la surface douce de v137, Tom, 9 déc. : « remets »).
+ * Sondes : `bord-sans-correction` (l'anneau), `bord-ancien-miroir` (les doubles), `bord-rendus-divergent` (l'ancien miroir dans le secours seul),
+ * `bord-sans-douceur` (la couleur du poil du pixel partout au bord : la surface douce perdue).
  * `BORD_ESSAI` (JSON de remplacements [ancien, neuf]) réécrit le moteur dans la page ET dans l'ouvrier ; `BORD_DEBUG` garde les images (`BORD_TOUT` :
  * toutes) ; `BORD_PAS`, `BORD_DE`, `BORD_A` règlent le tour ; `BORD_TEMOIN` compare deux pages au même code (le bruit de l'instrument) ; `BORD_TOUR` (1 ou -1) force le sens des poils couchés.
  */
@@ -45,6 +46,16 @@ function reecrire(sans: boolean): string {
   // les sondes de C-363 : l'ancien miroir partout ; l'ancien miroir dans le secours seul (les deux rendus divergent)
   if (sonde('bord-ancien-miroir')) for (const [n, a] of C363) r.push([n, a]);
   if (sonde('bord-rendus-divergent')) r.push([C363[1]![0], C363[1]![1]]);
+  // la règle du 9 déc. au matin (la couleur du poil du pixel partout au bord) : plus de double, mais plus de surface douce non plus (Tom : « remets »)
+  if (sonde('bord-sans-douceur')) {
+    const gl = C363[0]![0];
+    r.push([
+      gl,
+      gl.slice(0, gl.indexOf('bool ile=')) +
+        'vec3 ci=(f.a>0.0?f.rgb:uCorps)*ga+uCorps*(1.0-ga); ' +
+        gl.slice(gl.indexOf('pm=mix')),
+    ]);
+  }
   if (process.env['BORD_ESSAI']) r.push(...(JSON.parse(process.env['BORD_ESSAI']) as [string, string][]));
   return `(() => { const R = ${JSON.stringify(r)}; const ap = Node.prototype.appendChild;
     Node.prototype.appendChild = function (n) {
@@ -465,11 +476,11 @@ for (const theme of ['clair', 'sombre'] as const) {
     expect(r.doubles, 'une dalle ne paraît jamais deux fois (C-363)').toEqual([]);
     expect(r.rendus, 'la carte graphique et le secours montrent les mêmes dalles').toEqual([]);
   });
-  test(`C-363 : à l'intérieur de 0,90 R, rien ne change — la règle d'avant et la nouvelle, au pixel, par les deux rendus (la Pelote sans îles) : ${theme}`, async ({
+  test(`C-363 : sans île, la Pelote est celle d'avant au pixel, bord compris — la surface douce du bord (v137) : ${theme}`, async ({
     browser,
   }) => {
     test.setTimeout(600_000);
-    // la correction du bord ne commence qu'à 0,90 R (son fondu, 0,90 → 0,93 R, avant comme après) : en deçà, la même image
+    // la règle du bord ne change que là où une île serait reflétée : sans île, toute l'image est celle d'avant (Tom, 9 déc. : « remets la surface douce »)
     const ancien = `(() => { const R = ${JSON.stringify(C363.map(([n, a]) => [n, a]))}; const ap = Node.prototype.appendChild;
       Node.prototype.appendChild = function (n) { if (n && n.tagName === 'SCRIPT' && n.text && n.text.includes('PeloteMoteur')) { let t = n.text; for (const [a, b] of R) t = t.split(a).join(b); n.text = t; } return ap.call(this, n); };
       const pm = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...r) { if (m && typeof m.source === 'string' && m.source.includes('PeloteMoteur')) { let t = m.source; for (const [a, b] of R) t = t.split(a).join(b); m = { ...m, source: t }; } return pm.call(this, m, ...r); }; })()`;
@@ -484,28 +495,14 @@ for (const theme of ['clair', 'sombre'] as const) {
         const a = await vue(N.page, deg);
         const b = await vue(O.page, deg);
         let n = 0;
-        let bord = 0;
-        for (let y = 0; y < a.png.height; y++)
-          for (let x = 0; x < a.png.width; x++) {
-            const r = Math.hypot(x + 0.5 - a.c[0], y + 0.5 - a.c[1]) / a.r;
-            if (r > 0.92) continue; // (0,895 : la limite à un demi-pixel près — le rayon lu par le juge et celui du moteur diffèrent d'une fraction de pixel)
-            const i = (y * a.png.width + x) * 4;
-            if ([0, 1, 2].some((k) => a.png.data[i + k] !== b.png.data[i + k])) {
-              if (r <= 0.895) n++;
-              else bord++;
-            }
-          }
-        if (n)
-          fautes.push(`${gl ? 'carte' : 'secours'} ${String(deg)}° : ${String(n)} pixels changés en deçà de 0,90 R`);
-        if (bord)
-          console.log(
-            `${theme} ${gl ? 'carte' : 'secours'} ${String(deg)}° : ${String(bord)} pixels changés entre 0,90 et 0,92 R (le fondu)`,
-          );
+        for (let k = 0; k < a.png.data.length; k += 4)
+          if ([0, 1, 2].some((q) => a.png.data[k + q] !== b.png.data[k + q])) n++;
+        if (n) fautes.push(`${gl ? 'carte' : 'secours'} ${String(deg)}° : ${String(n)} pixels changés`);
       }
       await N.close();
       await O.close();
     }
-    expect(fautes, 'en deçà de 0,90 R, la même image').toEqual([]);
+    expect(fautes, 'sans île, la même image, bord compris').toEqual([]);
   });
   test(`C-363 : dans Partager, à 2 048 px, sur un tour complet — chaque dalle une fois, pas d'anneau : ${theme}`, async ({
     browser,

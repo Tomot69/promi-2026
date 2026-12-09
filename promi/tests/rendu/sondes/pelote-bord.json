@@ -13,5 +13,10 @@
     "nom": "bord-rendus-divergent",
     "test": "C-363 : dans l'Aura, sur un tour complet, par les deux rendus",
     "defaut": "l'ancien miroir remis dans le secours seul : les deux rendus divergent"
+  },
+  {
+    "nom": "bord-sans-douceur",
+    "test": "C-363 : sans île, la Pelote est celle d'avant au pixel",
+    "defaut": "la couleur du poil du pixel partout au bord (la règle du 9 déc. au matin) : la surface douce du bord est perdue"
   }
 ]
