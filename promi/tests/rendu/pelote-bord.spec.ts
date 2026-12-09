@@ -6,7 +6,7 @@
  *   · dans l'Aura, un tour complet tous les 2°, par la carte graphique et par le secours ; dans Partager, à 2 048 px, tous les 4° :
  *     — chaque dalle une fois : les dalles sont la différence avec la même vue SANS ÎLES (même semis), un double est une dalle dedans et sa copie au bord ;
  *     — pas d'anneau au bord (ce que réparait v137) : la bande 0,94–0,985 R contre l'intérieur 0,84–0,90 R, sur la vue sans îles, ΔE médian ≤ 1,5 ;
- *     — les deux rendus montrent les mêmes dalles dedans (à l'horizon, relevé sans verdict : C-338) ;
+ *     — les deux rendus montrent les mêmes dalles dedans, à 0,15 R près (à l'horizon, relevé sans verdict : C-338) ;
  *   ⚑ (9 déc.) les poils du bord COUCHÉS comme quand la Pelote tourne (`poserTour`, la force du repos 0,236) : dans un sens en clair, dans l'autre en
  *     sombre — figée, la Pelote ne les couche pas (`tour()` rend null), et le premier juge ne voyait que ce cas ; la dérive de l'axe fait tourner la
  *     Pelote dans un sens ou dans l'autre, au hasard ;
@@ -390,12 +390,13 @@ async function tour(
         grandesA = dans.filter((m) => m.n >= 30).map(pos);
         out.vues++;
       } else {
-        // une grande île d'un rendu a, dans l'autre, un morceau (de toute taille) à moins de 0,08 R : une bande mince à l'horizon peut passer le seuil
-        // de 30 blocs dans un rendu et pas dans l'autre (9 déc., 86° : la même bande orange des deux côtés)
+        // une grande île d'un rendu a, dans l'autre, un morceau (de toute taille) à moins de 0,15 R — à peu près le demi-diamètre d'une île : une île
+        // absente d'un rendu n'a rien à cette distance. ⚠ À 0,08 R (9 déc.) : une bande mince à l'horizon passait le seuil de 30 blocs dans un rendu et
+        // pas dans l'autre (86°) ; et sous Linux (la CI de 273a044, sombre, 102°) une même île découpée autrement par chaque rendu déplaçait son centre
         const seule = (
           P: ReadonlyArray<readonly [number, number]>,
           Q: ReadonlyArray<readonly [number, number]>,
-        ): number => P.filter(([x, y]) => !Q.some(([u, v]) => Math.hypot(x - u, y - v) < 0.08)).length;
+        ): number => P.filter(([x, y]) => !Q.some(([u, v]) => Math.hypot(x - u, y - v) < 0.15)).length;
         const a = seule(vuesA, tous);
         const b = seule(iles, tousA);
         const grandes = dans.filter((m) => m.n >= 30).map(pos);
