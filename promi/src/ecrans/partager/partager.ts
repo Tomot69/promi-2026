@@ -35,7 +35,7 @@ import { TEXTES_PARTAGER as TXT } from '../../textes/partager.ts';
 import { oublierTampons, peindreImage, placeMaPelote, type DemandeImage } from './image.ts';
 import { PART_COTE } from '../aura/pelote.ts';
 import { encoderPng, encodages } from './encodeur.ts';
-import { brancherTourner } from './tourner.ts';
+import { brancherTourner, type IlesPartage } from './tourner.ts';
 
 export interface Partager {
   ouvrir(arg?: string | number): void;
@@ -59,13 +59,15 @@ interface VuePelote {
 }
 export interface HotePartager {
   /** l'image de la Pelote (null : pas encore prête) ; la préparer, puis rappeler */
-  pelote(): {
-    image(v: VuePelote, dans: HTMLCanvasElement | null): HTMLCanvasElement | null;
-    preparerImage(pret: () => void): void;
-    imageNette(v: VuePelote, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
-    rendreNette(v: VuePelote): HTMLCanvasElement | null;
-    vue: VuePelote;
-  } | null;
+  pelote():
+    | ({
+        image(v: VuePelote, dans: HTMLCanvasElement | null): HTMLCanvasElement | null;
+        preparerImage(pret: () => void): void;
+        imageNette(v: VuePelote, pret: (c: HTMLCanvasElement | null, poils: number) => void): () => void;
+        rendreNette(v: VuePelote): HTMLCanvasElement | null;
+        vue: VuePelote;
+      } & IlesPartage)
+    | null;
 }
 /** la ligne : fermée, son haut à 158 du bas ; ouverte, à 120 du haut */
 const LIGNE = { bas: 158, haut: 120 } as const;
@@ -763,6 +765,13 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     debut: () => {
       relever('Partager : la Pelote tournée', 1500);
     },
+    // C-370 : les îles se placent aussi ici ; une île posée refait l'aperçu (l'image nette, faite avec les anciennes places, est oubliée)
+    iles: () => hote.pelote(),
+    pose: () => {
+      nette = null;
+      srcOk = false;
+      apercu();
+    },
   });
   /** C-359 suite (défaut 1, Tom, 4 déc. : « c'est bloqué une fois qu'on a déplacé ou zoomé ») — l'état des doigts remis à zéro */
   function oublierDoigts(): void {
@@ -920,6 +929,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     jeton++;
     pret = null;
     tourner.arreter();
+    const P0 = hote.pelote();
+    if (P0?.acces.ou === 'partager') P0.acces.placer(false);
     vueP = null;
     srcOk = false;
     // l'image nette rend sa mémoire ; une demande en cours s'annule

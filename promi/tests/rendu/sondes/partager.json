@@ -98,5 +98,10 @@
     "nom": "partage-grossiere",
     "test": "C-359 suite — Ma Pelote nette à chaque image : pincement, déplacement, rotation",
     "defaut": "l'image nette jamais prête : l'aperçu garde l'image de l'Aura, grossière quand on zoome"
+  },
+  {
+    "nom": "partager-places",
+    "test": "Ma Pelote dans Partager : un appui maintenu sur une île l’attrape, elle suit le doigt, un toucher hors de la boule rend la main (C-370)",
+    "defaut": "l’appui maintenu n’attrape plus l’île"
   }
 ]

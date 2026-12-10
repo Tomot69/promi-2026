@@ -92,11 +92,12 @@ export interface AccesPelote {
   roulis(): number;
   /** le roulis arrêté (le geste reprend la main) */
   arreterRoulis(): void;
-  /** C-370 : le placement des îles — la Pelote s'arrête, une île suit le doigt */
+  /** C-370 : le placement des îles — la Pelote s'arrête, une île suit le doigt ; `ou` : l'écran qui l'a commencé (chacun ne sort que du sien) */
   placement: boolean;
+  ou: 'aura' | 'partager' | null;
   /** l'île sous un point de l'objet, ou -1 */
   ileSous(o: Vec): number;
-  placer(on: boolean): void;
+  placer(on: boolean, ou?: 'aura' | 'partager'): void;
   /** l'île `k` va au point `o` de l'objet (posée à l'image suivante) */
   deplacer(k: number, o: Vec): void;
 }
@@ -106,6 +107,16 @@ const nrm = (v: readonly number[]): Vec => {
   return [v[0]! / m, v[1]! / m, v[2]! / m];
 };
 const angle = (a: Vec, b: Vec): number => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+/** un point de la VUE (x à droite, y en bas, z vers nous) ramené dans le repère de l'objet, sous la vue `lac`, `tan` */
+export function versObjetSous(v: Vec, lac: number, tan: number): Vec {
+  const cl = Math.cos(lac);
+  const sl = Math.sin(lac);
+  const ct = Math.cos(tan);
+  const st = Math.sin(tan);
+  const zp = -v[1] * st + v[2] * ct;
+  const y = v[1] * ct + v[2] * st;
+  return [v[0] * cl - zp * sl, y, v[0] * sl + zp * cl];
+}
 function arc(a0: Vec, b0: Vec): Trace {
   const a = nrm(a0);
   const b = nrm(b0);
@@ -132,16 +143,7 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
     const q = x * x + y * y;
     return q >= 1 ? null : [x, y, Math.sqrt(1 - q)];
   }
-  function versObjet(v: Vec): Vec {
-    const V = P.vue;
-    const cl = Math.cos(V.lac);
-    const sl = Math.sin(V.lac);
-    const ct = Math.cos(V.tan);
-    const st = Math.sin(V.tan);
-    const zp = -v[1] * st + v[2] * ct;
-    const y = v[1] * ct + v[2] * st;
-    return [v[0] * cl - zp * sl, y, v[0] * sl + zp * cl];
-  }
+  const versObjet = (v: Vec): Vec => versObjetSous(v, P.vue.lac, P.vue.tan);
   // la forme du contact : le toucher (Safari : `radiusX`, `radiusY`, `rotationAngle`) quand il est là, sinon le pointeur, sinon le pouce
   const TCH = { rx: 0, ry: 0, rot: 0, t: 0, f: 0 };
   function lisTouche(ev: TouchEvent): void {
@@ -317,7 +319,7 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
   document.addEventListener(
     'pointerdown',
     (e) => {
-      if (!P.placement || prise.contains(e.target as Node)) return;
+      if (!P.placement || P.ou !== 'aura' || prise.contains(e.target as Node)) return;
       P.placer(false);
       e.stopPropagation();
       e.preventDefault();

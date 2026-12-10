@@ -197,6 +197,8 @@ export interface Pelote {
    *  les places gardées */
   ilesEcran(): Array<{ k: number; x: number; y: number; z: number; c: number[] }>;
   places(): Record<string, number[]>;
+  /** C-370 : l'île `k` posée en `o` (un point de l'objet) TOUT DE SUITE — Partager, où la boucle de l'Aura ne tourne pas */
+  poserIle(k: number, o: Vec): void;
   /** le juge (C-370) : la durée des derniers déplacements (ms) */
   deplacements(): number[];
   /** le juge : les traces (posées et en attente), chacune avec sa largeur, son intensité et ses deux bouts dans l'objet */
@@ -279,10 +281,12 @@ export function monterPelote(h: HotePelote): Pelote {
       /* le calque ne tourne plus seul depuis v210 (C-302) : la boucle le pose à chaque image */
     },
     placement: false,
+    ou: null,
     ileSous: (o) => ileSous(o),
-    placer(on) {
+    placer(on, ou = 'aura') {
       if (AC.placement === on) return;
       AC.placement = on;
+      AC.ou = on ? ou : null;
       vue.vlac = 0;
       vue.vtan = 0;
       vue.rampe = null;
@@ -1125,6 +1129,8 @@ export function monterPelote(h: HotePelote): Pelote {
       PEL.palier,
       PEL.vise,
       window.devicePixelRatio,
+      // C-370 : une île déplacée change la Pelote (la nette et celle préparée d'avance se refont)
+      PLACES,
     ]);
   /** combien de préparations ont commencé (le juge : un toucher en reprend une, il n'en commence pas une autre) */
   let debuts = 0;
@@ -1462,6 +1468,11 @@ export function monterPelote(h: HotePelote): Pelote {
       });
     },
     places: () => ({ ...PLACES }),
+    poserIle(k, o) {
+      const t1 = horloge().maintenant();
+      deplacerIle(k, o);
+      PLC.ms = PLC.ms.concat([horloge().maintenant() - t1]).slice(-60);
+    },
     deplacements: () => PLC.ms.slice(),
     fermer() {
       annuler();

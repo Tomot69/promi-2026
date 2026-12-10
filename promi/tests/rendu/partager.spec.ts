@@ -1316,3 +1316,67 @@ test('C-359 suite — Ma Pelote nette à chaque image : pincement, déplacement,
     await ctx.close();
   }
 });
+
+/**
+ * C-370 (Tom, 10 déc. 2026 : « sur la Pelote, dans l'Aura et dans Partager, un appui maintenu sur une dalle permet de la déplacer ») — dans l'aperçu de
+ * Ma Pelote : un appui maintenu sur l'île la plus en face l'attrape (le placement de Partager) ; un glissé la pose sous le doigt, l'aperçu la montre là ;
+ * un toucher hors de la boule rend la main ; les places sont gardées dans l'état (celles de l'Aura, les mêmes).
+ */
+test('Ma Pelote dans Partager : un appui maintenu sur une île l’attrape, elle suit le doigt, un toucher hors de la boule rend la main (C-370)', async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await vraieApp(page, LS('clair'), 123456);
+  await page.evaluate(`${P_}.nav.ouvrir('partager')`);
+  await images(page, 60);
+  if (sonde('partager-places')) await page.evaluate(`${P_}.aura().pelote().acces.placer = () => {}`);
+  await choisir(page, 'pelote');
+  for (let i = 0; i < 40 && !(await page.evaluate(`${PART}.etat().nette`)); i++) await images(page, 20);
+  const z = (await page.locator('#shWrap').boundingBox())!;
+  const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
+  const R = ((Math.min(z.width, z.height) - 2 * MARGE_MOT) / (await ecartMaPelote(page, FOND.pelote)).poils) * 0.392;
+  /** les îles vues dans l'aperçu (sous la vue de Partager), en rayons de la boule depuis son centre */
+  const vues = (): Promise<Array<{ k: number; x: number; y: number; z: number }>> =>
+    page.evaluate(`(() => { const v = ${PART}.etat().vue; const cl = Math.cos(v.lac), sl = Math.sin(v.lac), ct = Math.cos(v.tan), st = Math.sin(v.tan);
+      return ${P_}.aura().pelote().ilesEcran().map((i) => { const [a, b, c] = i.c; const zp = -a * sl + c * cl;
+        return { k: i.k, x: a * cl + c * sl, y: b * ct - zp * st, z: b * st + zp * ct }; }); })()`) as Promise<
+      Array<{ k: number; x: number; y: number; z: number }>
+    >;
+  const acces = (): Promise<{ placement: boolean; ou: string | null }> =>
+    page.evaluate(
+      `(() => { const a = ${P_}.aura().pelote().acces; return { placement: a.placement, ou: a.ou }; })()`,
+    ) as Promise<{
+      placement: boolean;
+      ou: string | null;
+    }>;
+  const I = (await vues()).filter((i) => i.z > 0.6).sort((a, b) => b.z - a.z)[0]!;
+  expect(I, 'une île en face').toBeTruthy();
+  if (process.env['PLACES_IMG']) await page.screenshot({ path: `${process.env['PLACES_IMG']}/p0.png` });
+  await page.mouse.move(cx + I.x * R, cy + I.y * R);
+  await page.mouse.down();
+  await images(page, 40);
+  expect(await acces(), 'l’appui maintenu attrape l’île (le placement de Partager)').toEqual({
+    placement: true,
+    ou: 'partager',
+  });
+  const [tx, ty] = [-0.3, -0.35];
+  for (let s = 1; s <= 12; s++) {
+    await page.mouse.move(cx + (I.x + ((tx - I.x) * s) / 12) * R, cy + (I.y + ((ty - I.y) * s) / 12) * R);
+    await images(page, 2);
+  }
+  await images(page, 4);
+  const J = (await vues()).find((i) => i.k === I.k)!;
+  expect(Math.hypot(J.x - tx, J.y - ty), 'l’île sous le doigt').toBeLessThan(0.08);
+  if (process.env['PLACES_IMG']) await page.screenshot({ path: `${process.env['PLACES_IMG']}/p1.png` });
+  await page.mouse.up();
+  await images(page, 4);
+  expect((await acces()).placement, 'posée, le placement continue').toBe(true);
+  await page.mouse.click(z.x + 12, z.y + 40);
+  await images(page, 4);
+  expect((await acces()).placement, 'un toucher hors de la boule rend la main').toBe(false);
+  const g = JSON.parse(
+    ((await page.evaluate(`${P_}.magasin.etat().autres['promi_pelote_places'] ?? 'null'`)) as string) || 'null',
+  ) as Record<string, number[]> | null;
+  expect(Object.keys(g ?? {}).length, 'les places gardées dans l’état').toBe((await vues()).length);
+});
