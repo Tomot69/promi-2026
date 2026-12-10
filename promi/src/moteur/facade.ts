@@ -191,6 +191,8 @@ export interface Facade {
   apercuImage(cv: HTMLCanvasElement): boolean;
   /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
   apercuArreter(cv: HTMLCanvasElement): void;
+  /** C-369 (R3) — le mouvement en cours de l'aperçu : « n|pose » de son cycle (un mouvement neuf change la marque), null s'il n'est pas semé */
+  apercuCycle(cv: HTMLCanvasElement): string | null;
   /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
   apercuReprendre(cv: HTMLCanvasElement): void;
   /**
@@ -496,6 +498,10 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuImage(cv) {
       if (!(cv as HTMLCanvasElement & { __c?: unknown }).__c) return false;
       return toile().apercuImage(cv);
+    },
+    apercuCycle(cv) {
+      const cy = (cv as HTMLCanvasElement & { __c?: { cy?: { n?: number; pose?: number } } }).__c?.cy;
+      return cy ? `${String(cy.n ?? 0)}|${String(cy.pose ?? 0)}` : null;
     },
     apercuReprendre(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;

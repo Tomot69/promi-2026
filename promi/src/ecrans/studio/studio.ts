@@ -21,6 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
+import { noterTravail } from '../../animation/releve.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -330,9 +331,47 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     }
     const tDeb = performance.now();
     if (facade.apercuImage(cv)) images++;
+    const tIm = performance.now();
     // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
     if (n > 2) facade.apercuPreparer(cv, tDeb);
+    suivreMouvement(tDeb, tIm - tDeb, performance.now() - tIm);
     horloge().image(pas);
+  }
+  // ── LE RELEVÉ DES MOUVEMENTS DE L'APERÇU (C-369, R3 : « Chantourné, au bout du deuxième mouvement et les suivants, le début saccade ») ──
+  // À chaque mouvement neuf du cycle de l'aperçu, 1,2 s d'images : leur durée, et pour chacune le temps de l'image de l'aperçu et celui de ce qui se
+  // prépare d'avance. Lu sur le Mac par `sh outils/releve-iphone.sh`. Rien n'est dessiné, rien ne change à l'écran.
+  let mvMarque: string | null = null;
+  let mvK = 0;
+  let mv: { t0: number; dernier: number; dts: number[]; im: number; prep: number; lourdes: string[] } | null = null;
+  function suivreMouvement(t: number, msIm: number, msPrep: number): void {
+    const m = facade.apercuCycle(cv);
+    if (mv) {
+      const dt = t - mv.dernier;
+      mv.dts.push(dt);
+      mv.dernier = t;
+      mv.im = Math.max(mv.im, msIm);
+      mv.prep = Math.max(mv.prep, msPrep);
+      if (dt > 33.4 && mv.lourdes.length < 6)
+        mv.lourdes.push(
+          `${String(Math.round(t - mv.t0))} ms : ${String(Math.round(dt))} (image ${String(Math.round(msIm))}, prép. ${String(Math.round(msPrep))})`,
+        );
+      if (t - mv.t0 > 1200) {
+        noterTravail(
+          `Studio ${monde()} · mouvement ${String(mvK)}`,
+          0,
+          mv.dts,
+          `image de l'aperçu ≤ ${String(Math.round(mv.im))} ms, préparation ≤ ${String(Math.round(mv.prep))} ms${mv.lourdes.length ? ' ; ' + mv.lourdes.join(' ; ') : ''}`,
+        );
+        mv = null;
+      }
+    }
+    if (m !== mvMarque) {
+      if (mvMarque !== null && m !== null) {
+        mvK++;
+        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lourdes: [] };
+      }
+      mvMarque = m;
+    }
   }
   function animer(): void {
     if (vit || !G.ouvert() || document.hidden) return;
@@ -368,6 +407,8 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   // ── CHANGER DE MONDE (le `setW` du prototype) ──
   function montrer(i: number): void {
     idx = (i + ordre.length) % ordre.length;
+    mvK = 0;
+    mv = null;
     premierNom = '';
     const m = monde();
     // un monde de Ma Parole ! non acquis se montre, mais la Toile de l'accueil ne le prend pas
