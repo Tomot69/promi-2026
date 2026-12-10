@@ -349,3 +349,19 @@
 .device.light #stLockBuy .st-buy-arr {
   color: var(--c-creme95);
 }
+
+/* C-368 — l'image d'avant de Ramage, posée 1:1 sur l'aperçu le temps qu'elle se troue en flaques */
+#stBgAvant {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  z-index: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+#studioScreen.stp-verrou #stBgAvant {
+  filter: blur(1.4px);
+}

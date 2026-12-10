@@ -38,5 +38,15 @@
     "nom": "studio-repos",
     "test": "au repos, comme le prototype",
     "defaut": "le titre du plateau à une autre taille"
+  },
+  {
+    "nom": "studio-ramage-tard",
+    "test": "Ramage part dès l’arrivée et chaque plume paraît en flaques, jamais d’un coup (C-368)",
+    "defaut": "l’aperçu repris ne remet plus son drapeau « vivant » : Ramage ne retrouve plus sa préparation"
+  },
+  {
+    "nom": "studio-ramage-sec",
+    "test": "Ramage part dès l’arrivée et chaque plume paraît en flaques, jamais d’un coup (C-368)",
+    "defaut": "le changement de plumage n’est plus vu : la plume arrive d’un coup"
   }
 ]

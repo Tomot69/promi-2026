@@ -275,6 +275,94 @@ test('l’invite « glisse pour changer de monde » meurt au premier toucher, le
   }
 });
 
+/**
+ * C-368 (Tom, 10 déc. : « je veux que Ramage se déclenche direct, fluide, comme tous les autres designs du Studio »). Le Studio ouvert 5 s
+ * sur un autre monde (Ramage s'y prépare), on passe à Ramage : A sa première plume part en moins de 800 ms (le prototype : 85 à 105 ms ;
+ * l'app avant : 1,4 à 1,9 s, l'aperçu arrêté une fois perdait son drapeau « vivant ») ; B pendant 8 s, aucune image ne change plus de 4 %
+ * de l'écran d'un coup (une plume qui arrive change ≈ 10 à 27 % des pixels en une image : elle paraît maintenant en flaques) ; C les
+ * flaques ont bien joué (le voile monte de 0 à 1). Lu sur l'écran recomposé : l'aperçu, et par-dessus le voile quand il est visible.
+ */
+test('Ramage part dès l’arrivée et chaque plume paraît en flaques, jamais d’un coup (C-368)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-tard')) await pg.evaluate(`${P_}.facade.apercuReprendre = () => {}`);
+    if (sonde('studio-ramage-sec')) await pg.evaluate(`${P_}.facade.ramageBouge = () => false`);
+    await ouvrirStudio(pg);
+    // le Studio prépare l'arrivée de Ramage dans le temps qui reste à chaque image : on attend qu'elle soit prête (sous charge, plus de 5 s)
+    await pg.waitForFunction(
+      () => {
+        const f = (
+          document.getElementById('stBg') as unknown as {
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          }
+        ).__fam;
+        return (
+          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
+        );
+      },
+      undefined,
+      { timeout: 40000 },
+    );
+    await pg.waitForTimeout(500);
+    const r = (await pg.evaluate(() => {
+      return new Promise((ok) => {
+        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+        const cv = document.getElementById('stBg') as HTMLCanvasElement;
+        const vo = document.getElementById('stBgAvant') as HTMLCanvasElement;
+        const L = 130,
+          H = 281;
+        const t = document.createElement('canvas');
+        t.width = L;
+        t.height = H;
+        const g = t.getContext('2d', { willReadFrequently: true })!;
+        let av: Uint8ClampedArray | null = null;
+        const t0 = performance.now();
+        let prem = -1,
+          pire = 0,
+          pireT = 0,
+          flaques = 0,
+          uMax = 0;
+        const pas = (): void => {
+          const now = performance.now() - t0;
+          g.clearRect(0, 0, L, H);
+          g.drawImage(cv, 0, 0, L, H);
+          if (vo.style.visibility === 'visible') {
+            g.drawImage(vo, 0, 0, L, H);
+            flaques++;
+            uMax = Math.max(uMax, Number(vo.dataset['u'] ?? 0));
+          }
+          const d = g.getImageData(0, 0, L, H).data;
+          if (av && now > 80) {
+            let n = 0;
+            for (let i = 0; i < d.length; i += 4)
+              if (Math.abs(d[i]! - av[i]!) + Math.abs(d[i + 1]! - av[i + 1]!) + Math.abs(d[i + 2]! - av[i + 2]!) > 40)
+                n++;
+            const f = n / (L * H);
+            if (f > pire) {
+              pire = f;
+              pireT = now;
+            }
+          }
+          av = new Uint8ClampedArray(d);
+          if (prem < 0 && (window as unknown as { _ramBouge?: boolean })._ramBouge) prem = now;
+          if (now < 8000) requestAnimationFrame(pas);
+          else ok({ prem: Math.round(prem), pire: +(pire * 100).toFixed(2), pireT: Math.round(pireT), flaques, uMax });
+        };
+        requestAnimationFrame(pas);
+      });
+    })) as { prem: number; pire: number; pireT: number; flaques: number; uMax: number };
+    console.log('C-368', JSON.stringify(r));
+    expect(r.prem, 'A la première plume part tout de suite').toBeGreaterThanOrEqual(0);
+    expect(r.prem, 'A la première plume part tout de suite').toBeLessThan(800);
+    expect(r.pire, `B aucune image ne change plus de 4 % d'un coup (à ${String(r.pireT)} ms)`).toBeLessThan(4);
+    expect(r.flaques, 'C les flaques ont joué').toBeGreaterThan(20);
+    expect(r.uMax).toBeGreaterThan(0.9);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {

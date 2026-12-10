@@ -21,6 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
+import { chargerFlaques } from '../../animation/flaques/flaques.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -172,7 +173,8 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   buy.append(buyTx, buyArr);
   lock.appendChild(buy);
 
-  cadre.append(cv, haut, nom, bas, tons, lab, vue, dots, inv, lock);
+  const voile = el('canvas', { id: 'stBgAvant', 'aria-hidden': 'true' });
+  cadre.append(cv, voile, haut, nom, bas, tons, lab, vue, dots, inv, lock);
   sh.appendChild(cadre);
   dv.appendChild(sh);
 
@@ -310,6 +312,126 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   function arreter(): void {
     vit = false;
     facade.apercuArreter(cv);
+    ramageOublie();
+  }
+
+  // ── RAMAGE SANS SAUT (C-368 ; Tom, 10 déc. : « que Ramage se déclenche direct, fluide, comme tous les autres designs du Studio ») ──
+  // Sous Ramage, une plume qui arrive redessine le plumage d'une image à l'autre (v127, C-009 : le film de la pousse est retiré avec son
+  // disque ; 27 % des pixels changent d'un coup). Au Studio, ce changement passe EN FLAQUES (§2 bis, C-271 : rien n'apparaît d'une image
+  // à l'autre) : l'image d'avant, recopiée 1:1 quand le plumage est posé, reste posée sur l'aperçu et se troue en flaques jusqu'à découvrir
+  // la nouvelle. Là où rien n'a changé, l'image d'avant EST la nouvelle : seule la plume qui arrive paraît en flaques. Rien ne se recopie
+  // pendant que l'aperçu bouge ; « Réduire les animations » : d'un coup, comme avant.
+  const RAM_DUREE = 1100;
+  const copie = document.createElement('canvas');
+  // pendant les flaques, l'aperçu de l'image d'avant (une plume qui arrive pendant qu'une autre paraît repart de ce qu'on voyait)
+  const prec = document.createElement('canvas');
+  let copieOk = false;
+  let copieDans = 0;
+  let bougeAv = false;
+  let fl: { masque: HTMLCanvasElement; sc: { couvre(u: number): void; peint(): void }; t0: number } | null = null;
+  function ramageOublie(): void {
+    fl = null;
+    copieOk = false;
+    // l'aperçu de Ramage est posé dès sa première image (repaintWorld) : on le garde tout de suite, la première plume part ~90 ms après
+    copieDans = 0;
+    bougeAv = false;
+    voile.style.visibility = 'hidden';
+  }
+  function ramagePeint(): void {
+    if (!fl) return;
+    const u = Math.min(1, (horloge().maintenant() - fl.t0) / RAM_DUREE);
+    if (u >= 1) {
+      // fini : l'aperçu est ce qu'on voit, il devient l'image d'avant de la plume suivante
+      fl = null;
+      voile.style.visibility = 'hidden';
+      const gc = copie.getContext('2d')!;
+      gc.clearRect(0, 0, copie.width, copie.height);
+      gc.drawImage(cv, 0, 0);
+      copieOk = true;
+      return;
+    }
+    fl.sc.couvre(u);
+    fl.sc.peint();
+    const g = voile.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, voile.width, voile.height);
+    g.drawImage(copie, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(fl.masque, 0, 0, voile.width, voile.height);
+    g.globalCompositeOperation = 'source-over';
+    voile.dataset['u'] = u.toFixed(3);
+  }
+  function suitRamage(): void {
+    if (monde() !== 'ramage') {
+      if (fl || copieOk) ramageOublie();
+      return;
+    }
+    const bouge = facade.ramageBouge();
+    if (bouge && !bougeAv && fl && prec.width === cv.width && voile.width === cv.width) {
+      // une plume arrive pendant les flaques de la précédente : ce qu'on voyait (l'aperçu d'avant et le voile) devient l'image d'avant
+      const gc = copie.getContext('2d')!;
+      gc.clearRect(0, 0, copie.width, copie.height);
+      gc.drawImage(prec, 0, 0);
+      gc.drawImage(voile, 0, 0);
+      copieOk = true;
+      fl = null;
+    }
+    if (bouge && !bougeAv && copieOk && !fl && copie.width === cv.width && copie.height === cv.height && !reduitMvt()) {
+      // l'aperçu vient de peindre le plumage neuf : l'ancien le couvre dans la même image, puis se troue en flaques
+      if (voile.width !== cv.width || voile.height !== cv.height) {
+        voile.width = cv.width;
+        voile.height = cv.height;
+      }
+      const l = cv.offsetWidth || largeurEcran();
+      const h = cv.offsetHeight || hauteurEcran();
+      const masque = document.createElement('canvas');
+      const F = chargerFlaques() as unknown as {
+        Scene: new (c: HTMLCanvasElement, o: Record<string, unknown>) => { couvre(u: number): void; peint(): void };
+      };
+      const sc = new F.Scene(masque, {
+        l,
+        h,
+        densite: Math.max(1, Math.min(2, cv.width / l)),
+        aplat: '#000',
+        graine: (Date.now() & 0xffffff) | 1,
+      });
+      fl = { masque, sc, t0: horloge().maintenant() };
+      copieOk = false;
+      voile.style.visibility = 'visible';
+      ramagePeint();
+    } else if (fl) ramagePeint();
+    if (fl) {
+      if (prec.width !== cv.width || prec.height !== cv.height) {
+        prec.width = cv.width;
+        prec.height = cv.height;
+      }
+      const gp = prec.getContext('2d')!;
+      gp.clearRect(0, 0, prec.width, prec.height);
+      gp.drawImage(cv, 0, 0);
+    } else if (!bouge) {
+      // le plumage est posé : on garde ce qu'on voit (une fois, quelques images après)
+      if (copieDans > 0) copieDans--;
+      else if (!copieOk && cv.width && cv.height) {
+        if (copie.width !== cv.width || copie.height !== cv.height) {
+          copie.width = cv.width;
+          copie.height = cv.height;
+        }
+        const gc = copie.getContext('2d')!;
+        gc.clearRect(0, 0, copie.width, copie.height);
+        gc.drawImage(cv, 0, 0);
+        copieOk = true;
+      }
+    }
+    bougeAv = bouge;
+    voile.dataset['pret'] = copieOk ? '1' : '0';
+  }
+  function reduitMvt(): boolean {
+    try {
+      return matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
   }
   function pas(): void {
     if (!vit) return;
@@ -330,6 +452,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     }
     const tDeb = performance.now();
     if (facade.apercuImage(cv)) images++;
+    suitRamage();
     // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
     if (n > 2) facade.apercuPreparer(cv, tDeb);
     horloge().image(pas);
@@ -338,6 +461,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     if (vit || !G.ouvert() || document.hidden) return;
     vit = true;
     n = 0;
+    facade.apercuReprendre(cv);
     horloge().image(pas);
   }
   function semer(): void {
@@ -371,6 +495,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     const m = monde();
     // un monde de Ma Parole ! non acquis se montre, mais la Toile de l'accueil ne le prend pas
     if (!verrou(m)) magasin.choisirMonde(m);
+    ramageOublie();
     facade.apercuMonde(cv, m);
     poser();
   }
