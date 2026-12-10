@@ -77,6 +77,28 @@ export function noterTravail(nom: string, attente: number, tranches: readonly nu
   });
 }
 
+/**
+ * UN MOUVEMENT DE L'APERÇU DU STUDIO (C-369, R3) : les durées de ses images pendant 1,2 s, le plus long temps de l'image de l'aperçu et de la
+ * préparation d'avance, et les six premières images lentes (`[instant, durée, image, préparation]`, en ms).
+ */
+export function noterMouvement(
+  monde: string,
+  k: number,
+  dts: readonly number[],
+  im: number,
+  prep: number,
+  lentes: ReadonlyArray<readonly [number, number, number, number]>,
+): void {
+  const r = (x: number): string => String(Math.round(x));
+  const l = lentes.map(([a, d, i, p]) => `${r(a)} ms : ${r(d)} (image ${r(i)}, prép. ${r(p)})`).join(' ; ');
+  noterTravail(
+    `Studio ${monde} · mouvement ${String(k)}`,
+    0,
+    dts,
+    `image de l'aperçu ≤ ${r(im)} ms, préparation ≤ ${r(prep)} ms${l ? ' ; ' + l : ''}`,
+  );
+}
+
 /** le lancement (R3, lot 6e) : le temps de la vue web jusqu'à la première image de l'app, puis la première image animée de la Toile */
 export function noterLancement(nom: string, ms: number): void {
   noter({ nom, quand: new Date().toISOString(), attente: Math.round(ms), images: 0, pire: 0, p95: 0, lentes: 0 });

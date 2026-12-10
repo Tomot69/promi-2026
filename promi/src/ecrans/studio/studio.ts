@@ -21,7 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { noterTravail } from '../../animation/releve.ts';
+import { noterMouvement } from '../../animation/releve.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -342,7 +342,14 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   // prépare d'avance. Lu sur le Mac par `sh outils/releve-iphone.sh`. Rien n'est dessiné, rien ne change à l'écran.
   let mvMarque: string | null = null;
   let mvK = 0;
-  let mv: { t0: number; dernier: number; dts: number[]; im: number; prep: number; lourdes: string[] } | null = null;
+  let mv: {
+    t0: number;
+    dernier: number;
+    dts: number[];
+    im: number;
+    prep: number;
+    lentes: Array<[number, number, number, number]>;
+  } | null = null;
   function suivreMouvement(t: number, msIm: number, msPrep: number): void {
     const m = facade.apercuCycle(cv);
     if (mv) {
@@ -351,24 +358,16 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       mv.dernier = t;
       mv.im = Math.max(mv.im, msIm);
       mv.prep = Math.max(mv.prep, msPrep);
-      if (dt > 33.4 && mv.lourdes.length < 6)
-        mv.lourdes.push(
-          `${String(Math.round(t - mv.t0))} ms : ${String(Math.round(dt))} (image ${String(Math.round(msIm))}, prép. ${String(Math.round(msPrep))})`,
-        );
+      if (dt > 33.4 && mv.lentes.length < 6) mv.lentes.push([t - mv.t0, dt, msIm, msPrep]);
       if (t - mv.t0 > 1200) {
-        noterTravail(
-          `Studio ${monde()} · mouvement ${String(mvK)}`,
-          0,
-          mv.dts,
-          `image de l'aperçu ≤ ${String(Math.round(mv.im))} ms, préparation ≤ ${String(Math.round(mv.prep))} ms${mv.lourdes.length ? ' ; ' + mv.lourdes.join(' ; ') : ''}`,
-        );
+        noterMouvement(monde(), mvK, mv.dts, mv.im, mv.prep, mv.lentes);
         mv = null;
       }
     }
     if (m !== mvMarque) {
       if (mvMarque !== null && m !== null) {
         mvK++;
-        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lourdes: [] };
+        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lentes: [] };
       }
       mvMarque = m;
     }
