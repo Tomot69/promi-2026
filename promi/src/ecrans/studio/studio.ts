@@ -21,7 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { chargerFlaques } from '../../animation/flaques/flaques.ts';
+import { eauFlaques } from '../../animation/flaques/passage.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -328,7 +328,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
   let copieOk = false;
   let copieDans = 0;
   let bougeAv = false;
-  let fl: { masque: HTMLCanvasElement; sc: { couvre(u: number): void; peint(): void }; t0: number } | null = null;
+  let fl: { eau: ReturnType<typeof eauFlaques>; t0: number } | null = null;
   function ramageOublie(): void {
     fl = null;
     copieOk = false;
@@ -350,15 +350,14 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       copieOk = true;
       return;
     }
-    fl.sc.couvre(u);
-    fl.sc.peint();
+    fl.eau.peint(u);
     const g = voile.getContext('2d')!;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, voile.width, voile.height);
     g.drawImage(copie, 0, 0);
     g.globalCompositeOperation = 'destination-out';
-    g.drawImage(fl.masque, 0, 0, voile.width, voile.height);
+    g.drawImage(fl.eau.canevas, 0, 0, voile.width, voile.height);
     g.globalCompositeOperation = 'source-over';
     voile.dataset['u'] = u.toFixed(3);
   }
@@ -385,18 +384,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       }
       const l = cv.offsetWidth || largeurEcran();
       const h = cv.offsetHeight || hauteurEcran();
-      const masque = document.createElement('canvas');
-      const F = chargerFlaques() as unknown as {
-        Scene: new (c: HTMLCanvasElement, o: Record<string, unknown>) => { couvre(u: number): void; peint(): void };
-      };
-      const sc = new F.Scene(masque, {
-        l,
-        h,
-        densite: Math.max(1, Math.min(2, cv.width / l)),
-        aplat: '#000',
-        graine: (Date.now() & 0xffffff) | 1,
-      });
-      fl = { masque, sc, t0: horloge().maintenant() };
+      fl = { eau: eauFlaques(l, h, Math.max(1, Math.min(2, cv.width / l))), t0: horloge().maintenant() };
       copieOk = false;
       voile.style.visibility = 'visible';
       ramagePeint();

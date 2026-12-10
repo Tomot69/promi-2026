@@ -277,3 +277,27 @@ export function masqueFlaques(
   });
   return ctl;
 }
+
+/**
+ * L'EAU SEULE, pour un écran qui compose lui-même ce qui se troue (C-368, l'aperçu de Ramage au Studio) : la même scène que `passageFlaques`
+ * (le module repris), son masque noir sur un canevas de `l` × `h` pt à la densité donnée. `peint(u)` : l'eau à la part `u` (0 → 1) de sa montée.
+ */
+export function eauFlaques(
+  l: number,
+  h: number,
+  densite: number,
+  graine?: number,
+): { canevas: HTMLCanvasElement; peint(u: number): void } {
+  const F = chargerFlaques() as unknown as {
+    Scene: (cv: HTMLCanvasElement, opts: Record<string, unknown>) => SceneFlaques;
+  };
+  const canevas = document.createElement('canvas');
+  const SC = F.Scene(canevas, { l, h, densite, aplat: '#000', graine: ((graine ?? Date.now()) & 0xffffff) | 1 });
+  return {
+    canevas,
+    peint(u: number) {
+      SC.couvre(Math.max(0, Math.min(1, u)));
+      SC.peint();
+    },
+  };
+}
