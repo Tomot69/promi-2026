@@ -38,5 +38,10 @@
     "nom": "studio-repos",
     "test": "au repos, comme le prototype",
     "defaut": "le titre du plateau à une autre taille"
+  },
+  {
+    "nom": "studio-ramage-tard",
+    "test": "Ramage part dès l’arrivée au Studio (C-368)",
+    "defaut": "l’aperçu repris ne remet plus son drapeau « vivant » (le anime() du prototype) : Ramage ne retrouve plus sa préparation"
   }
 ]

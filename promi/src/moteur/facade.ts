@@ -191,6 +191,8 @@ export interface Facade {
   apercuImage(cv: HTMLCanvasElement): boolean;
   /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
   apercuArreter(cv: HTMLCanvasElement): void;
+  /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
+  apercuReprendre(cv: HTMLCanvasElement): void;
   /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
@@ -494,6 +496,9 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuImage(cv) {
       if (!(cv as HTMLCanvasElement & { __c?: unknown }).__c) return false;
       return toile().apercuImage(cv);
+    },
+    apercuReprendre(cv) {
+      (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;

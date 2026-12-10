@@ -275,6 +275,56 @@ test('l’invite « glisse pour changer de monde » meurt au premier toucher, le
   }
 });
 
+/**
+ * C-368 (Tom, 10 déc. : « que Ramage se déclenche direct » ; puis : « reprends le même mouvement qu'avant »). Le mouvement de Ramage au Studio est
+ * celui du prototype (la plume arrive d'un coup, grande ou petite, v127). Ce qui est corrigé : le `anime()` du prototype remet le drapeau « vivant »
+ * de l'aperçu à CHAQUE reprise ; l'app ne le posait qu'au semis — un aperçu arrêté une fois ne retrouvait plus la préparation de Ramage et la
+ * première plume partait 1,4 à 1,9 s après l'arrivée. Le Studio ouvert sur un autre monde (Ramage s'y prépare), on passe à Ramage : la première
+ * plume part en moins de 800 ms (prototype : 85 à 105 ms).
+ */
+test('Ramage part dès l’arrivée au Studio (C-368)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-tard')) await pg.evaluate(`${P_}.facade.apercuReprendre = () => {}`);
+    await ouvrirStudio(pg);
+    // l'arrivée de Ramage se prépare dans le temps qui reste à chaque image : on attend qu'elle soit prête (sous charge, plus de 5 s)
+    await pg.waitForFunction(
+      () => {
+        const f = (
+          document.getElementById('stBg') as unknown as {
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          }
+        ).__fam;
+        return (
+          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
+        );
+      },
+      undefined,
+      { timeout: 40000 },
+    );
+    await pg.waitForTimeout(1000);
+    const prem = (await pg.evaluate(() => {
+      return new Promise((ok) => {
+        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+        const t0 = performance.now();
+        const pas = (): void => {
+          const now = performance.now() - t0;
+          if ((window as unknown as { _ramBouge?: boolean })._ramBouge) ok(Math.round(now));
+          else if (now < 6000) requestAnimationFrame(pas);
+          else ok(-1);
+        };
+        requestAnimationFrame(pas);
+      });
+    })) as number;
+    console.log('C-368 première plume', prem, 'ms');
+    expect(prem, 'la première plume part').toBeGreaterThanOrEqual(0);
+    expect(prem, 'la première plume part vite').toBeLessThan(800);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {
