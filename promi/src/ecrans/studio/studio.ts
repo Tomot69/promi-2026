@@ -338,7 +338,6 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     if (vit || !G.ouvert() || document.hidden) return;
     vit = true;
     n = 0;
-    facade.apercuReprendre(cv);
     horloge().image(pas);
   }
   function semer(): void {
