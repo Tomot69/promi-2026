@@ -464,7 +464,12 @@ test('R9 : le toucher repris par iOS relâche le creux, et la caresse ne fait pa
     const p = (
       window as unknown as {
         __promi: {
-          aura(): { pelote(): { acces: { emp: { tr: number } | null; prise: boolean } } };
+          aura(): {
+            pelote(): {
+              acces: { emp: { tr: number } | null; prise: boolean };
+              ilesEcran(): Array<{ x: number; y: number; z: number }>;
+            };
+          };
           horloge: { images(n: number): void };
         };
       }
@@ -472,6 +477,30 @@ test('R9 : le toucher repris par iOS relâche le creux, et la caresse ne fait pa
     const e = document.querySelector<HTMLElement>('#auraScreen .au-prise')!;
     const b = e.getBoundingClientRect();
     const cad = document.getElementById('auCadre')!;
+    // C-370 (Tom, 10 déc. 2026) : un appui sur une île l'attrape sans la creuser — le doigt se pose HORS des îles (le premier point, près du centre,
+    // à plus d'un demi-rayon d'île de chacune)
+    const cvb = document.getElementById('auBoule')!;
+    const cb = cvb.getBoundingClientRect();
+    // le rayon de la boule tel que les gestes le lisent (gestes.ts, `surBoule`) : la largeur du canevas × l'échelle de l'appareil × R_BOULE
+    const Rb =
+      (cvb.offsetWidth || cb.width) * (document.getElementById('device')!.getBoundingClientRect().width / 390) * 0.392;
+    const iles = p
+      .aura()
+      .pelote()
+      .ilesEcran()
+      .filter((i) => i.z > 0);
+    let ox = 0;
+    let oy = 0;
+    cherche: for (const rr of [0, 0.15, 0.3, 0.45])
+      for (let a = 0; a < 12; a++) {
+        const x = rr * Math.cos((a * Math.PI) / 6);
+        const y = rr * Math.sin((a * Math.PI) / 6) - 0.2;
+        if (iles.every((i) => Math.hypot(i.x - x, i.y - y) > 0.42)) {
+          ox = x * Rb + (cb.left + cb.width / 2) - (b.left + b.width / 2);
+          oy = y * Rb + (cb.top + cb.height / 2) - (b.top + b.height / 2);
+          break cherche;
+        }
+      }
     const ptr = (t: string, dx: number, dy: number): void => {
       e.dispatchEvent(
         new PointerEvent(t, {
@@ -480,8 +509,8 @@ test('R9 : le toucher repris par iOS relâche le creux, et la caresse ne fait pa
           pointerId: 7,
           pointerType: 'touch',
           isPrimary: true,
-          clientX: b.left + b.width / 2 + dx,
-          clientY: b.top + b.height / 2 + dy,
+          clientX: b.left + b.width / 2 + ox + dx,
+          clientY: b.top + b.height / 2 + oy + dy,
           width: 26,
           height: 26,
         }),

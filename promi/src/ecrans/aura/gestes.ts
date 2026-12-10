@@ -6,11 +6,15 @@
  *  · le toucher qui creuse (v139, C-083 : q(t) = 1 − 1/(1 + t/0,60)², la forme du contact lue sur le toucher), qui revient lentement au lâcher ;
  *  · la trace qui se forme SOUS le doigt (v142) : à chaque mouvement, un segment du point précédent au point touché, large du contact en travers
  *    du geste, couché d'autant plus que le doigt traîne ou appuie (v143) ; inscrite après l'image (pelote.ts, `FILE`) ;
- *  · un appui immobile laisse la forme du contact ; le double toucher relisse.
+ *  · un appui immobile laisse la forme du contact ; le double toucher relisse ;
+ *  · C-370 (Tom, 10 déc. 2026) : un appui maintenu sur une île l'attrape, sans la creuser — la Pelote s'arrête, l'île suit le doigt, les autres
+ *    s'attrapent d'un toucher, un glissé ailleurs tourne la boule à la main, une île amenée au bord la fait tourner ; un toucher hors d'une île
+ *    rend la rotation.
  * L'état vivant (la vue, l'empreinte, les traces) appartient à pelote.ts ; ce module le lit et l'écrit par `AccesPelote`.
  */
 import { horloge } from '../../animation/horloge.ts';
 import { borne } from '../../metier/derive.ts';
+import { haptique } from '../../natif/haptique.ts';
 import { BO, R_BOULE, type VuePelote } from './pelote.ts';
 
 /** la boule à l'écran, en pt (116) */
@@ -28,6 +32,11 @@ export const GG = {
   W: 0.27,
   DOUBLE: 350,
   TRACES: 160,
+  /** C-370 : l'appui qui attrape une île (ms) */
+  TENIR: 450,
+  /** C-370 : au-delà de cette part du rayon, une île tenue fait tourner la boule (rad/s au plus) */
+  BORD: 0.8,
+  BORD_V: 2.4,
 } as const;
 /** la pulpe, en points — sans capteur : le pouce */
 const POUCE = [46.4, 0.7] as const;
@@ -83,6 +92,13 @@ export interface AccesPelote {
   roulis(): number;
   /** le roulis arrêté (le geste reprend la main) */
   arreterRoulis(): void;
+  /** C-370 : le placement des îles — la Pelote s'arrête, une île suit le doigt */
+  placement: boolean;
+  /** l'île sous un point de l'objet, ou -1 */
+  ileSous(o: Vec): number;
+  placer(on: boolean): void;
+  /** l'île `k` va au point `o` de l'objet (posée à l'image suivante) */
+  deplacer(k: number, o: Vec): void;
 }
 
 const nrm = (v: readonly number[]): Vec => {
@@ -286,7 +302,36 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
     vifs: 0,
     oPrec: null as Vec | null,
     ePrec: null as { x: number; y: number; t: number } | null,
+    /** C-370 : l'île tenue (-1 : aucune), l'appui qui attend de l'attraper, le doigt posé sur une île */
+    ile: -1,
+    att: null as number | null,
+    surIle: false,
+    /** l'appui sur une île, gardé le temps de savoir s'il l'attrape ou s'il devient un glissé */
+    eDown: null as PointerEvent | null,
+    vDown: null as Vec | null,
+    tDown: 0,
+    oAtt: null as Vec | null,
+    eAtt: null as { x: number; y: number; t: number } | null,
   };
+  // C-370 : en placement, un toucher hors de la Pelote (ailleurs dans l'écran) rend la rotation, et ne fait rien d'autre
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!P.placement || prise.contains(e.target as Node)) return;
+      P.placer(false);
+      e.stopPropagation();
+      e.preventDefault();
+      const avale = (c: Event): void => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      document.addEventListener('click', avale, { capture: true, once: true });
+      horloge().minuteur(() => {
+        document.removeEventListener('click', avale, true);
+      }, 600);
+    },
+    true,
+  );
 
   prise.addEventListener('touchstart', lisTouche, { passive: true });
   prise.addEventListener('touchmove', lisTouche, { passive: true });
@@ -310,7 +355,42 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
     V.tau = GG.TAU;
     V.rampe = null;
     const v = surBoule(e.clientX, e.clientY);
-    if (v) {
+    DG.ile = -1;
+    if (DG.att != null) horloge().annuleMinuteur(DG.att);
+    DG.att = null;
+    DG.surIle = false;
+    const k = v ? P.ileSous(versObjet(v)) : -1;
+    if (P.placement) {
+      // le placement : une île s'attrape tout de suite ; ailleurs, le doigt tourne la boule à la main — jamais de creux
+      if (k >= 0) {
+        DG.ile = k;
+        haptique('saisir');
+      }
+      DG.surIle = true;
+    } else if (k >= 0) {
+      // un appui maintenu sur une île l'attrape, sans la creuser ; un glissé avant redevient le geste de toujours
+      DG.surIle = true;
+      DG.eDown = e;
+      DG.vDown = v;
+      DG.tDown = horloge().maintenant();
+      DG.oAtt = null;
+      DG.eAtt = null;
+      DG.att = horloge().minuteur(() => {
+        DG.att = null;
+        if (!P.prise || DG.parc > GG.TAP) return;
+        P.placer(true);
+        DG.ile = k;
+        haptique('saisir');
+      }, GG.TENIR);
+    } else if (v) poserEmp(e, v);
+    DG.geste++;
+    DG.vifs = 0;
+    DG.oPrec = null;
+    DG.ePrec = null;
+    e.preventDefault();
+  });
+  function poserEmp(e: PointerEvent, v: Vec, nee?: number): void {
+    {
       const f = doigt(e);
       // un rappui au même endroit repart de la profondeur en cours (v139)
       let q0 = 0;
@@ -319,7 +399,7 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
         const c0 = E0.c;
         if (Math.hypot(v[0] - c0[0], v[1] - c0[1], v[2] - c0[2]) < E0.a * 0.6) q0 = Math.min(0.98, E0.q);
       }
-      const n = horloge().maintenant();
+      const n = nee ?? horloge().maintenant();
       P.emp = {
         c: v,
         ax: f.ax,
@@ -343,14 +423,74 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
         tp: n,
       };
     }
-    DG.geste++;
-    DG.vifs = 0;
-    DG.oPrec = null;
-    DG.ePrec = null;
-    e.preventDefault();
-  });
+  }
+  // ── C-370 : l'île tenue suit le doigt ; près du bord, la boule tourne (la face cachée vient vers le doigt, comme la page suivante de l'écran
+  // d'accueil vient du bord où l'on pousse l'icône) ; une image par image tant que le doigt la tient ──
+  let bordT = 0;
+  let bordCle = '';
+  function suitIle(): void {
+    if (DG.ile < 0 || !P.prise) {
+      bordT = 0;
+      return;
+    }
+    const r = cv.getBoundingClientRect();
+    const R = (cv.offsetWidth || r.width) * echelle() * R_BOULE;
+    if (!r.width || !R) return;
+    const x0 = (DG.x - (r.left + r.width / 2)) / R;
+    const y0 = (DG.y - (r.top + r.height / 2)) / R;
+    const th = (-P.roulis() * Math.PI) / 180;
+    const x = x0 * Math.cos(th) - y0 * Math.sin(th);
+    const y = x0 * Math.sin(th) + y0 * Math.cos(th);
+    const m = Math.hypot(x, y);
+    const n = horloge().maintenant();
+    const dt = bordT ? Math.min(0.1, (n - bordT) / 1000) : 0;
+    bordT = n;
+    let px = x;
+    let py = y;
+    if (m > GG.BORD) {
+      const ux = x / m;
+      const uy = y / m;
+      const V = P.vue;
+      const sp = GG.BORD_V * Math.min(1, (m - GG.BORD) / 0.45);
+      V.lac -= ux * sp * dt;
+      V.tan = borne(V.tan + uy * sp * dt);
+      px = ux * GG.BORD;
+      py = uy * GG.BORD;
+    }
+    const q = px * px + py * py;
+    // l'île ne se repose que si sa place a changé (le doigt immobile, la boule arrêtée : rien à recalculer)
+    const cle = `${px.toFixed(4)}|${py.toFixed(4)}|${P.vue.lac.toFixed(4)}|${P.vue.tan.toFixed(4)}`;
+    if (q < 1 && cle !== bordCle) P.deplacer(DG.ile, versObjet([px, py, Math.sqrt(1 - q)]));
+    bordCle = cle;
+    horloge().image(suitIle);
+  }
   prise.addEventListener('pointermove', (e) => {
     if (!P.prise) return;
+    if (DG.ile >= 0) {
+      // l'île tenue : elle suit le doigt (la boule ne tourne qu'au bord)
+      const dx = e.clientX - DG.x;
+      const dy = e.clientY - DG.y;
+      DG.x = e.clientX;
+      DG.y = e.clientY;
+      DG.parc += Math.hypot(dx, dy) / echelle();
+      if (!bordT) {
+        bordT = horloge().maintenant();
+        horloge().image(suitIle);
+      }
+      e.preventDefault();
+      return;
+    }
+    if (DG.att != null && DG.parc > GG.TAP) {
+      // l'appui sur l'île est devenu un glissé : le geste de toujours, comme s'il était né à l'appui (son empreinte, son heure, le premier point
+      // de sa trace — sinon le premier segment se perd)
+      horloge().annuleMinuteur(DG.att);
+      DG.att = null;
+      if (DG.eDown && DG.vDown) {
+        poserEmp(DG.eDown, DG.vDown, DG.tDown);
+        DG.oPrec = DG.oAtt;
+        DG.ePrec = DG.eAtt;
+      }
+    }
     // l'heure de l'ÉVÉNEMENT, et chacun des événements REGROUPÉS : sur une image lente, l'élan n'est jamais perdu
     let L = e.getCoalescedEvents?.() ?? [];
     if (!L.length) L = [e];
@@ -378,6 +518,11 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
     }
     const v = surBoule(e.clientX, e.clientY);
     const E = P.emp;
+    if (DG.att != null && !DG.oAtt && v) {
+      // en attendant de savoir si l'appui attrape l'île : le premier point du geste (la vue déjà tournée par ce mouvement), gardé pour sa trace
+      DG.oAtt = versObjet(v);
+      DG.eAtt = { x: e.clientX, y: e.clientY, t: e.timeStamp || horloge().maintenant() };
+    }
     // la trace sous le doigt : un segment du point précédent au point touché, dès 0,035 rad, large du contact en travers du geste (v142)
     if (v && E && E.tr === 0) {
       const oc = versObjet(v);
@@ -408,6 +553,20 @@ export function brancherGestes(prise: HTMLElement, cv: HTMLCanvasElement, dv: HT
   function lacher(e: PointerEvent): void {
     if (!P.prise) return;
     P.prise = false;
+    if (DG.att != null) horloge().annuleMinuteur(DG.att);
+    DG.att = null;
+    if (DG.ile >= 0) {
+      // l'île posée : le placement continue (d'autres îles s'attrapent d'un toucher)
+      DG.ile = -1;
+      return;
+    }
+    if (P.placement) {
+      // un toucher hors d'une île rend la rotation ; un glissé (la boule tournée à la main) ne lance pas d'élan
+      if (DG.parc <= GG.TAP && !(DG.surIle && P.ileSous(versObjet(surBoule(e.clientX, e.clientY) ?? [0, 0, 1])) >= 0))
+        P.placer(false);
+      return;
+    }
+    if (DG.surIle && !P.emp) return;
     const now = e.timeStamp || horloge().maintenant();
     const E = P.emp;
     if (E && E.tr === 0) {

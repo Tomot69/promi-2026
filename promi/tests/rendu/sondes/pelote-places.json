@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "places-attrape",
+    "test": "les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, bord, sortie, places gardées (C-370)",
+    "defaut": "l’appui maintenu n’attrape plus l’île"
+  },
+  {
+    "nom": "places-oubli",
+    "test": "les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, bord, sortie, places gardées (C-370)",
+    "defaut": "les places ne sont plus écrites dans l’état"
+  },
+  {
+    "nom": "places-sortie",
+    "test": "les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, bord, sortie, places gardées (C-370)",
+    "defaut": "un toucher hors d’une île ne rend plus la rotation"
+  }
+]

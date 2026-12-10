@@ -706,8 +706,10 @@ function semisIles(n,opt){
      n = 0 la sphere en portait donc une, et l'etat « vide » etait identique a
      l'etat « une » — mesure, meme luminance a la decimale. */
   if(n<=0) return IL;
-  IL.push({c:_o_nrm(C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});
+  var _PL=opt.places||[];   /* C-370 (Tom, 10 déc. 2026) : une île déplacée au doigt garde SA place ; les autres, et les neuves, se posent comme avant */
+  IL.push({c:_o_nrm(_PL[0]||C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});
   for(k=1;k<n;k++){
+    if(_PL[k]){ IL.push({c:_o_nrm(_PL[k]), r:R*(0.88+_o_h(k*97+11)*0.30), ci:(_o_h(k*31+7)*4)|0, ph:1+k}); continue; }
     /* ⚑ LA DALLE QU'ON VIENT DE PLANTER SE POSE FACE A TOI.
        MESURE, et c'est ce qui condamnait le critere 4 : entre cinq et six
        Promi, 0,09 % des pixels bougeaient. Aucune variable globale continue ne
@@ -3024,7 +3026,8 @@ function peintGL(cv,o){
     if(G.st===E.ST && G.n===E.ST.n && G.stV!==(E.ST.__v|0) && G.X && E.ST.__sal && E.ST.__salV===(E.ST.__v|0) && G.stV===(E.ST.__v|0)-1 && E.ST.__sal.length<=600){
       var _ST=E.ST, _Q=_ST.Q, _PO=_ST.po, _EW=_ST.ew, _X=G.X, _R=_ST.__sal;
       for(var _ri=0;_ri<_R.length;_ri++){ var _a=_R[_ri][0], _b=_R[_ri][1];
-        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0; }
+        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0;
+          var _ci=_ST.ci[_i], _s0=0; if(_ci>=E.NCOL){ _s0=E.TDL[_ci-E.NCOL]; _ci=E.NCOL; } _X[_i*9]=_ci; _X[_i*9+1]=_s0; }   /* C-370 (Tom, 10 déc. 2026) : une île déplacée change la couleur de ses poils — elle part aussi, plage par plage */
         gl.bindBuffer(gl.ARRAY_BUFFER,G.bQ); gl.bufferSubData(gl.ARRAY_BUFFER, _a*40, _Q, _a*10, (_b-_a+1)*10);
         gl.bindBuffer(gl.ARRAY_BUFFER,G.bE); gl.bufferSubData(gl.ARRAY_BUFFER, _a*36, _X, _a*9, (_b-_a+1)*9); }
       _ST.__sal=null; G.stV=(_ST.__v|0); G.partiels=(G.partiels||0)+1; }

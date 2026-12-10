@@ -20,12 +20,12 @@ import {
   type OptionsPelote,
   type SemisPelote,
 } from '../../moteur/pelote.ts';
-import { poserEtatNu, tranchesEtat } from '../../moteur/pelote-etat.ts';
+import { deplacerEtat, grille, poserEtatNu, tranchesEtat } from '../../moteur/pelote-etat.ts';
 import { demanderAvance, type AvancePelote } from '../../moteur/pelote-avance.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { noterRendu, noterTravail } from '../../animation/releve.ts';
 import { AUTO, borne, creerDerive, type Derive, type PasDerive } from '../../metier/derive.ts';
-import type { AccesPelote, Empreinte, Trace } from './gestes.ts';
+import type { AccesPelote, Empreinte, Trace, Vec } from './gestes.ts';
 // Ingénu : la rampe de chaque nature (Q297, v18–v19 : `RAMPE` de lot-V18), tirée des jetons — la même que les cartes de l'Index
 import { RAMPE_INGENU as RAMPE } from '../index/carte.ts';
 import {
@@ -193,6 +193,12 @@ export interface Pelote {
   /** le juge : la Pelote sans ses îles (une trame vide — leur matière respire, M1), et les îles bâties (leur nombre, la dernière) */
   sansIles(b: boolean): void;
   iles(): { n: number; peintes: number; derniere: number[] | null };
+  /** le juge (C-370) : le centre de chaque île vu à l'écran (x à droite, y en bas, en rayons de la boule depuis son centre ; z > 0 : devant), et
+   *  les places gardées */
+  ilesEcran(): Array<{ k: number; x: number; y: number; z: number; c: number[] }>;
+  places(): Record<string, number[]>;
+  /** le juge (C-370) : la durée des derniers déplacements (ms) */
+  deplacements(): number[];
   /** le juge : les traces (posées et en attente), chacune avec sa largeur, son intensité et ses deux bouts dans l'objet */
   traces(): Array<{ a: number[]; b: number[]; L: number; w: number; f: number }>;
   poserVue(lac: number, tan: number): void;
@@ -217,7 +223,7 @@ export interface Pelote {
   };
 }
 
-type Ile = { m?: ArrayLike<number> };
+type Ile = { m?: ArrayLike<number>; c?: number[]; r?: number; e1?: number[]; e2?: number[] };
 type Iles = { iles: Ile[]; col?: (number[] | null)[]; derniere?: number[]; cle?: string };
 
 export function monterPelote(h: HotePelote): Pelote {
@@ -272,9 +278,114 @@ export function monterPelote(h: HotePelote): Pelote {
     arreterRoulis: () => {
       /* le calque ne tourne plus seul depuis v210 (C-302) : la boucle le pose à chaque image */
     },
+    placement: false,
+    ileSous: (o) => ileSous(o),
+    placer(on) {
+      if (AC.placement === on) return;
+      AC.placement = on;
+      vue.vlac = 0;
+      vue.vtan = 0;
+      vue.rampe = null;
+      if (on) {
+        // la grille des poils (≈ 20 ms une fois par semis) se prend à l'appui, pas au premier glissé
+        grille(semis());
+        PLC.ms = [];
+        PLC.im = [];
+        return;
+      }
+      ecrirePlaces();
+      // R3 : sur l'iPhone, ce que coûte chaque déplacement et les images du glissé (`sh outils/releve-iphone.sh`)
+      if (PLC.ms.length)
+        noterTravail(
+          'Pelote : îles déplacées',
+          0,
+          PLC.im,
+          `déplacements ${PLC.ms.map((x) => String(Math.round(x))).join(' ')}`,
+        );
+    },
+    deplacer(k, o) {
+      PLC.cible = { k, c: o };
+    },
   };
   let raf: number | null = null;
   let tp = 0;
+
+  // ── C-370 (Tom, 10 déc. 2026) : LES ÎLES SE DÉPLACENT AU DOIGT — leur place gardée, parole par parole (le moteur la lit : `opt.places`) ──
+  const CLE_PLACES = 'promi_pelote_places';
+  const lirePlaces = (): Record<string, number[]> => {
+    try {
+      const v = JSON.parse(h.stockage.lire(CLE_PLACES) ?? 'null') as unknown;
+      return v && typeof v === 'object' ? (v as Record<string, number[]>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const PLACES = lirePlaces();
+  const PLC = { cible: null as { k: number; c: Vec } | null, sale: false, ms: [] as number[], im: [] as number[] };
+  const placesDe = (): Array<number[] | null> => T.map((p) => PLACES[String(p.id)] ?? null);
+  const placesCle = (): string =>
+    placesDe()
+      .map((c) => (c ? c.map((x) => x.toFixed(4)).join(',') : '-'))
+      .join(';');
+  function ecrirePlaces(): void {
+    if (!PLC.sale) return;
+    PLC.sale = false;
+    h.stockage.ecrire(CLE_PLACES, JSON.stringify(PLACES));
+  }
+  /** l'île sous un point de l'objet (le centre le plus proche, dans son rayon), ou -1 */
+  function ileSous(o: Vec): number {
+    const L = ILES?.iles ?? [];
+    let best = -1;
+    let bd = -2;
+    for (let k = 0; k < L.length && k < T.length; k++) {
+      const I = L[k]!;
+      if (!I.m || !I.c) continue;
+      const d = o[0] * I.c[0]! + o[1] * I.c[1]! + o[2] * I.c[2]!;
+      if (d >= Math.cos((I.r ?? 0.215) * 1.05) && d > bd) {
+        bd = d;
+        best = k;
+      }
+    }
+    return best;
+  }
+  /** l'île `k` posée en `c` : sa place (la première fois, celles de toutes : une île déplacée ne fait plus bouger les autres), ses axes, l'état
+   *  des seuls poils proches de l'ancienne et de la nouvelle place (le moteur, `deplacerEtat`) */
+  function deplacerIle(k: number, c: Vec): void {
+    const I = ILES?.iles[k];
+    const p = T[k];
+    if (!ILES || !I?.c || !p) return;
+    if (!T.some((q) => PLACES[String(q.id)]))
+      ILES.iles.forEach((J, j) => {
+        const q = T[j];
+        if (J.c && q) PLACES[String(q.id)] = J.c.slice(0, 3);
+      });
+    const av = I.c.slice(0, 3);
+    I.c = c.slice(0, 3);
+    const hx = Math.abs(c[1]) > 0.9 ? 1 : 0;
+    const hy = hx ? 0 : 1;
+    let ax = c[1] * 0 - c[2] * hy;
+    let ay = c[2] * hx - c[0] * 0;
+    let az = c[0] * hy - c[1] * hx;
+    const am = Math.hypot(ax, ay, az) || 1;
+    ax /= am;
+    ay /= am;
+    az /= am;
+    I.e1 = [ax, ay, az];
+    I.e2 = [c[1] * az - c[2] * ay, c[2] * ax - c[0] * az, c[0] * ay - c[1] * ax];
+    PLACES[String(p.id)] = I.c;
+    PLC.sale = true;
+    cleI = cleIles();
+    ILES.cle = `aura|${cleI}`;
+    // aucun poil hors de l'image de la dalle de l'île (le moteur : la place du poil sur cette image, `tx9`, `ty9`) ne peut lui appartenir — on ne
+    // recalcule que ceux-là (au plus le seuil du moteur, 0,93)
+    const J = I as Ile & { mw?: number; mh?: number; sx?: number; sy?: number; kk?: number };
+    let seuil = 0.93;
+    if (J.mw && J.mh && J.kk && J.sx != null && J.sy != null) {
+      const rho = (Math.hypot(Math.max(J.sx, J.mw - J.sx), Math.max(J.sy, J.mh - J.sy)) / J.kk) * 1.02;
+      if (rho < 1) seuil = Math.max(0.93, Math.sqrt(1 - rho * rho));
+    }
+    if (!deplacerEtat(M(), semis(), opts(ILES), [av, I.c], seuil)) invalideSemis();
+  }
 
   function lireEntier(cle: string, d: number, min: number, max: number): number {
     try {
@@ -548,6 +659,7 @@ export function monterPelote(h: HotePelote): Pelote {
       pxr: PXR,
       mag: MAG,
       palette: facade.paletteCourante(),
+      places: placesDe(),
       // la vraie dalle du Promi, calée sur l'emprise que la planche taillait à son île (sa forme vient du moteur, sa taille de l'île)
       dalle: (k: number, _I: unknown, g: number) => {
         const p = T[k];
@@ -557,10 +669,14 @@ export function monterPelote(h: HotePelote): Pelote {
         return { cv: s, sx: s.width / 2, sy: s.height / 2, kk: cote / (g / (PXR / MAG)), monde: p.monde };
       },
     }) as unknown as Iles;
+  function cleIles(): string {
+    const F = fondSphere(ctx(), etatC);
+    return `${T.map(cleMonde).join(',')}|${[F[0] | 0, F[1] | 0, F[2] | 0].join(',')}|${placesCle()}`;
+  }
   function batirIles(): { r: Iles; cle: string } {
     const C = ctx();
+    const cle = cleIles();
     const F = fondSphere(C, etatC);
-    const cle = `${T.map(cleMonde).join(',')}|${[F[0] | 0, F[1] | 0, F[2] | 0].join(',')}`;
     if (ILES && cleI === cle) return { r: ILES, cle };
     let r = poseIles();
     cederIles(
@@ -736,6 +852,7 @@ export function monterPelote(h: HotePelote): Pelote {
     const dtR = tp ? (ts - tp) / 1000 : 1 / 60;
     const dt = Math.min(0.1, dtR);
     tp = ts;
+    if (AC.placement && AC.prise && PLC.im.length < 600) PLC.im.push(dtR * 1000);
     if (AC.prise) {
       vue.om = Math.abs(vue.lac - vue.lacAv) / Math.max(dt, 0.001);
       vue.vlac = 0;
@@ -754,6 +871,12 @@ export function monterPelote(h: HotePelote): Pelote {
       }, 0);
     } else if (!AC.file.length) videFile(ts, false, dtR);
     if (!PEL.pret || h.couvert?.()) return;
+    if (PLC.cible) {
+      const t1 = horloge().maintenant();
+      deplacerIle(PLC.cible.k, PLC.cible.c);
+      PLC.cible = null;
+      PLC.ms = PLC.ms.concat([horloge().maintenant() - t1]).slice(-60);
+    }
     const calme =
       !AC.prise &&
       !AC.emp &&
@@ -803,7 +926,7 @@ export function monterPelote(h: HotePelote): Pelote {
       vue.vtan = vue.rampe.vt * e;
       if (u >= 1) vue.rampe = null;
     }
-    DRW = PEL.fige || reduit() ? { tan: 0, lac: 0, roll: 0 } : DRV.pas(dt, vue.tan);
+    DRW = PEL.fige || AC.placement || reduit() ? { tan: 0, lac: 0, roll: 0 } : DRV.pas(dt, vue.tan);
     if (!PEL.fige) {
       vue.lac += (DRW.lac + vue.vlac) * dt;
       vue.tan = borne(vue.tan + (DRW.tan + vue.vtan) * dt);
@@ -1314,8 +1437,35 @@ export function monterPelote(h: HotePelote): Pelote {
       raf = horloge().image(boucle);
       return true;
     },
+    ilesEcran() {
+      const cl = Math.cos(vue.lac);
+      const sl = Math.sin(vue.lac);
+      const ct = Math.cos(vue.tan);
+      const st = Math.sin(vue.tan);
+      const th = (roll * Math.PI) / 180;
+      return (ILES?.iles ?? []).slice(0, T.length).flatMap((I, k) => {
+        if (!I.c) return [];
+        const [a, b, c] = I.c as [number, number, number];
+        const v0 = a * cl + c * sl;
+        const zp = -a * sl + c * cl;
+        const v1 = b * ct - zp * st;
+        const v2 = b * st + zp * ct;
+        return [
+          {
+            k,
+            x: v0 * Math.cos(th) - v1 * Math.sin(th),
+            y: v0 * Math.sin(th) + v1 * Math.cos(th),
+            z: v2,
+            c: I.c.slice(0, 3),
+          },
+        ];
+      });
+    },
+    places: () => ({ ...PLACES }),
+    deplacements: () => PLC.ms.slice(),
     fermer() {
       annuler();
+      AC.placer(false);
       if (raf != null) horloge().annuleImage(raf);
       raf = null;
       tp = 0;

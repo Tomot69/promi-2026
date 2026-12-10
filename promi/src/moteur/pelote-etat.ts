@@ -28,6 +28,8 @@ interface Ile {
 }
 /** un poil plus loin du centre d'une île n'est pas à elle (le moteur : `dp9 < 0.93`) */
 const PRES = 0.93;
+/** C-370 : les plages de poils qu'une île déplacée renvoie à la carte graphique, au plus (le moteur : 600) */
+const PLAGES = 240;
 /** une tranche : quelques milliers de poils (≈ 10 ms sur l'iPhone) */
 const TRANCHE = 2600;
 
@@ -188,23 +190,140 @@ export function tranchesEtat(M: MoteurPelote, S: SemisPelote, o: OptionsPelote, 
     }, 'état : îles');
   A.push(() => {
     const r = copie(bases.get(S)!);
-    if (L.length) {
-      // les deux listes rangent une plaque dans l'ordre du semis : on avance dans la base jusqu'au même poil
-      const e = reunir(L);
-      for (let p = 0; p < e.np; p++) {
-        let b = r.pst[p]!;
-        for (let s = e.pst[p]!; s < e.pst[p + 1]!; s++) {
-          const q = s * 10;
-          while (r.Q[b * 10] !== e.Q[q] || r.Q[b * 10 + 1] !== e.Q[q + 1] || r.Q[b * 10 + 2] !== e.Q[q + 2]) b++;
-          r.Q.set(e.Q.subarray(q, q + 10), b * 10);
-          r.ci[b] = e.ci[s]!;
-          r.po[b] = e.po[s]!;
-          r.ew[b] = e.ew[s]!;
-          b++;
-        }
-      }
-    }
+    if (L.length) fondre(r, reunir(L));
     poser(r);
   }, 'état : réunie');
   return A0;
+}
+
+/** les poils recalculés `e` reportés dans l'état `r` : les deux listes rangent une plaque dans l'ordre du semis, on avance dans `r` jusqu'au même poil */
+function fondre(r: EtatPoils, e: EtatPoils): void {
+  for (let p = 0; p < e.np; p++) {
+    let b = r.pst[p]!;
+    for (let s = e.pst[p]!; s < e.pst[p + 1]!; s++) {
+      const q = s * 10;
+      while (r.Q[b * 10] !== e.Q[q] || r.Q[b * 10 + 1] !== e.Q[q + 1] || r.Q[b * 10 + 2] !== e.Q[q + 2]) b++;
+      r.Q.set(e.Q.subarray(q, q + 10), b * 10);
+      r.ci[b] = e.ci[s]!;
+      r.po[b] = e.po[s]!;
+      r.ew[b] = e.ew[s]!;
+      b++;
+    }
+  }
+}
+
+/** C-370 : les poils rangés par zone de la boule (latitude × longitude), une fois par semis — une île ne parcourt que les zones qu'elle couvre */
+const NLA = 48;
+const NLO = 96;
+const grilles = new WeakMap<SemisPelote, { deb: Int32Array; idx: Int32Array }>();
+export function grille(S: SemisPelote): { deb: Int32Array; idx: Int32Array } {
+  const g0 = grilles.get(S);
+  if (g0) return g0;
+  const n = S['n'] as number;
+  const P = S['P'] as Float64Array;
+  const cel = new Int32Array(n);
+  const deb = new Int32Array(NLA * NLO + 1);
+  for (let i = 0; i < n; i++) {
+    const la = Math.asin(Math.max(-1, Math.min(1, P[i * 3 + 1]!)));
+    const lo = Math.atan2(P[i * 3 + 2]!, P[i * 3]!);
+    const bi = Math.min(NLA - 1, Math.max(0, Math.floor(((la + Math.PI / 2) / Math.PI) * NLA)));
+    const bj = Math.min(NLO - 1, Math.max(0, Math.floor(((lo + Math.PI) / (2 * Math.PI)) * NLO)));
+    cel[i] = bi * NLO + bj;
+    deb[cel[i]! + 1]!++;
+  }
+  for (let c = 0; c < NLA * NLO; c++) deb[c + 1]! += deb[c]!;
+  const pos = deb.slice(0, NLA * NLO);
+  const idx = new Int32Array(n);
+  for (let i = 0; i < n; i++) idx[pos[cel[i]!]!++] = i;
+  const g = { deb, idx };
+  grilles.set(S, g);
+  return g;
+}
+
+/** C-370 : les poils du semis dont la direction tombe à moins de `acos(seuil)` d'un des centres, dans l'ordre du semis (par la grille) */
+export function poilsPres(S: SemisPelote, centres: ReadonlyArray<readonly number[]>, seuil: number): Int32Array {
+  const P = S['P'] as Float64Array;
+  const G = grille(S);
+  const vus = new Set<number>();
+  const L0: number[] = [];
+  const a = Math.acos(Math.min(1, seuil));
+  for (const c of centres) {
+    const la = Math.asin(Math.max(-1, Math.min(1, c[1]!)));
+    const lo = Math.atan2(c[2]!, c[0]!);
+    const i0 = Math.max(0, Math.floor(((la - a + Math.PI / 2) / Math.PI) * NLA));
+    const i1 = Math.min(NLA - 1, Math.floor(((la + a + Math.PI / 2) / Math.PI) * NLA));
+    const ca = Math.cos(Math.abs(la) + a);
+    // près d'un pôle, toutes les longitudes ; sinon, l'écart de longitude que l'angle couvre à cette latitude
+    const dl = ca <= 0.05 ? Math.PI : Math.min(Math.PI, Math.asin(Math.min(1, Math.sin(a) / ca)) + 1e-6);
+    const j0 = Math.floor(((lo - dl + Math.PI) / (2 * Math.PI)) * NLO);
+    const j1 = Math.floor(((lo + dl + Math.PI) / (2 * Math.PI)) * NLO);
+    for (let bi = i0; bi <= i1; bi++)
+      for (let bj = j0; bj <= (dl >= Math.PI ? j0 + NLO - 1 : j1); bj++) {
+        const cel = bi * NLO + (((bj % NLO) + NLO) % NLO);
+        for (let q = G.deb[cel]!; q < G.deb[cel + 1]!; q++) {
+          const i = G.idx[q]!;
+          if (vus.has(i)) continue;
+          if (P[i * 3]! * c[0]! + P[i * 3 + 1]! * c[1]! + P[i * 3 + 2]! * c[2]! >= seuil) {
+            vus.add(i);
+            L0.push(i);
+          }
+        }
+      }
+  }
+  return Int32Array.from(L0).sort();
+}
+
+/**
+ * C-370 — UNE ÎLE DÉPLACÉE AU DOIGT : l'état posé (`S.__st`) ne change que pour les poils proches de ses places `centres` (l'ancienne et la nouvelle) ;
+ * le moteur les recalcule sous la trame neuve (`o.trame`, l'île à sa nouvelle place), d'un seul appel, et ils sont reportés SUR PLACE (rien n'est
+ * recopié) ; `seuil` (au moins celui du moteur, 0,93) : le cosinus au-delà duquel aucun poil ne peut tomber dans l'image de la dalle de l'île ; l'état déclare les plages de poils changées (`__sal`, comme une caresse, v141) : seules elles repartent à la carte graphique. Faux si
+ * l'état n'est pas posé.
+ */
+export function deplacerEtat(
+  M: MoteurPelote,
+  S: SemisPelote,
+  o: OptionsPelote,
+  centres: ReadonlyArray<readonly number[]>,
+  seuil = PRES,
+): boolean {
+  const st = S['__st'] as (EtatPoils & { __v?: number; __sal?: number[][] | null; __salV?: number }) | undefined;
+  if (!st) return false;
+  const t = poilsPres(S, centres, seuil);
+  const k = t.length;
+  const s = sousSemis(S, 0, Math.max(1, k), k ? t : undefined);
+  const e = calculer(M, o, s);
+  const L: number[] = [];
+  if (k) {
+    for (let p = 0; p < e.np; p++) {
+      let b = st.pst[p]!;
+      for (let j = e.pst[p]!; j < e.pst[p + 1]!; j++) {
+        const q = j * 10;
+        while (st.Q[b * 10] !== e.Q[q] || st.Q[b * 10 + 1] !== e.Q[q + 1] || st.Q[b * 10 + 2] !== e.Q[q + 2]) b++;
+        st.Q.set(e.Q.subarray(q, q + 10), b * 10);
+        st.ci[b] = e.ci[j]!;
+        st.po[b] = e.po[j]!;
+        st.ew[b] = e.ew[j]!;
+        L.push(b);
+        b++;
+      }
+    }
+  }
+  L.sort((a, b) => a - b);
+  // les plages : deux plages séparées de moins de `ecart` poils n'en font qu'une (renvoyer des poils inchangés ne coûte presque rien) ; l'écart
+  // double tant qu'il y en a plus que le moteur n'en envoie par morceaux (600 : au-delà, il renvoie tout)
+  let sal: number[][] = [];
+  for (let ecart = 1; ; ecart *= 2) {
+    sal = [];
+    for (const b of L) {
+      const d = sal[sal.length - 1];
+      if (d && b - d[1]! <= ecart) d[1] = b;
+      else sal.push([b, b]);
+    }
+    if (sal.length <= PLAGES) break;
+  }
+  st.__v = (st.__v ?? 0) + 1;
+  st.__sal = sal;
+  st.__salV = st.__v;
+  S['__stCle'] = s['__stCle'];
+  return true;
 }

@@ -5,9 +5,11 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
-export type MomentHaptique = 'tenir';
+/** `saisir` (C-370) : une île de la Pelote prise au doigt — un impact léger, comme une icône qu'on soulève sur l'écran d'accueil de l'iPhone */
+export type MomentHaptique = 'tenir' | 'saisir';
 
 export function haptique(nom: MomentHaptique): void {
   if (!Capacitor.isNativePlatform()) return;
   if (nom === 'tenir') Haptics.impact({ style: ImpactStyle.Heavy }).catch(() => undefined);
+  else Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
 }
