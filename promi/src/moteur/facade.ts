@@ -20,6 +20,22 @@ type Fenetre = Window & Record<string, unknown> & Partial<MoteurFonctions> & { T
 const w = window as unknown as Fenetre;
 
 /**
+ * C-368 (Tom, 10 déc. : « corrige l'animation existante de Ramage au Studio en la fluidifiant, sans rien réinventer ») — LE FILM DE LA POUSSE
+ * (v90–v91 : la plume de Ramage pousse, tracée d'avance par les Workers, une image neuve à chaque affichage) est le code du moteur qui rend
+ * l'arrivée d'une plume fluide. v127 (C-009) l'avait éteint partout (`_ramFilmOff`) : depuis, la plume arrive d'un coup, en une image. Il est
+ * rallumé LE TEMPS des seuls appels de l'aperçu du Studio, puis rendu tel qu'il était : la Toile de l'accueil ne change pas.
+ */
+function filmStudio<T>(f: () => T): T {
+  const av = w['_ramFilmOff'];
+  w['_ramFilmOff'] = false;
+  try {
+    return f();
+  } finally {
+    w['_ramFilmOff'] = av;
+  }
+}
+
+/**
  * C-132 (v146, `lot-V146-FICHE` du prototype) : LES DALLES QUE MONTRENT LA FICHE ET LA PAGE + SONT RENDUES COMME EN SOMBRE — elles vivent sur un
  * corps sombre dans les deux thèmes, et le moteur lit le thème à chaque rendu (l'encre de Touffe, la dalle neutre d'Ingénu, les gris). Le moteur
  * lit `_shThemeOverride` le temps de l'appel (`isLightM`), et rien d'autre : la Toile de l'accueil, peinte dans sa propre image, n'est pas touchée.
@@ -191,6 +207,8 @@ export interface Facade {
   apercuImage(cv: HTMLCanvasElement): boolean;
   /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
   apercuArreter(cv: HTMLCanvasElement): void;
+  /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
+  apercuReprendre(cv: HTMLCanvasElement): void;
   /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
@@ -485,7 +503,9 @@ export function creerFacade(magasin: Magasin): Facade {
       c.__vif = true;
       c.__fam = null;
       try {
-        T.preview(cv, monde, l, h);
+        filmStudio(() => {
+          T.preview(cv, monde, l, h);
+        });
       } finally {
         w['_shAllColored'] = av;
       }
@@ -493,53 +513,58 @@ export function creerFacade(magasin: Magasin): Facade {
     },
     apercuImage(cv) {
       if (!(cv as HTMLCanvasElement & { __c?: unknown }).__c) return false;
-      return toile().apercuImage(cv);
+      return filmStudio(() => toile().apercuImage(cv));
+    },
+    apercuReprendre(cv) {
+      (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
       toile().apercuArret(cv);
     },
     apercuPreparer(cv, tDeb) {
-      const T = toile();
-      const bg = cv as HTMLCanvasElement & {
-        __c?: { th: string; cy?: { prem?: boolean; n?: number } };
-        __fam?: { clair?: unknown } | null;
-      };
-      const c = bg.__c;
-      if (!c) return;
-      if (w['_apDoigt'] && GESTE_APERCU.has(c.th)) return;
-      const clair = (w['_apercuClair'] ?? {}) as Record<string, unknown>;
-      const ecoule = (): number => performance.now() - tDeb;
-      // v89 : Ramage affiché et immobile — il prépare l'événement tiré d'avance (v91 : aussi pendant la pousse)
-      if (c.th === 'ramage') {
-        const cy0 = c.cy;
-        const lim = w['_ramBouge'] ? 12 : cy0?.prem && cy0.n === 1 ? 34 : 30;
-        const r2 = lim - ecoule();
-        if (r2 > 2) T.apercuPrepareProchain(bg, Math.min(lim - 2, r2));
-        return;
-      }
-      // v91 : Ramage prépare son premier événement dès l'ouverture du Studio, quel que soit le monde affiché (tranches de 5 ms)
-      const r3 = 10 - ecoule();
-      if (r3 > 2) {
-        if (!clair[c.th] && !bg.__fam?.clair) T.apercuCompose(bg, 'ramage');
-        else T.apercuPrepare(bg, 'ramage', Math.min(5, r3));
-      }
-      const ph = w['_apPhase'];
-      if (ph !== prepPhase) {
-        prepPhase = ph;
-        prepDepuis = performance.now();
-      }
-      if (performance.now() - prepDepuis < 4000) return;
-      if (!clair[c.th] && !bg.__fam?.clair) {
-        if (ecoule() < 8) T.apercuCompose(bg, 'ramage');
-        return;
-      }
-      for (const m of ['ramage', 'volubilis']) {
-        if (m === c.th) continue;
-        const reste = 10 - ecoule();
-        if (reste < 2) return;
-        if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
-      }
+      filmStudio(() => {
+        const T = toile();
+        const bg = cv as HTMLCanvasElement & {
+          __c?: { th: string; cy?: { prem?: boolean; n?: number } };
+          __fam?: { clair?: unknown } | null;
+        };
+        const c = bg.__c;
+        if (!c) return;
+        if (w['_apDoigt'] && GESTE_APERCU.has(c.th)) return;
+        const clair = (w['_apercuClair'] ?? {}) as Record<string, unknown>;
+        const ecoule = (): number => performance.now() - tDeb;
+        // v89 : Ramage affiché et immobile — il prépare l'événement tiré d'avance (v91 : aussi pendant la pousse)
+        if (c.th === 'ramage') {
+          const cy0 = c.cy;
+          const lim = w['_ramBouge'] ? 12 : cy0?.prem && cy0.n === 1 ? 34 : 30;
+          const r2 = lim - ecoule();
+          if (r2 > 2) T.apercuPrepareProchain(bg, Math.min(lim - 2, r2));
+          return;
+        }
+        // v91 : Ramage prépare son premier événement dès l'ouverture du Studio, quel que soit le monde affiché (tranches de 5 ms)
+        const r3 = 10 - ecoule();
+        if (r3 > 2) {
+          if (!clair[c.th] && !bg.__fam?.clair) T.apercuCompose(bg, 'ramage');
+          else T.apercuPrepare(bg, 'ramage', Math.min(5, r3));
+        }
+        const ph = w['_apPhase'];
+        if (ph !== prepPhase) {
+          prepPhase = ph;
+          prepDepuis = performance.now();
+        }
+        if (performance.now() - prepDepuis < 4000) return;
+        if (!clair[c.th] && !bg.__fam?.clair) {
+          if (ecoule() < 8) T.apercuCompose(bg, 'ramage');
+          return;
+        }
+        for (const m of ['ramage', 'volubilis']) {
+          if (m === c.th) continue;
+          const reste = 10 - ecoule();
+          if (reste < 2) return;
+          if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
+        }
+      });
     },
     apercuDoigt(pose) {
       if (apercuLeve != null) horloge().annuleMinuteur(apercuLeve);
@@ -553,10 +578,14 @@ export function creerFacade(magasin: Magasin): Facade {
         }, 400);
     },
     apercuMonde(cv, monde) {
-      toile().repaintWorld(cv, monde);
+      filmStudio(() => {
+        toile().repaintWorld(cv, monde);
+      });
     },
     apercuRegriser(cv) {
-      toile().reGrayStudio(cv);
+      filmStudio(() => {
+        toile().reGrayStudio(cv);
+      });
     },
     palettes: () => toile().palettes(),
     regriser() {

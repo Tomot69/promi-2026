@@ -38,5 +38,15 @@
     "nom": "studio-repos",
     "test": "au repos, comme le prototype",
     "defaut": "le titre du plateau à une autre taille"
+  },
+  {
+    "nom": "studio-ramage-tard",
+    "test": "Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)",
+    "defaut": "l’aperçu repris ne remet plus son drapeau « vivant » (le anime() du prototype) : Ramage ne retrouve plus sa préparation"
+  },
+  {
+    "nom": "studio-ramage-sec",
+    "test": "Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)",
+    "defaut": "le film de la pousse reste éteint au Studio : la plume arrive d’un coup"
   }
 ]
