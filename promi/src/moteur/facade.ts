@@ -192,12 +192,6 @@ export interface Facade {
   /** l'aperçu s'arrête (`Toile.apercuArret`) : plus rien ne s'y dessine */
   apercuArreter(cv: HTMLCanvasElement): void;
   /**
-   * l'aperçu reprend vie (le `anime()` du prototype : `bg.__vif = true` à CHAQUE reprise). Sans lui, un aperçu arrêté une fois (l'écran
-   * couvert à l'ouverture) restait « mort » pour le moteur : en changeant de famille, Ramage ne retrouvait plus le semis préparé et partait
-   * 1,4 s après l'arrivée au lieu de tout de suite (C-368).
-   */
-  apercuReprendre(cv: HTMLCanvasElement): void;
-  /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
    * semis de l'autre famille. Sans elle, l'aperçu de Ramage reste FIGÉ (Tom, 9 déc. : « il est statique et pas animé »). `tDeb` : l'heure du
@@ -206,8 +200,6 @@ export interface Facade {
   apercuPreparer(cv: HTMLCanvasElement, tDeb: number): void;
   /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
   apercuDoigt(pose: boolean): void;
-  /** C-368 — l'image que l'aperçu vient de peindre change le plumage de Ramage (le moteur le déclare : `_ramBouge`) */
-  ramageBouge(): boolean;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
   apercuMonde(cv: HTMLCanvasElement, monde: string): void;
   /** les cellules vides de l'aperçu prennent les gris du thème (`Toile.reGrayStudio`) */
@@ -503,9 +495,6 @@ export function creerFacade(magasin: Magasin): Facade {
       if (!(cv as HTMLCanvasElement & { __c?: unknown }).__c) return false;
       return toile().apercuImage(cv);
     },
-    apercuReprendre(cv) {
-      (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
-    },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
       toile().apercuArret(cv);
@@ -562,9 +551,6 @@ export function creerFacade(magasin: Magasin): Facade {
           w['_apDoigt'] = false;
           apercuLeve = null;
         }, 400);
-    },
-    ramageBouge() {
-      return w['_ramBouge'] === true;
     },
     apercuMonde(cv, monde) {
       toile().repaintWorld(cv, monde);
