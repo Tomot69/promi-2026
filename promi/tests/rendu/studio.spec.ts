@@ -382,6 +382,112 @@ test('les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne c
   }
 });
 
+/**
+ * C-368 (Tom, 11 déc. : « rends-le fluide dès le lancement et ensuite, comme tous les autres designs, comme le code est prévu »). Le code prévu est le
+ * FILM DE LA POUSSE du moteur (v90–v91), éteint partout en v127 : la plume arrivait d'un coup. Il est rallumé tant que le Studio est ouvert.
+ * Le Studio ouvert sur un autre monde (Ramage s'y prépare), on passe à Ramage :
+ *   A la première plume part vite (moins de 1,2 s ; sans la reprise de l'aperçu du prototype, 5,6 s) ;
+ *   B aucune plume n'arrive d'un coup : toute suite d'images qui change plus de 3 % de l'écran en une image dure au moins 6 images (film éteint :
+ *     1 image, 5 à 13 %) ; reste, dit : à la fin d'une pousse, 1 à 2 images qui changent ≈ 1 % (le plumage exact remplace le film) ;
+ *   C le Studio fermé, le film est éteint (la Toile de l'accueil est celle de v127).
+ */
+test('Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-sec'))
+      await pg.evaluate(() => {
+        Object.defineProperty(window, '_ramFilmOff', { configurable: true, get: () => true, set: () => undefined });
+      });
+    await ouvrirStudio(pg);
+    // l'arrivée de Ramage se prépare dans le temps qui reste à chaque image : on attend qu'elle soit prête (sous charge, plus de 5 s)
+    await pg.waitForFunction(
+      () => {
+        const f = (
+          document.getElementById('stBg') as unknown as {
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          }
+        ).__fam;
+        return (
+          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
+        );
+      },
+      undefined,
+      { timeout: 40000 },
+    );
+    await pg.waitForTimeout(1500);
+    const r = (await pg.evaluate(() => {
+      return new Promise((ok) => {
+        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+        const cv = document.getElementById('stBg') as HTMLCanvasElement;
+        const L = 130,
+          H = 281;
+        const t = document.createElement('canvas');
+        t.width = L;
+        t.height = H;
+        const g = t.getContext('2d', { willReadFrequently: true })!;
+        let av: Uint8ClampedArray | null = null;
+        const t0 = performance.now();
+        const fr: number[] = [];
+        let prem = -1;
+        const pas = (): void => {
+          const now = performance.now() - t0;
+          g.clearRect(0, 0, L, H);
+          g.drawImage(cv, 0, 0, L, H);
+          const d = g.getImageData(0, 0, L, H).data;
+          let n = 0;
+          if (av)
+            for (let i = 0; i < d.length; i += 4)
+              if (Math.abs(d[i]! - av[i]!) + Math.abs(d[i + 1]! - av[i + 1]!) + Math.abs(d[i + 2]! - av[i + 2]!) > 40)
+                n++;
+          av = new Uint8ClampedArray(d);
+          // la première image (le passage d'un monde à l'autre, d'un coup comme pour tous les mondes) ne compte pas
+          const f = now > 80 ? n / (L * H) : 0;
+          fr.push(f);
+          if (prem < 0 && f > 0.0005) prem = Math.round(now);
+          if (now < 9000) requestAnimationFrame(pas);
+          else {
+            const plumes: Array<{ n: number; max: number }> = [];
+            let cur: { n: number; max: number } | null = null;
+            for (const x of fr) {
+              if (x > 0.0005) {
+                cur ??= { n: 0, max: 0 };
+                cur.n++;
+                cur.max = Math.max(cur.max, x);
+              } else if (cur) {
+                plumes.push(cur);
+                cur = null;
+              }
+            }
+            if (cur) plumes.push(cur);
+            ok({
+              prem,
+              plumes: plumes
+                .filter((p) => p.max > 0.01)
+                .map((p) => `${String(p.n)} images, ${(p.max * 100).toFixed(1)} %`),
+              seches: plumes.filter((p) => p.max > 0.03 && p.n < 6).length,
+            });
+          }
+        };
+        requestAnimationFrame(pas);
+      });
+    })) as { prem: number; plumes: string[]; seches: number };
+    console.log('C-368', JSON.stringify(r));
+    expect(r.prem, 'A la première plume part vite').toBeGreaterThanOrEqual(0);
+    expect(r.prem, 'A la première plume part vite').toBeLessThan(1200);
+    expect(r.plumes.length, 'B des plumes sont arrivées').toBeGreaterThan(0);
+    expect(r.seches, `B aucune plume d'un coup (${r.plumes.join(' · ')})`).toBe(0);
+    await tap(pg, '#studioScreen .closeb');
+    await pg.waitForTimeout(400);
+    expect(
+      await pg.evaluate(() => (window as unknown as { _ramFilmOff?: boolean })._ramFilmOff),
+      'C le Studio fermé, le film est éteint',
+    ).toBe(true);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {

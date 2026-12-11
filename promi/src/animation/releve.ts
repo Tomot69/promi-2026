@@ -88,6 +88,7 @@ export function noterMouvement(
   im: number,
   prep: number,
   lentes: ReadonlyArray<readonly [number, number, number, number]>,
+  films = 0,
 ): void {
   const r = (x: number): string => String(Math.round(x));
   const l = lentes.map(([a, d, i, p]) => `${r(a)} ms : ${r(d)} (image ${r(i)}, prép. ${r(p)})`).join(' ; ');
@@ -95,7 +96,7 @@ export function noterMouvement(
     `Studio ${monde} · mouvement ${String(k)}`,
     0,
     dts,
-    `image de l'aperçu ≤ ${r(im)} ms, préparation ≤ ${r(prep)} ms${l ? ' ; ' + l : ''}`,
+    `image de l'aperçu ≤ ${r(im)} ms, préparation ≤ ${r(prep)} ms, pousses filmées ${String(films)}${l ? ' ; ' + l : ''}`,
   );
 }
 

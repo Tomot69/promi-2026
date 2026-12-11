@@ -349,6 +349,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     im: number;
     prep: number;
     lentes: Array<[number, number, number, number]>;
+    films: number;
   } | null = null;
   function suivreMouvement(t: number, msIm: number, msPrep: number): void {
     const m = facade.apercuCycle(cv);
@@ -360,14 +361,14 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       mv.prep = Math.max(mv.prep, msPrep);
       if (dt > 33.4 && mv.lentes.length < 6) mv.lentes.push([t - mv.t0, dt, msIm, msPrep]);
       if (t - mv.t0 > 1200) {
-        noterMouvement(monde(), mvK, mv.dts, mv.im, mv.prep, mv.lentes);
+        noterMouvement(monde(), mvK, mv.dts, mv.im, mv.prep, mv.lentes, facade.apercuFilms() - mv.films);
         mv = null;
       }
     }
     if (m !== mvMarque) {
       if (mvMarque !== null && m !== null) {
         mvK++;
-        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lentes: [] };
+        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lentes: [], films: facade.apercuFilms() };
       }
       mvMarque = m;
     }
@@ -519,6 +520,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     horloge().image(() => {
       ajusterAuX(haut, titre, croix, croixG, false);
     });
+    facade.apercuFilm(true);
     animer();
     if (prepNoms == null) prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_MS);
   }
@@ -613,6 +615,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     if (prepNoms != null) horloge().annuleMinuteur(prepNoms);
     prepNoms = null;
     arreter();
+    facade.apercuFilm(false);
     sh.classList.remove('show');
     G.fermer();
   }

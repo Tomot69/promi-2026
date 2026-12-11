@@ -48,5 +48,10 @@
     "nom": "studio-noms-froids",
     "test": "les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne calcule plus ses lettres (C-368)",
     "defaut": "le tracé ne prépare plus rien : les lettres du nom se calculent au glissement"
+  },
+  {
+    "nom": "studio-ramage-sec",
+    "test": "Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)",
+    "defaut": "le film de la pousse reste éteint au Studio : la plume arrive d’un coup"
   }
 ]

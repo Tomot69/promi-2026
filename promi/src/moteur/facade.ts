@@ -196,6 +196,16 @@ export interface Facade {
   /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
   apercuReprendre(cv: HTMLCanvasElement): void;
   /**
+   * C-368 (Tom, 11 déc. : « rends-le fluide dès le lancement et ensuite, comme tous les autres designs, comme le code est prévu ») — LE FILM DE LA POUSSE
+   * (v90–v91 : la plume de Ramage pousse au Studio, tracée d'avance par les Workers, une image neuve à chaque affichage ; validé alors) est le code du
+   * moteur qui rend Ramage fluide au Studio. v127 (C-009) l'avait éteint partout (`_ramFilmOff`) à cause de son disque sur la Toile de l'accueil.
+   * Il est rallumé tant que le Studio est ouvert (les réponses des Workers arrivent entre deux images : un rallumage le temps de chaque appel ne les
+   * couvrait pas), éteint à sa fermeture : la Toile de l'accueil reste celle de v127.
+   */
+  apercuFilm(on: boolean): void;
+  /** les pousses jouées par un film depuis le chargement (`_ramFilmUse` du moteur) — le relevé de l'iPhone */
+  apercuFilms(): number;
+  /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
    * semis de l'autre famille. Sans elle, l'aperçu de Ramage reste FIGÉ (Tom, 9 déc. : « il est statique et pas animé »). `tDeb` : l'heure du
@@ -505,6 +515,12 @@ export function creerFacade(magasin: Magasin): Facade {
     },
     apercuReprendre(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
+    },
+    apercuFilm(on) {
+      w['_ramFilmOff'] = !on;
+    },
+    apercuFilms() {
+      return Number(w['_ramFilmUse'] ?? 0);
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
