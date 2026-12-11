@@ -53,5 +53,10 @@
     "nom": "studio-ramage-sec",
     "test": "Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)",
     "defaut": "le film de la pousse reste éteint au Studio : la plume arrive d’un coup"
+  },
+  {
+    "nom": "studio-ramage-film-entier",
+    "test": "Ramage part sans attendre que le film de sa plume soit fini (C-371)",
+    "defaut": "au Studio, la pousse attend le film entier (la règle d’avant C-371)"
   }
 ]

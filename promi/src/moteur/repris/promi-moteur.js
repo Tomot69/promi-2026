@@ -5545,7 +5545,7 @@ function creerRamage(env) {
     if (pap) { c.fillStyle = pap; c.fillRect(e.x - rc - 2, e.y - rc - 2, 2 * rc + 4, 2 * rc + 4); }
     c.lineCap = 'butt'; c.lineJoin = 'miter';
     return { c: c, cv: cv, ops: P.ops, m: m, i: 0, s: s, ox: ox, oy: oy, w: w, h: h, cx: e.x, cy: e.y, rc: rc }; }
-  function _filmPas(B, M, budget, cap) { var F = B.film; if (!F || F.fini) return true; if (F.worker) return false;   /* le Worker le fait */ var t0 = performance.now(), n = 0, now = performance.now(); window._ramFilmProg = [F.qi, F.q.length, Math.round(F.t)];
+  function _filmPas(B, M, budget, cap) { var F = B.film; if (!F || F.fini) return true; if (F.worker) return !window._ramToileAp && _filmAssez(F);   /* le Worker le fait */ var t0 = performance.now(), n = 0, now = performance.now(); window._ramFilmProg = [F.qi, F.q.length, Math.round(F.t)];
     while (F.qi < F.q.length) { var Q = F.q[F.qi], x = Q.x, J = F.job;
       if (!J) { J = F.job = _filmImageDe(x, Q.s, M, now, F.pap); F.px += J.w * J.h; n += 200; }
       var ops = J.ops, c2 = J.c, m = J.m, _td = performance.now();
@@ -5576,7 +5576,7 @@ function creerRamage(env) {
   /* ⚑ v92 — SUR LA TOILE, LE FILM SE JOUE PENDANT QU'IL ARRIVE. L'événement n'y est pas connu d'avance (au Studio, si) : on part dès que
      la production, au rythme mesuré, finira avant que la lecture n'atteigne la dernière image. Une image en retard fait TENIR la lecture
      (l'horloge attend), jamais sauter. */
-  function _filmAssez(F) { if (!F || F.echec) return false; if (F.fini) return true; if (!window._ramToileAp || !F.nT) return false;
+  function _filmAssez(F) { if (!F || F.echec) return false; if (F.fini) return true; if (!F.nT) return false;   /* C-371 : la règle de v92 vaut aussi au Studio */
     var el = performance.now() - F.t0; if (F.n < 3 || el < 1 || !F.pxL) return false;
     /* au rythme mesuré EN PIXELS (une image grandit avec l'œil), chaque image doit être revenue avant que la lecture ne l'atteigne */
     var v = F.px / el, per = DUR_P / F.pxL.length, cum = 0;
@@ -5949,7 +5949,7 @@ function creerRamage(env) {
      balayait 87 % de la Toile. Pousser « le long de ses traits » demanderait de recalculer tout le plumage à chaque image (hors budget) :
      la plume arrive donc D'UN COUP, en une image. Le code du film reste (`window._ramFilmOn=true` avant le chargement le rend, pour comparer). */
   if (!window._ramFilmOn) window._ramFilmOff = true;
-  window._ramPret = function (K) { for (var i = _calC.length - 1; i >= 0; i--) { var e = _calC[i]; if (e.K === K) return window._ramFilmOff || !(_aS && _aS !== e && _aS.sem === e.sem && _aS.ms === e.ms) || !!(e.film && e.film.fini && e.film.de === _aS); } return false; };   /* v90 : et son film tracé */
+  window._ramPret = function (K) { for (var i = _calC.length - 1; i >= 0; i--) { var e = _calC[i]; if (e.K === K) return window._ramFilmOff || !(_aS && _aS !== e && _aS.sem === e.sem && _aS.ms === e.ms) || !!(e.film && _filmAssez(e.film) && e.film.de === _aS); } return false; };   /* v90 : et son film tracé */
   Rram.transDur = 1600; Rram.douce = true; Rram.partDur = 900; Rram.toucheStrict = true;
   return { ramage: Rram, seule: seule, contour: contour, toucher: toucher, nature: nature, boite: boite };
 }

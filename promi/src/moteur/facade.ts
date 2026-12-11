@@ -203,8 +203,8 @@ export interface Facade {
    * couvrait pas), éteint à sa fermeture : la Toile de l'accueil reste celle de v127.
    */
   apercuFilm(on: boolean): void;
-  /** les pousses jouées par un film depuis le chargement (`_ramFilmUse` du moteur) — le relevé de l'iPhone */
-  apercuFilms(): number;
+  /** une plume de Ramage pousse dans l'aperçu (`_ramBouge` du moteur) — le relevé de l'iPhone (C-371 : le délai de la première) */
+  apercuPousse(): boolean;
   /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
@@ -519,8 +519,8 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuFilm(on) {
       w['_ramFilmOff'] = !on;
     },
-    apercuFilms() {
-      return Number(w['_ramFilmUse'] ?? 0);
+    apercuPousse() {
+      return !!w['_ramBouge'];
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
