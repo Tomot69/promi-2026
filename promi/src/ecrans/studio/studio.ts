@@ -330,6 +330,8 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       return;
     }
     const tDeb = performance.now();
+    imgDt = tDeb - imgPrec;
+    imgPrec = tDeb;
     if (facade.apercuImage(cv)) images++;
     const tIm = performance.now();
     // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
@@ -522,15 +524,21 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     });
     facade.apercuFilm(true);
     animer();
-    if (prepNoms == null) prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_MS);
+    if (prepNoms == null) prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_DEBUT);
   }
 
   // ── LES NOMS DES MONDES PRÉPARÉS D'AVANCE (le prototype : v203, C-272, C-273, `lot-V199-MOI` → `noms()`) ──
   // Au glissement d'un monde à l'autre, son nom se détrace puis le nouveau se trace ; leurs lettres n'étaient calculées qu'à ce moment (la minuterie
   // `tour` du tracé : des images de 40 à 170 ms au banc à l'arrivée sur un monde, C-368). Le Studio ouvert, chaque nom est préparé à SA place (une copie
-  // cachée du nom, mêmes cotes : `.stp-nom-prep` porte les règles de `#stpNom`), les voisins d'abord, un par un, toutes les 160 ms, jamais sous un doigt ni pendant un tracé. ⚠ Écart au prototype : il
+  // cachée du nom, mêmes cotes : `.stp-nom-prep` porte les règles de `#stpNom`), les voisins d'abord, un par un, jamais sous un doigt ni pendant un tracé. ⚠ Écart au prototype : il
   // préparait aussi sur l'accueil au repos (le Studio fermé y restait posé hors de l'écran) ; ici le Studio fermé est masqué, son nom n'a pas de cotes.
-  const PREP_NOMS_MS = 160;
+  // ⚠ Écart de cadence au prototype (160 ms, et l'accueil au repos) : ici tout se prépare Studio ouvert, pendant que l'aperçu dessine — un nom toutes les
+  // 400 ms, pas avant 1,2 s d’ouverture (l’ouverture elle-même reste tranquille), jamais juste après une image lente de l'aperçu (sans cela il perdait jusqu'à un cinquième de ses images,
+  // et sur la CI le juge de l'aperçu vivant rougissait)
+  const PREP_NOMS_MS = 400;
+  const PREP_NOMS_DEBUT = 1200;
+  let imgPrec = 0;
+  let imgDt = 0;
   let prepNoms: number | null = null;
   let prepEnCours = false;
   let doigtsStudio = 0;
@@ -556,7 +564,7 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     prepNoms = null;
     if (!G.ouvert()) return;
     prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_MS);
-    if (prepEnCours || document.hidden || doigtsStudio) return;
+    if (prepEnCours || document.hidden || doigtsStudio || imgDt > 20) return;
     try {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     } catch {
