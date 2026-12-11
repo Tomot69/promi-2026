@@ -334,6 +334,54 @@ test('Ramage part dès l’arrivée au Studio (C-368)', async ({ browser }) => {
   }
 });
 
+/**
+ * C-368 suite (Tom, 11 déc. : « Ramage ne se lance pas, saccade ultra ») — LES NOMS DES MONDES PRÉPARÉS D'AVANCE (le prototype, v203, C-272/C-273).
+ * Au glissement, le nom du monde se détrace puis le nouveau se trace ; l'app calculait leurs lettres à ce moment-là (la minuterie `tour` du tracé :
+ * des images de 40 à 170 ms au banc à l'arrivée sur Ramage). Le Studio ouvert, chaque nom se prépare à sa place : arrivé sur Ramage, ses lettres sont
+ * déjà dans le cache du tracé — au plus quatre lettres se calculent pendant l'arrivée (celles du nom qui part, s'il n'était pas préparé). Avant : 17.
+ */
+test('les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne calcule plus ses lettres (C-368)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-noms-froids'))
+      await pg.evaluate(() => {
+        const T = (window as unknown as { TraceLettres: { trace: (...a: unknown[]) => unknown } }).TraceLettres;
+        const f = T.trace;
+        T.trace = function (this: unknown, ...a: unknown[]) {
+          const o = a[2] as { preparer?: boolean } | undefined;
+          if (o?.preparer) return { fin: Promise.resolve({ interrompu: false }), stop() {} };
+          return f.apply(this, a);
+        };
+      });
+    await ouvrirStudio(pg);
+    const cles = (): Promise<string[]> =>
+      pg.evaluate(() => Object.keys((window as unknown as { TraceLettres: { _cache: object } }).TraceLettres._cache));
+    // la préparation finie (le cache du tracé ne grandit plus depuis 1,5 s, aucune copie cachée) — sous la sonde, tout de suite
+    let n0 = -1;
+    for (let k = 0; k < 40; k++) {
+      await pg.waitForTimeout(750);
+      const n = (await cles()).length;
+      const copie = await pg.evaluate(() => !!document.querySelector('.stp-nom-prep'));
+      if (n === n0 && !copie && k >= 2) break;
+      n0 = n;
+    }
+    const avant = new Set(await cles());
+    await pg.evaluate(() => {
+      (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+    });
+    await pg.waitForFunction(() => document.querySelector('#stpNom .stp-m')?.textContent === 'Ramage');
+    await pg.waitForTimeout(2500);
+    const neuves = (await cles()).filter((k) => !avant.has(k));
+    console.log('C-368 lettres calculées à l’arrivée sur Ramage', neuves.length);
+    expect(neuves.length, 'les lettres du nom sont déjà prêtes').toBeLessThanOrEqual(4);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {

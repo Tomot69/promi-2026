@@ -83,7 +83,7 @@
 }
 
 /* LE NOM DU MONDE — sur la Toile nue, 46 px, le seul texte qui y reste ; puis « en » et la palette (v47) */
-#stpNom {
+:is(#stpNom, .stp-nom-prep) {
   position: absolute;
   left: var(--marge-g);
   right: var(--marge-d);
@@ -97,20 +97,20 @@
   color: var(--c-creme95);
   pointer-events: none;
 }
-.device.light #stpNom {
+.device.light :is(#stpNom, .stp-nom-prep) {
   color: var(--c-brun09);
 }
-#stpNom .stp-m {
+:is(#stpNom, .stp-nom-prep) .stp-m {
   display: block;
 }
-#stpNom .stp-en,
-#stpNom .stp-p {
+:is(#stpNom, .stp-nom-prep) .stp-en,
+:is(#stpNom, .stp-nom-prep) .stp-p {
   display: block;
   font: 400 22px/1.2 var(--f-texte);
   letter-spacing: 0;
   text-transform: none;
 }
-#stpNom .stp-en {
+:is(#stpNom, .stp-nom-prep) .stp-en {
   margin-top: 8px;
 }
 

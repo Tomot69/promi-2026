@@ -43,5 +43,10 @@
     "nom": "studio-ramage-tard",
     "test": "Ramage part dès l’arrivée au Studio (C-368)",
     "defaut": "l’aperçu repris ne remet plus son drapeau « vivant » (le anime() du prototype) : Ramage ne retrouve plus sa préparation"
+  },
+  {
+    "nom": "studio-noms-froids",
+    "test": "les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne calcule plus ses lettres (C-368)",
+    "defaut": "le tracé ne prépare plus rien : les lettres du nom se calculent au glissement"
   }
 ]

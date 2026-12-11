@@ -30,6 +30,8 @@ export interface OptionsTrace {
 }
 
 export interface ControleTrace {
+  /** la fin du tracé — et d'une préparation (`preparer` : le module ne rappelle pas `surFin`, il résout seulement cette promesse) */
+  fin: Promise<{ interrompu: boolean }>;
   stop(): void;
   lance?(): void;
   accelere?(k: number): void;

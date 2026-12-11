@@ -520,11 +520,98 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
       ajusterAuX(haut, titre, croix, croixG, false);
     });
     animer();
+    if (prepNoms == null) prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_MS);
+  }
+
+  // ── LES NOMS DES MONDES PRÉPARÉS D'AVANCE (le prototype : v203, C-272, C-273, `lot-V199-MOI` → `noms()`) ──
+  // Au glissement d'un monde à l'autre, son nom se détrace puis le nouveau se trace ; leurs lettres n'étaient calculées qu'à ce moment (la minuterie
+  // `tour` du tracé : des images de 40 à 170 ms au banc à l'arrivée sur un monde, C-368). Le Studio ouvert, chaque nom est préparé à SA place (une copie
+  // cachée du nom, mêmes cotes : `.stp-nom-prep` porte les règles de `#stpNom`), les voisins d'abord, un par un, toutes les 160 ms, jamais sous un doigt ni pendant un tracé. ⚠ Écart au prototype : il
+  // préparait aussi sur l'accueil au repos (le Studio fermé y restait posé hors de l'écran) ; ici le Studio fermé est masqué, son nom n'a pas de cotes.
+  const PREP_NOMS_MS = 160;
+  let prepNoms: number | null = null;
+  let prepEnCours = false;
+  let doigtsStudio = 0;
+  let placeNom = '';
+  const nomsFaits = new Set<string>();
+  for (const t of ['touchstart', 'pointerdown'])
+    sh.addEventListener(
+      t,
+      () => {
+        doigtsStudio = 1;
+      },
+      { capture: true, passive: true },
+    );
+  for (const t of ['touchend', 'touchcancel', 'pointerup', 'pointercancel'])
+    sh.addEventListener(
+      t,
+      () => {
+        doigtsStudio = 0;
+      },
+      { capture: true, passive: true },
+    );
+  function preparerNom(): void {
+    prepNoms = null;
+    if (!G.ouvert()) return;
+    prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_MS);
+    if (prepEnCours || document.hidden || doigtsStudio) return;
+    try {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    } catch {
+      /* rien */
+    }
+    const T = chargerTrace();
+    if (T.actif()) return;
+    // jamais pendant que le Studio glisse (à l'ouverture) : la clé d'une lettre porte sa place dans le pixel — préparée en mouvement, elle ne resservirait pas
+    const r = nom.getBoundingClientRect();
+    const place = `${String(r.left)},${String(r.top)},${String(r.width)}`;
+    if (place !== placeNom) {
+      placeNom = place;
+      return;
+    }
+    const noms = ordre.map((m) => NOMS_MONDES[m] ?? m);
+    const i0 = idx;
+    let suivant: string | null = null;
+    for (let d = 1; d < noms.length && !suivant; d++)
+      for (const j of [i0 + d, i0 - d]) {
+        const n = noms[((j % noms.length) + noms.length) % noms.length]!;
+        if (!nomsFaits.has(n)) {
+          suivant = n;
+          break;
+        }
+      }
+    if (!suivant) return;
+    nomsFaits.add(suivant);
+    prepEnCours = true;
+    const cl = nom.cloneNode(true) as HTMLElement;
+    cl.removeAttribute('id');
+    cl.className = 'stp-nom-prep';
+    cl.setAttribute('aria-hidden', 'true');
+    cl.style.setProperty('visibility', 'hidden', 'important');
+    cl.style.setProperty('pointer-events', 'none', 'important');
+    const cm = cl.querySelector<HTMLElement>('.stp-m');
+    if (!cm) {
+      prepEnCours = false;
+      return;
+    }
+    cm.textContent = suivant;
+    nom.after(cl);
+    const fin = (): void => {
+      cl.remove();
+      prepEnCours = false;
+    };
+    try {
+      T.trace(cm, null, { preparer: true }).fin.then(fin, fin);
+    } catch {
+      fin();
+    }
   }
   function fermer(): void {
     if (!G.ouvert()) return;
     if (reessai != null) horloge().annuleMinuteur(reessai);
     reessai = null;
+    if (prepNoms != null) horloge().annuleMinuteur(prepNoms);
+    prepNoms = null;
     arreter();
     sh.classList.remove('show');
     G.fermer();
