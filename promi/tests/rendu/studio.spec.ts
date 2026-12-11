@@ -303,6 +303,15 @@ test('Ramage part dès l’arrivée au Studio (C-368)', async ({ browser }) => {
       undefined,
       { timeout: 40000 },
     );
+    // l'aperçu arrêté puis repris (l'onglet caché, puis remontré — comme l'écran couvert à l'ouverture) : la reprise que le prototype refait
+    const cache = (h: boolean): Promise<void> =>
+      pg.evaluate((x) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => x });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, h);
+    await cache(true);
+    await pg.waitForTimeout(300);
+    await cache(false);
     await pg.waitForTimeout(1000);
     const prem = (await pg.evaluate(() => {
       return new Promise((ok) => {

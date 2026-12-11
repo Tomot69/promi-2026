@@ -1121,7 +1121,8 @@ export function monterPelote(h: HotePelote): Pelote {
   /** tout ce dont la première image dépend : elle change, la préparation ne vaut plus */
   const cleAvance = (): string =>
     JSON.stringify([
-      h.tenues().map(cleMonde),
+      // C-370 : chaque parole avec sa place (une île déplacée change la Pelote : la nette et celle préparée d'avance se refont)
+      h.tenues().map((p) => `${cleMonde(p)}@${PLACES[String(p.id)]?.join(',') ?? ''}`),
       facade.tonsPelote(),
       facade.mondeCourant(),
       h.clair(),
@@ -1129,8 +1130,6 @@ export function monterPelote(h: HotePelote): Pelote {
       PEL.palier,
       PEL.vise,
       window.devicePixelRatio,
-      // C-370 : une île déplacée change la Pelote (la nette et celle préparée d'avance se refont)
-      PLACES,
     ]);
   /** combien de préparations ont commencé (le juge : un toucher en reprend une, il n'en commence pas une autre) */
   let debuts = 0;
