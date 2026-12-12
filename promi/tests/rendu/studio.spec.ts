@@ -382,6 +382,112 @@ test('les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne c
   }
 });
 
+/**
+ * C-368 (Tom, 11 déc. : « rends-le fluide dès le lancement et ensuite, comme tous les autres designs, comme le code est prévu »). Le code prévu est le
+ * FILM DE LA POUSSE du moteur (v90–v91), éteint partout en v127 : la plume arrivait d'un coup. Il est rallumé tant que le Studio est ouvert.
+ * Le Studio ouvert sur un autre monde (Ramage s'y prépare), on passe à Ramage :
+ *   A la première plume part vite (moins de 1,2 s ; sans la reprise de l'aperçu du prototype, 5,6 s) ;
+ *   B aucune plume n'arrive d'un coup : toute suite d'images qui change plus de 3 % de l'écran en une image dure au moins 6 images (film éteint :
+ *     1 image, 5 à 13 %) ; reste, dit : à la fin d'une pousse, 1 à 2 images qui changent ≈ 1 % (le plumage exact remplace le film) ;
+ *   C le Studio fermé, le film est éteint (la Toile de l'accueil est celle de v127).
+ */
+test('Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-sec'))
+      await pg.evaluate(() => {
+        Object.defineProperty(window, '_ramFilmOff', { configurable: true, get: () => true, set: () => undefined });
+      });
+    await ouvrirStudio(pg);
+    // l'arrivée de Ramage se prépare dans le temps qui reste à chaque image : on attend qu'elle soit prête (sous charge, plus de 5 s)
+    await pg.waitForFunction(
+      () => {
+        const f = (
+          document.getElementById('stBg') as unknown as {
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          }
+        ).__fam;
+        return (
+          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
+        );
+      },
+      undefined,
+      { timeout: 40000 },
+    );
+    await pg.waitForTimeout(1500);
+    const r = (await pg.evaluate(() => {
+      return new Promise((ok) => {
+        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+        const cv = document.getElementById('stBg') as HTMLCanvasElement;
+        const L = 130,
+          H = 281;
+        const t = document.createElement('canvas');
+        t.width = L;
+        t.height = H;
+        const g = t.getContext('2d', { willReadFrequently: true })!;
+        let av: Uint8ClampedArray | null = null;
+        const t0 = performance.now();
+        const fr: number[] = [];
+        let prem = -1;
+        const pas = (): void => {
+          const now = performance.now() - t0;
+          g.clearRect(0, 0, L, H);
+          g.drawImage(cv, 0, 0, L, H);
+          const d = g.getImageData(0, 0, L, H).data;
+          let n = 0;
+          if (av)
+            for (let i = 0; i < d.length; i += 4)
+              if (Math.abs(d[i]! - av[i]!) + Math.abs(d[i + 1]! - av[i + 1]!) + Math.abs(d[i + 2]! - av[i + 2]!) > 40)
+                n++;
+          av = new Uint8ClampedArray(d);
+          // la première image (le passage d'un monde à l'autre, d'un coup comme pour tous les mondes) ne compte pas
+          const f = now > 80 ? n / (L * H) : 0;
+          fr.push(f);
+          if (prem < 0 && f > 0.0005) prem = Math.round(now);
+          if (now < 9000) requestAnimationFrame(pas);
+          else {
+            const plumes: Array<{ n: number; max: number }> = [];
+            let cur: { n: number; max: number } | null = null;
+            for (const x of fr) {
+              if (x > 0.0005) {
+                cur ??= { n: 0, max: 0 };
+                cur.n++;
+                cur.max = Math.max(cur.max, x);
+              } else if (cur) {
+                plumes.push(cur);
+                cur = null;
+              }
+            }
+            if (cur) plumes.push(cur);
+            ok({
+              prem,
+              plumes: plumes
+                .filter((p) => p.max > 0.01)
+                .map((p) => `${String(p.n)} images, ${(p.max * 100).toFixed(1)} %`),
+              seches: plumes.filter((p) => p.max > 0.03 && p.n < 6).length,
+            });
+          }
+        };
+        requestAnimationFrame(pas);
+      });
+    })) as { prem: number; plumes: string[]; seches: number };
+    console.log('C-368', JSON.stringify(r));
+    expect(r.prem, 'A la première plume part vite').toBeGreaterThanOrEqual(0);
+    expect(r.prem, 'A la première plume part vite').toBeLessThan(1200);
+    expect(r.plumes.length, 'B des plumes sont arrivées').toBeGreaterThan(0);
+    expect(r.seches, `B aucune plume d'un coup (${r.plumes.join(' · ')})`).toBe(0);
+    await tap(pg, '#studioScreen .closeb');
+    await pg.waitForTimeout(400);
+    expect(
+      await pg.evaluate(() => (window as unknown as { _ramFilmOff?: boolean })._ramFilmOff),
+      'C le Studio fermé, le film est éteint',
+    ).toBe(true);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {
@@ -518,126 +624,58 @@ for (const theme of ['clair', 'sombre'] as const)
       expect(a.textes, 'le nom du monde, texte par texte').toEqual(p.textes);
     });
 
-/**
- * C-373 (Tom, 12 déc. : « une espèce de cercle de lumière qui découvre la Toile : à supprimer, jamais je n'ai demandé ça »). Ce cercle était le film de
- * la pousse (v90 : le plumage d'une plume neuve recalculé dans un disque qui grandit), rallumé au Studio par C-368 ; il est annulé. Ramage au Studio
- * est celui du prototype (v127, C-009) : chaque plume arrive en UNE image, grande ou petite. Le juge filme l'aperçu à chaque image pendant 12 s sur
- * Ramage (réduit à 1/8, l'écart lu en pixels qui changent de plus de 24 niveaux) : au moins une plume arrive, et aucun changement ne s'étale sur plus
- * de 2 images de suite (le film : une quarantaine). Sonde : le film rallumé.
- */
-test('Ramage au Studio : aucun cercle, chaque plume arrive en une image (C-373)', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
-  try {
-    if (sonde('studio-ramage-cercle'))
-      await pg.evaluate(() => ((window as unknown as { _ramFilmOff: boolean })._ramFilmOff = false));
-    await ouvrirStudio(pg);
-    await pg.waitForTimeout(1500);
-    const suites = (await pg.evaluate(() => {
-      return new Promise((ok) => {
-        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
-        const bg = document.getElementById('stBg') as HTMLCanvasElement;
-        const pt = document.createElement('canvas');
-        const W = Math.max(1, Math.round(bg.width / 8));
-        const H = Math.max(1, Math.round(bg.height / 8));
-        pt.width = W;
-        pt.height = H;
-        const g = pt.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-        let prec: Uint8ClampedArray | null = null;
-        let suite = 0;
-        const runs: number[] = [];
-        const t0 = performance.now();
-        const pas = (): void => {
-          g.clearRect(0, 0, W, H);
-          g.drawImage(bg, 0, 0, W, H);
-          const d = g.getImageData(0, 0, W, H).data;
-          if (prec) {
-            let n = 0;
-            for (let i = 0; i < d.length; i += 4)
-              if (
-                Math.abs((d[i] ?? 0) - (prec[i] ?? 0)) +
-                  Math.abs((d[i + 1] ?? 0) - (prec[i + 1] ?? 0)) +
-                  Math.abs((d[i + 2] ?? 0) - (prec[i + 2] ?? 0)) >
-                24
-              )
-                n++;
-            if (n / (W * H) > 0.003) suite++;
-            else if (suite) {
-              runs.push(suite);
-              suite = 0;
-            }
-          }
-          prec = d;
-          if (performance.now() - t0 < 12000) requestAnimationFrame(pas);
-          else {
-            if (suite) runs.push(suite);
-            ok(runs);
-          }
-        };
-        requestAnimationFrame(pas);
-      });
-    })) as number[];
-    // la première suite est l'arrivée sur Ramage elle-même (le glissement du monde) : elle n'est pas une plume
-    const plumes = suites.slice(1);
-    console.log('C-373 suites d’images qui changent', JSON.stringify(suites));
-    expect(plumes.length, 'au moins une plume arrive').toBeGreaterThan(0);
-    expect(Math.max(...plumes), 'aucune plume ne pousse en cercle : chacune arrive en une image').toBeLessThanOrEqual(
-      2,
-    );
-  } finally {
-    await fermer();
-  }
-});
+/** le chemin de Tom (C-375) : le Studio ouvert sur Buvard, `attente` ms, un glissé vers Ramage ; rend l'instant où une plume part et, pour la
+ * première, les pixels du papier qui changent dans les 20 images qui suivent (papier avant et après : plus de 215 ; un écart de plus de 2 niveaux) */
+async function premierePlume(pg: Page, attente: number): Promise<{ bouge: number; papier: number; moyenne: number }> {
+  await pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
+  await ouvrirStudio(pg);
+  await pg.waitForTimeout(attente);
+  return (await pg.evaluate(`new Promise((ok) => {
+    const bg = document.getElementById('stBg'), W = Math.round(bg.width / 2), H = Math.round(bg.height / 2);
+    const lire = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bg, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+    const t0 = performance.now(); let prec = null, avant = null, k = -1, bouge = -1;
+    ${P_}.studio().glisser(1);
+    const pas = () => { const d = lire(), t = performance.now() - t0;
+      if (window._ramBouge) {
+        if (k < 0) { avant = prec; k = 0; bouge = Math.round(t); } else k++;
+        if (k === 20) { let n = 0, somme = 0;
+          for (let i = 0; i < d.length; i += 4) { const a = (avant[i] + avant[i + 1] + avant[i + 2]) / 3, b = (d[i] + d[i + 1] + d[i + 2]) / 3;
+            if (a > 215 && b > 215 && Math.abs(a - b) > 2) { n++; somme += b - a; } }
+          ok({ bouge, papier: n, moyenne: n ? somme / n : 0 }); return; } }
+      prec = d; if (t < 12000) requestAnimationFrame(pas); else ok({ bouge, papier: 0, moyenne: 0 }); };
+    requestAnimationFrame(pas);
+  })`)) as { bouge: number; papier: number; moyenne: number };
+}
 
 /**
- * C-374 (Tom, 12 déc. : « on y est presque, il y a un quart de seconde de latence de trop, vs les autres designs qui se lancent tout de suite »). Le
- * Studio de ce banc s'ouvre sur Touffe ; Ramage est de l'autre famille de semis. Sa composition, préparée d'avance, n'était pas marquée vivante : au
- * changement de monde le moteur la repeignait en entier d'un bloc (`Toile.repaint`, 213 ms au banc), puis attendait l'image suivante. Aujourd'hui elle
- * passe par l'image de l'aperçu vivant, comme les autres mondes : le changement de monde ne repeint rien d'un bloc et dure quelques millisecondes.
- * Sonde : la composition de l'autre famille laissée arrêtée (le changement de monde d'avant).
+ * C-375 (Tom, 12 déc. : « la version où tu avais écrit « Ramage enfin fluide, juste une latence », sans cercle ni autres animations inventées ;
+ * juste corrige la latence »). Le Ramage de 4160ec9 (le film de la pousse au Studio). Sa latence : sous Buvard, la préparation de Ramage n'avait que
+ * ce qui reste du budget de l'image et n'avançait pas — sa première plume partait 3,8 à 5,6 s après l'arrivée. Elle reçoit au moins 6 ms par image
+ * jusqu'à ce qu'elle soit faite : après 5 s sur Buvard, la première plume part en 0,4 s au banc, sans disque plus clair (le « cercle de lumière »).
+ * Sonde : la préparation sans ce minimum.
  */
-test('Ramage depuis un monde de l’autre famille : le changement de monde ne repeint rien d’un bloc (C-374)', async ({
-  browser,
-}) => {
+test('Ramage depuis Buvard, après 5 s : la première plume part vite (C-375)', async ({ browser }) => {
   test.setTimeout(120_000);
   const { pg, fermer } = await ouvrirApp(browser, { invite: false });
   try {
-    if (sonde('studio-ramage-bloc'))
-      await pg.evaluate(`${P_}.facade.apercuMonde = (cv, m) => window.Toile.repaintWorld(cv, m)`);
-    await ouvrirStudio(pg);
-    // l'arrivée de Ramage se prépare dans le temps qui reste à chaque image : on attend qu'elle soit prête
-    await pg.waitForFunction(
-      () => {
-        const f = (
-          document.getElementById('stBg') as unknown as {
-            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
-          }
-        ).__fam;
-        return (
-          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
-        );
-      },
-      undefined,
-      { timeout: 40000 },
-    );
-    await pg.waitForTimeout(500);
-    const r = (await pg.evaluate(() => {
-      const T = (window as unknown as { Toile: { repaint: (...a: unknown[]) => unknown } }).Toile;
-      let blocs = 0;
-      const f = T.repaint;
-      T.repaint = function (...a: unknown[]) {
-        blocs++;
-        return f.apply(this, a);
-      };
-      const t0 = performance.now();
-      (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
-      const ms = performance.now() - t0;
-      T.repaint = f;
-      return { blocs, ms: Math.round(ms) };
-    })) as { blocs: number; ms: number };
-    console.log('C-374 changement de monde vers Ramage', JSON.stringify(r));
-    expect(r.blocs, 'aucun repeint d’un bloc au changement de monde').toBe(0);
-    expect(r.ms, 'le changement de monde dure quelques millisecondes (avant : ≈ 210 ms)').toBeLessThan(80);
+    if (sonde('studio-ramage-latence'))
+      await pg.evaluate(() =>
+        Object.defineProperty(document.getElementById('stBg'), '__ramPret', {
+          configurable: true,
+          get: () => true,
+          set: () => undefined,
+        }),
+      );
+    const r = await premierePlume(pg, 5000);
+    console.log('C-375 première plume', JSON.stringify(r));
+    expect(r.bouge, 'une plume part').toBeGreaterThanOrEqual(0);
+    expect(r.bouge, 'elle part vite (au banc 0,4 s ; sans le minimum, 3,8 à 5,6 s)').toBeLessThan(1500);
+    // le « cercle de lumière » (Tom, sur 1c74ee0) : une première plume dont le film se calcule après l'arrivée découvre, dans son disque qui grandit,
+    // un papier plus clair que celui de l'écran (au banc jusqu'à 2 400 pixels, +5,5 niveaux) ; préparée d'avance, non (moyenne ≤ 3 niveaux)
+    expect(
+      r.papier > 1000 && r.moyenne > 3,
+      `aucun disque plus clair (${String(r.papier)} pixels, ${r.moyenne.toFixed(1)} niveaux)`,
+    ).toBe(false);
   } finally {
     await fermer();
   }

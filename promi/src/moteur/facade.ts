@@ -196,6 +196,16 @@ export interface Facade {
   /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
   apercuReprendre(cv: HTMLCanvasElement): void;
   /**
+   * C-368 (Tom, 11 déc. : « rends-le fluide dès le lancement et ensuite, comme tous les autres designs, comme le code est prévu ») — LE FILM DE LA POUSSE
+   * (v90–v91 : la plume de Ramage pousse au Studio, tracée d'avance par les Workers, une image neuve à chaque affichage ; validé alors) est le code du
+   * moteur qui rend Ramage fluide au Studio. v127 (C-009) l'avait éteint partout (`_ramFilmOff`) à cause de son disque sur la Toile de l'accueil.
+   * Il est rallumé tant que le Studio est ouvert (les réponses des Workers arrivent entre deux images : un rallumage le temps de chaque appel ne les
+   * couvrait pas), éteint à sa fermeture : la Toile de l'accueil reste celle de v127.
+   */
+  apercuFilm(on: boolean): void;
+  /** les pousses jouées par un film depuis le chargement (`_ramFilmUse` du moteur) — le relevé de l'iPhone */
+  apercuFilms(): number;
+  /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
    * semis de l'autre famille. Sans elle, l'aperçu de Ramage reste FIGÉ (Tom, 9 déc. : « il est statique et pas animé »). `tDeb` : l'heure du
@@ -222,6 +232,8 @@ export interface DalleTouchee {
 
 /** v162 (C-175) : les mondes dont l'aperçu ne prépare rien sous le doigt */
 const GESTE_APERCU = new Set(['ramage', 'mascaret', 'chantourne', 'guingois']);
+/** C-375 : le temps minimum (ms) qu'une image du Studio laisse à la première préparation de Ramage tant qu'il n'est pas affiché */
+const PREP_RAMAGE_MIN = 6;
 
 export function creerFacade(magasin: Magasin): Facade {
   let paroles: ParoleMoteur[] = [];
@@ -483,11 +495,12 @@ export function creerFacade(magasin: Magasin): Facade {
       const dpr = T.vue().dpr || 2;
       cv.width = Math.round(l * dpr);
       cv.height = Math.round(h * dpr);
-      const c = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: unknown; __c?: unknown };
+      const c = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: unknown; __c?: unknown; __ramPret?: boolean };
       const av = w['_shAllColored'];
       w['_shAllColored'] = true;
       c.__vif = true;
       c.__fam = null;
+      c.__ramPret = false;
       try {
         T.preview(cv, monde, l, h);
       } finally {
@@ -506,6 +519,12 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuReprendre(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
     },
+    apercuFilm(on) {
+      w['_ramFilmOff'] = !on;
+    },
+    apercuFilms() {
+      return Number(w['_ramFilmUse'] ?? 0);
+    },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
       toile().apercuArret(cv);
@@ -515,6 +534,7 @@ export function creerFacade(magasin: Magasin): Facade {
       const bg = cv as HTMLCanvasElement & {
         __c?: { th: string; cy?: { prem?: boolean; n?: number } };
         __fam?: { clair?: unknown } | null;
+        __ramPret?: boolean;
       };
       const c = bg.__c;
       if (!c) return;
@@ -530,10 +550,15 @@ export function creerFacade(magasin: Magasin): Facade {
         return;
       }
       // v91 : Ramage prépare son premier événement dès l'ouverture du Studio, quel que soit le monde affiché (tranches de 5 ms)
-      const r3 = 10 - ecoule();
+      // C-375 (Tom, 12 déc. : « juste corrige la latence ») — dans le prototype, Ramage n'a que ce qui reste du budget de l'image (10 ms) : sous un
+      // monde dont l'image coûte presque tout (Buvard, le monde de Tom), sa préparation n'avançait pas (9 appels en 5 s au banc, aucun fini) et son
+      // premier film se calculait APRÈS l'arrivée : 3,8 à 5,6 s avant la première plume. Tant qu'elle n'a pas abouti une fois (pour cette composition),
+      // elle reçoit au moins 6 ms par image ; ensuite, le budget du prototype, inchangé (au-delà, la préparer de nouveau pendant un détour remplaçait
+      // celle qui était faite : 1,8 s au retour). Rien de ce qu'on voit ne change : le même code, plus tôt.
+      const r3 = bg.__ramPret ? 10 - ecoule() : Math.max(PREP_RAMAGE_MIN, 10 - ecoule());
       if (r3 > 2) {
         if (!clair[c.th] && !bg.__fam?.clair) T.apercuCompose(bg, 'ramage');
-        else T.apercuPrepare(bg, 'ramage', Math.min(5, r3));
+        else if (T.apercuPrepare(bg, 'ramage', Math.min(5, r3))) bg.__ramPret = true;
       }
       const ph = w['_apPhase'];
       if (ph !== prepPhase) {
@@ -564,11 +589,6 @@ export function creerFacade(magasin: Magasin): Facade {
         }, 400);
     },
     apercuMonde(cv, monde) {
-      // C-374 — l'aperçu vivant passe au monde suivant dès cette image (v75), même quand ce monde est d'une autre famille de semis : sa
-      // composition, préparée d'avance (`apercuPreparer`), est rendue vivante avec l'aperçu. Sans cela le moteur la croyait arrêtée et
-      // repeignait le monde en entier d'un bloc (Ramage depuis Touffe : 213 ms, puis l'image suivante — un quart de seconde avant le moindre mouvement).
-      const bg = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: Record<string, { vif?: boolean } | null> | null };
-      if (bg.__vif) for (const c of Object.values(bg.__fam ?? {})) if (c) c.vif = true;
       toile().repaintWorld(cv, monde);
     },
     apercuRegriser(cv) {
