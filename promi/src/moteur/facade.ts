@@ -219,6 +219,12 @@ export interface Facade {
    * allumé le temps de l'appel ; ses Workers rendent leurs images ensuite). Vrai quand c'est prêt. L'ouverture garde cette composition (`apercuSemer`).
    */
   apercuPreparerRamage(cv: HTMLCanvasElement, l: number, h: number, budget: number): boolean;
+  /**
+   * C-372 (Tom, 12 déc. : « quand je change de mode puis reviens sur Ramage, ça saute un coup puis c'est fluide ») — on quitte Ramage : son arrivée se
+   * préparera de nouveau pendant qu'un autre monde est affiché (le `prepare` du Studio du prototype ne la faisait qu'une fois par composition ; ses
+   * plumes l'ont chassée de la réserve du moteur, qui n'en garde que quatre — au retour, le plumage d'avant paraissait, puis le bon d'un coup).
+   */
+  apercuReprepareRamage(cv: HTMLCanvasElement): void;
   /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
   apercuDoigt(pose: boolean): void;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
@@ -607,6 +613,15 @@ export function creerFacade(magasin: Magasin): Facade {
       } finally {
         w['_ramFilmOff'] = av;
       }
+    },
+    apercuReprepareRamage(cv) {
+      const bg = cv as HTMLCanvasElement & {
+        __c?: { prep?: Record<string, boolean> };
+        __fam?: Record<string, { prep?: Record<string, boolean> } | null> | null;
+      };
+      // le moteur relit `c.prep` à chaque préparation (`c.prep = c.prep || {}`) : on le remplace, sans les clés de Ramage
+      for (const c of [bg.__c, ...Object.values(bg.__fam ?? {})])
+        if (c?.prep) c.prep = Object.fromEntries(Object.entries(c.prep).filter(([k]) => !k.startsWith('ramage|')));
     },
     apercuDoigt(pose) {
       if (apercuLeve != null) horloge().annuleMinuteur(apercuLeve);

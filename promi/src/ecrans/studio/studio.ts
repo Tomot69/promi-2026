@@ -436,6 +436,7 @@ export function monterStudio(
 
   // ── CHANGER DE MONDE (le `setW` du prototype) ──
   function montrer(i: number): void {
+    if (monde() === 'ramage') facade.apercuReprepareRamage(cv);
     idx = (i + ordre.length) % ordre.length;
     mvK = 0;
     mv = null;

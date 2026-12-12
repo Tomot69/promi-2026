@@ -536,6 +536,54 @@ test('la première plume de Ramage se prépare sur l’accueil au repos : un gli
   }
 });
 
+/**
+ * C-372 (Tom, 12 déc. : « quand je change de mode puis reviens sur Ramage, ça saute un coup puis c'est fluide ») — ÉCART NOMMÉ DU MOTEUR (src/repris.json).
+ * Le film d'une plume joué restait dans la réserve du moteur : au retour, la première plume (la même clé qu'à la première visite) le reprenait, sans
+ * images, et arrivait d'un coup. Le film joué quitte la réserve ; quitter Ramage relance sa préparation, depuis son état de départ. Le chemin de Tom :
+ * Buvard, Ramage 4 s, Guingois 4 s, retour : aucune plume d'un coup (une suite d'images qui change plus de 3 % de l'écran dure au moins 6 images), et
+ * la première plume part (moins de 4 s ; au banc 80 ms à 0,7 s — sans la préparation relancée, jusqu'à 3,6 s selon le chemin).
+ */
+test('retour sur Ramage après un autre monde : aucune plume d’un coup (C-372)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    await pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
+    await ouvrirStudio(pg);
+    expect(await pg.evaluate(`${ETAT}.monde`)).toBe('pixel');
+    // le chemin de Tom : Buvard, un glissé vers Ramage, un vers Guingois, un retour vers Ramage
+    const r = (await pg.evaluate(`new Promise(async (ok) => {
+      const w = window, S = ${P_}.studio();
+      const aller = (m) => { S.glisser(m === 'guingois' ? 1 : S.etat().monde === 'guingois' ? -1 : 1); };
+      const attend = (f, ms) => new Promise((o) => { const t0 = performance.now(); const p = () => { if (f() || performance.now() - t0 > ms) o(performance.now() - t0); else requestAnimationFrame(p); }; requestAnimationFrame(p); });
+      aller('ramage');
+      await new Promise((o) => setTimeout(o, 4000));
+      aller('guingois');
+      await new Promise((o) => setTimeout(o, 4000));
+      // la sonde : au retour, la plume arrive d'un coup (le défaut vu par Tom)
+      if (${String(sonde('studio-ramage-retour'))}) Object.defineProperty(window, '_ramFilmOff', { configurable: true, get: () => true, set: () => undefined });
+      const cv = document.getElementById('stBg'), L = 130, H = 281, t = document.createElement('canvas'); t.width = L; t.height = H;
+      const g = t.getContext('2d', { willReadFrequently: true }); let av = null; const fr = [];
+      let fin = false; const lit = () => { g.clearRect(0, 0, L, H); g.drawImage(cv, 0, 0, L, H); const d = g.getImageData(0, 0, L, H).data; let n = 0;
+        if (av) for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - av[i]) + Math.abs(d[i + 1] - av[i + 1]) + Math.abs(d[i + 2] - av[i + 2]) > 40) n++;
+        av = new Uint8ClampedArray(d); fr.push(n / (L * H)); if (!fin) requestAnimationFrame(lit); };
+      aller('ramage');
+      requestAnimationFrame(() => requestAnimationFrame(() => { av = null; fr.length = 0; requestAnimationFrame(lit); }));
+      const prem = await attend(() => w._ramBouge, 8000);
+      await new Promise((o) => setTimeout(o, 3500));
+      fin = true;
+      const plumes = []; let cur = null;
+      for (const x of fr) { if (x > 0.0005) { cur = cur || { n: 0, max: 0 }; cur.n++; cur.max = Math.max(cur.max, x); } else if (cur) { plumes.push(cur); cur = null; } }
+      if (cur) plumes.push(cur);
+      ok({ prem: Math.round(prem), plumes: plumes.filter((p) => p.max > 0.01).map((p) => p.n + ' images, ' + (p.max * 100).toFixed(1) + ' %'), seches: plumes.filter((p) => p.max > 0.03 && p.n < 6).length });
+    })`)) as { prem: number; plumes: string[]; seches: number };
+    console.log('C-372 retour sur Ramage', JSON.stringify(r));
+    expect(r.seches, `aucune plume d'un coup au retour (${r.plumes.join(' · ')})`).toBe(0);
+    expect(r.prem, 'la première plume part au retour').toBeLessThan(4000);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {

@@ -58,5 +58,10 @@
     "nom": "studio-ramage-repos",
     "test": "la première plume de Ramage se prépare sur l’accueil au repos : un glissé depuis Buvard, elle part tout de suite (C-371)",
     "defaut": "rien ne se prépare au repos : la première plume se prépare à l’ouverture du Studio"
+  },
+  {
+    "nom": "studio-ramage-retour",
+    "test": "retour sur Ramage après un autre monde : aucune plume d’un coup (C-372)",
+    "defaut": "au retour sur Ramage, la plume arrive d’un coup (le film de la pousse éteint)"
   }
 ]

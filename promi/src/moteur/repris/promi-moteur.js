@@ -5595,7 +5595,7 @@ function creerRamage(env) {
     if (G.mv) { G.a = _lisse(Math.min(1, (t - G.t0) / DUR_P)); if (G.a < 1) pousse = true; for (var q in G.arr) pousse = true; }
     if (G.att) pousse = true;
     if (!G.pret && !pousse && G.mv && G.Pfin && G.fond && !G.attente.length) { G.pret = _gCuit(G, t); G.cuit = true; }
-    if (G.pret && !pousse && (G.attente || []).every(function (it) { return !!it.vu; })) { if (G.pret.film) G.pret.film = null; /* v90 : le film a servi */ G.mv = null; G.fond = null; G.E = null; G.mat = null; G.base = G.pret; G.pret = null; G.P = null; G.items = G.items.filter(function (it) { if (it.dir < 0) return true; _libere(it); return false; }); G.attente.forEach(function (it) { it.t0 = t; it.prep = false; G.items.push(it); }); G.attente = []; }
+    if (G.pret && !pousse && (G.attente || []).every(function (it) { return !!it.vu; })) { if (G.pret.film) { for (var _fk in _filmsK) if (_filmsK[_fk] === G.pret.film) delete _filmsK[_fk]; G.pret.film = null; } /* v90 : le film a servi — C-372 : il quitte aussi la réserve (rattaché au retour sur Ramage, sans images, la plume arrivait d'un coup) */ G.mv = null; G.fond = null; G.E = null; G.mat = null; G.base = G.pret; G.pret = null; G.P = null; G.items = G.items.filter(function (it) { if (it.dir < 0) return true; _libere(it); return false; }); G.attente.forEach(function (it) { it.t0 = t; it.prep = false; G.items.push(it); }); G.attente = []; }
     G.items = G.items.filter(function (it) { var f = it.dir < 0 && _gFin(it); if (f) _libere(it); return !f; });
     return G.items.length > 0 || !!G.P; }
   /* l'œil qui pousse est tracé dans SON canevas, à sa taille, PAR TRANCHES : l'étape précédente reste affichée (posée 1:1) pendant
@@ -5914,8 +5914,8 @@ function creerRamage(env) {
     if (Cx && quoi === 1) _apGelDe(Cx);
     if (Cx && quoi === 2 && !window._ramFilmOff) {   /* v90 : le film de la pousse, d'avance — depuis ce qu'on voit, ou (Ramage pas encore
                                                        à l'écran, `apercuPrepare`) depuis le repos déjà préparé : le premier événement l'a aussi */
-      var _aP = _aK && (_aK.pret || _aK.V);   /* v91 : pendant une pousse, la base du prochain est l'état qu'elle atteint (déjà prêt) */
-      var Ax = (_aP && _aP.sem === Cx.sem && _aP.ms === ms) ? _aP : (_aS && _aS.sem === Cx.sem && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
+      var _aP = !window._ramHorsVue && _aK && (_aK.pret || _aK.V);   /* v91 : pendant une pousse, la base du prochain est l'état qu'elle atteint (déjà prêt) */
+      var Ax = (_aP && _aP.sem === Cx.sem && _aP.ms === ms) ? _aP : (!window._ramHorsVue && _aS && _aS.sem === Cx.sem && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
       if (Ax && Ax !== Cx) { _filmAvance(Ax, Cx, M, now, budget); return _filmPas(Cx, M, Math.max(1, budget - (performance.now() - t0p)), 1e9); } }   /* le film se trace sur ses propres canevas : son coût est payé DANS le budget (mesuré), pas après */
     if (Cx) {   /* ⚑ v89 — le plumage est prêt : on prépare aussi ce que son glissé lira (la matière seule, les empreintes du repos et de l'arrivée,
                    la matière de l'arrivée) — sans quoi, à l'ouverture de Ramage, le premier événement attendait ~1 s */
@@ -5927,14 +5927,14 @@ function creerRamage(env) {
       if (quoi === 2 && _aK && (_aK.pret || _aK.V)) _apGelDe(_aK.pret || _aK.V);   /* v91 : pendant une pousse, l'œil qui pousse garde SA taille dans l'état suivant (sans quoi il y est recalculé, et la pousse suivante saute) */
       var Ew = _etatFinal(), Cw = _calDemande(Ew, K, ms, M, cv0.width, cv0.height, now);
       if (quoi === 2 && !window._ramFilmOff && !_filmsK[K + '|' + ms]) { var _aP3 = _aK && (_aK.pret || _aK.V), sem3 = String(K).split('|')[0];
-        var A3 = (_aP3 && String(_aP3.sem) === sem3 && _aP3.ms === ms) ? _aP3 : (_aS && String(_aS.sem) === sem3 && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
+        var A3 = window._ramHorsVue ? _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now) : (_aP3 && String(_aP3.sem) === sem3 && _aP3.ms === ms) ? _aP3 : (_aS && String(_aS.sem) === sem3 && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
         if (A3 && A3.P) { var F3 = _filmLance(A3, A3.P.L, Ew.L, ms, M, now); if (F3) { _filmsK[K + '|' + ms] = F3; _filmsBorne(); } } }
       if (Cw) { var Fk3 = _filmsK[K + '|' + ms]; if (Fk3 && !Cw.film) Cw.film = Fk3; _calGarde(Cw); if (quoi === 1) _apGelDe(Cw); }
       if (Cw !== false) return false; }
     if (!_pJ || _pJ.K !== K || _pJ.ms !== ms) { _pJ = _travail(_etatFinal(), now, M, cv0.width, cv0.height, ms); _pJ.K = K;
       /* v91 : le film part au Worker tout de suite — il ne lit que les yeux, pas le plumage */
       if (quoi === 2 && !window._ramFilmOff && !_filmsK[K + '|' + ms]) { var _aP2 = _aK && (_aK.pret || _aK.V), sem2 = String(K).split('|')[0];
-        var A2 = (_aP2 && String(_aP2.sem) === sem2 && _aP2.ms === ms) ? _aP2 : (_aS && String(_aS.sem) === sem2 && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
+        var A2 = window._ramHorsVue ? _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now) : (_aP2 && String(_aP2.sem) === sem2 && _aP2.ms === ms) ? _aP2 : (_aS && String(_aS.sem) === sem2 && _aS.ms === ms) ? _aS : _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now);
         if (A2 && A2.P) { var F2 = _filmLance(A2, A2.P.L, _pJ.E.L, ms, M, now); if (F2) { _filmsK[K + '|' + ms] = F2; _filmsBorne(); } } } }
     /* v89 : une préparation de fond avance au pas PLANCHER (100 tracés) : sous WebKit la rastérisation se paie après le budget en
        JavaScript — au pas de 900, chaque image de préparation durait 70 à 87 ms, et l'aperçu visible en saccadait */
@@ -7628,11 +7628,11 @@ window.Toile.apercuPrepare=function(pcv,monde,budget){
     g.setTransform(DPR,0,0,DPR,0,0);
     var d=null; if(_semisNeuf()){ var X0=_apExtras(c)[0]; d={x:X0.pos[0],y:X0.pos[1]}; }
     _transPose('arrive',d?d.x:c.pw/2,d?d.y:c.ph/2);   /* le repos se lit comme à l'arrivée réelle : transition en cours, sans la dalle neuve */
-    window._apPhase=window._apPhaseBase=c.semId+'|'+_apMasqueBase(c); var t0=performance.now(), a=RD[monde].prepare(now,budget,1), b=false;
+    window._apPhase=window._apPhaseBase=c.semId+'|'+_apMasqueBase(c); window._ramHorsVue=!!(cc0&&cc0.th!==monde); var t0=performance.now(), a=RD[monde].prepare(now,budget,1), b=false;   /* C-372 : le monde n'est pas affiché — son arrivée part de son état de départ */
     if(a&&d&&performance.now()-t0<budget){ _apAjoute(c,{x:0},now); _finC=null; window._apPhase=c.semId+'|'+_apMasque(c); b=RD[monde].prepare(now,Math.max(1,budget-(performance.now()-t0)),2); }
     fini=!!(a&&(b||!d));
   }catch(err){ window._apErreur=String(err&&err.stack||err); fini=true; }
-  finally{ _AP=null; window._apImage=false; _transVive=tv; _rtCible=rt; _apPose(M); }
+  finally{ _AP=null; window._apImage=false; window._ramHorsVue=false; _transVive=tv; _rtCible=rt; _apPose(M); }
   if(fini) c.prep[cle]=true;
   return fini; };
 /* ⚑ v89 — préparer L'ÉVÉNEMENT TIRÉ D'AVANCE du monde affiché (Ramage), sur une copie des graines : son plumage d'arrivée se construit

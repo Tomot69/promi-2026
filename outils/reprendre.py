@@ -36,7 +36,7 @@ for src, dst in PIECES.items():
         man[cle]['ecart'] = e
     if not os.path.exists(dst) or open(dst, 'rb').read() != b:
         diff.append(dst)
-        if '--verifie' not in sys.argv: os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(src, dst)
+        if '--verifie' not in sys.argv: os.makedirs(os.path.dirname(dst), exist_ok=True); open(dst, 'wb').write(b)   # la pièce, avec son écart nommé s'il en a un
 # ⚑ 3b (25 nov. 2026) — LES TRACÉS DES DOUZE PINCEAUX (lot-PINCEAU-data du prototype : les matières de la planche PLANCHE-DOUZE-TRAITS, posées
 # sur l'onde du §2.1, base 560, amplitude 36) : des DONNÉES, pas du code — relevées telles quelles du prototype dans un JSON engendré, jamais retouché.
 import re
