@@ -1097,12 +1097,20 @@ for (const [nomEtat, lsTol] of ETATS_TOL)
       if (o != null) D.push(`(${String(v[0])}, ${String(v[1])}) → ${o}`);
     }
     expect(D, 'D · à plus de 28 pt de toute dalle, rien ne s’ouvre').toEqual([]);
-    // E · le moteur n'est pas touché : le fichier repris est celui du prototype, octet pour octet
+    // E · le toucher tolérant ne touche pas le moteur : le fichier repris est celui du prototype, octet pour octet, aux seuls écarts
+    // nommés près (src/repris.json, décisions de Tom : C-372…) — défaits, la copie rend le prototype (contrat d'origine :
+    // sauvegardes/toile-b.spec-avant-c372.ts)
+    const SRC = join(import.meta.dirname, '..', '..', 'src');
+    const man = JSON.parse(readFileSync(join(SRC, 'repris.json'), 'utf8')) as Record<
+      string,
+      { ecart?: { remplacements: [string, string][] } }
+    >;
+    let copie = readFileSync(join(SRC, 'moteur', 'repris', 'promi-moteur.js'), 'utf8');
+    for (const [neuf, ancien] of man['moteur/repris/promi-moteur.js']?.ecart?.remplacements ?? [])
+      copie = copie.replace(neuf, () => ancien);
     expect(
-      readFileSync(join(RACINE, 'promi-moteur.js')).equals(
-        readFileSync(join(import.meta.dirname, '..', '..', 'src', 'moteur', 'repris', 'promi-moteur.js')),
-      ),
-      'E · le moteur de la vraie app est celui du prototype',
+      copie === readFileSync(join(RACINE, 'promi-moteur.js'), 'utf8'),
+      'E · le moteur de la vraie app est celui du prototype, aux seuls écarts nommés près',
     ).toBe(true);
   });
 
