@@ -24,7 +24,7 @@ const ETAT = `${P_}.studio().etat()`;
 
 async function ouvrirApp(
   browser: Browser,
-  o: { theme?: 'clair' | 'sombre'; invite?: boolean } = {},
+  o: { theme?: 'clair' | 'sombre'; invite?: boolean; ramage?: boolean } = {},
 ): Promise<{ pg: Page; fermer: () => Promise<void> }> {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
   const pg = await ctx.newPage();
@@ -34,7 +34,7 @@ async function ouvrirApp(
   };
   if (o.invite === false) ls['promi_studio_glisse'] = '1';
   else delete ls['promi_studio_glisse'];
-  await vraieApp(pg, ls);
+  await vraieApp(pg, ls, undefined, o.ramage ? '&ramage=1' : '');
   // les images de l'aperçu, comptées à la porte du moteur
   await pg.evaluate(() => {
     const w = window as unknown as { __apercu: number; Toile: { apercuImage: (...a: unknown[]) => unknown } };
@@ -497,7 +497,7 @@ test('la première plume de Ramage se prépare sur l’accueil au repos : un gli
   browser,
 }) => {
   test.setTimeout(120_000);
-  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false, ramage: true });
   try {
     if (sonde('studio-ramage-repos')) await pg.evaluate(`${P_}.facade.apercuPreparerRamage = () => false`);
     await pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
