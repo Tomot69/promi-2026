@@ -212,6 +212,12 @@ export interface Facade {
    * début de l'image (avant `apercuImage`).
    */
   apercuPreparer(cv: HTMLCanvasElement, tDeb: number): void;
+  /**
+   * C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite ») — la première plume de Ramage préparée AVANT l'ouverture du Studio, sur le semis
+   * de la prochaine ouverture, l'accueil au repos : le même code que l'aperçu ouvert sur un autre monde (`apercuCompose`, puis `apercuPrepare`), le film
+   * de la pousse allumé le temps de l'appel (ses Workers rendent leurs images ensuite). Vrai quand c'est prêt.
+   */
+  apercuPreparerRamage(cv: HTMLCanvasElement, budget: number): boolean;
   /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
   apercuDoigt(pose: boolean): void;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
@@ -566,6 +572,24 @@ export function creerFacade(magasin: Magasin): Facade {
         const reste = 10 - ecoule();
         if (reste < 2) return;
         if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
+      }
+    },
+    apercuPreparerRamage(cv, budget) {
+      const T = toile();
+      const bg = cv as HTMLCanvasElement & { __c?: { th: string }; __fam?: { clair?: unknown } | null };
+      const c = bg.__c;
+      if (!c) return true;
+      const clair = (w['_apercuClair'] ?? {}) as Record<string, unknown>;
+      const av = w['_ramFilmOff'];
+      w['_ramFilmOff'] = false;
+      try {
+        if (c.th !== 'ramage' && !clair[c.th] && !bg.__fam?.clair) {
+          T.apercuCompose(bg, 'ramage');
+          return false;
+        }
+        return T.apercuPrepare(bg, 'ramage', budget);
+      } finally {
+        w['_ramFilmOff'] = av;
       }
     },
     apercuDoigt(pose) {

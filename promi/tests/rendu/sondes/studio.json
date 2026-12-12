@@ -58,5 +58,10 @@
     "nom": "studio-ramage-film-entier",
     "test": "Ramage part sans attendre que le film de sa plume soit fini (C-371)",
     "defaut": "au Studio, la pousse attend le film entier (la règle d’avant C-371)"
+  },
+  {
+    "nom": "studio-ramage-repos",
+    "test": "la première plume de Ramage se prépare sur l’accueil au repos : un glissé depuis Buvard, elle part tout de suite (C-371)",
+    "defaut": "rien ne se prépare au repos : la première plume se prépare à l’ouverture du Studio"
   }
 ]

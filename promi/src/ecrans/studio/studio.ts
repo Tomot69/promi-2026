@@ -87,7 +87,12 @@ export interface Studio {
   glisser(sens: 1 | -1): void;
 }
 
-export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation): Studio {
+export function monterStudio(
+  facade: Facade,
+  magasin: Magasin,
+  nav: Navigation,
+  repos: () => boolean = () => false,
+): Studio {
   const dv = facade.appareil();
   const ordre = Object.keys(MONDES_ORDRE);
   const sh = el('div', { id: 'studioScreen', class: 'ecran-liste ecran-studio', role: 'dialog' });
@@ -387,8 +392,38 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     facade.apercuReprendre(cv);
     horloge().image(pas);
   }
-  function semer(): void {
-    facade.apercuSemer(cv, monde(), largeurEcran(), hauteurEcran());
+  function semer(m: string): void {
+    facade.apercuSemer(cv, m, largeurEcran(), hauteurEcran());
+  }
+
+  // ── C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite, encore une bonne latence ») — LA PREMIÈRE PLUME DE RAMAGE, PRÉPARÉE AU REPOS ──
+  // Son plumage puis le film de sa pousse demandent ≈ 5 s (banc) ; préparés à l'ouverture du Studio, ils n'étaient pas prêts quand on arrivait sur
+  // Ramage. L'accueil au repos (le même repos que la Pelote, R1), la prochaine ouverture est semée d'avance — une composition neuve à chaque ouverture,
+  // comme le prototype — et la première plume de Ramage s'y prépare (le code de l'aperçu ouvert sur un autre monde). À l'ouverture, ce semis sert.
+  let seme: { m: string; l: number; h: number } | null = null;
+  let rameePrete = false;
+  let avance: number | null = null;
+  function preparerAuRepos(): void {
+    avance = null;
+    if (G.ouvert()) return;
+    avance = horloge().minuteur(preparerAuRepos, 120);
+    if (!repos()) return;
+    // le monde de la Toile a changé depuis : l'ouverture ressèmerait — on sème de nouveau d'avance
+    if (seme && seme.m !== facade.mondeCourant().m) {
+      seme = null;
+      rameePrete = false;
+    }
+    if (rameePrete) return;
+    if (!seme) {
+      const m = facade.mondeCourant().m;
+      semer(m);
+      seme = { m, l: largeurEcran(), h: hauteurEcran() };
+      return;
+    }
+    if (facade.apercuPreparerRamage(cv, 6)) rameePrete = true;
+  }
+  function relancerAuRepos(): void {
+    if (avance == null) avance = horloge().minuteur(preparerAuRepos, 120);
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) animer();
@@ -512,8 +547,11 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     ramageDepuis = monde() === 'ramage' ? performance.now() : null;
     poser();
     ajusterAuX(haut, titre, croix, croixG, false);
-    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit
-    semer();
+    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit — le semis fait d'avance au repos sert s'il est du même monde et
+    // de la même taille (C-371)
+    if (!(seme && seme.m === monde() && seme.l === largeurEcran() && seme.h === hauteurEcran())) semer(monde());
+    seme = null;
+    rameePrete = false;
   });
   void document.fonts.ready.then(() => {
     if (!sh.hidden) ajusterAuX(haut, titre, croix, croixG, false);
@@ -631,9 +669,11 @@ export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation):
     prepNoms = null;
     arreter();
     facade.apercuFilm(false);
+    relancerAuRepos();
     sh.classList.remove('show');
     G.fermer();
   }
+  relancerAuRepos();
   nav.poser('studio', () => {
     ouvrir();
   });

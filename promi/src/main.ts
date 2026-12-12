@@ -160,7 +160,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     partager = monterPartager(facade, magasin, nav, { pelote: () => aura?.pelote() ?? null });
-    studio = monterStudio(facade, magasin, nav);
+    studio = monterStudio(facade, magasin, nav, repos);
     fiche = monterFiche(facade, magasin, nav);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();

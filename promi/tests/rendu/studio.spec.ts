@@ -7,7 +7,7 @@
  *  · le choix est gardé au rechargement ;
  *  · Sombre / Clair et Avec / Sans texte agissent (l'appareil, le magasin, le mot de la paire) ;
  *  · l'invite « ‹ glisse pour changer de monde › » meurt au premier toucher, les barrettes prennent sa ligne ;
- *  · l'aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé ;
+ *  · l'aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé (sauf, une fois, celle du semis d'avance, C-371) ;
  *  · AU REPOS, COMME LE PROTOTYPE (les exceptions `horsAppareil` et `reposAuPixel` : les socles ne le comparent pas nœud à nœud) — le plateau du
  *    haut et le panneau du bas au pixel (au plus 0,5 % au-delà de 24 niveaux), le nom du monde texte par texte (police, taille, couleur, place à
  *    0,5 pt), clair et sombre, sur le monde de la Toile et sur un monde de Ma Parole !.
@@ -532,6 +532,59 @@ test('Ramage part sans attendre que le film de sa plume soit fini (C-371)', asyn
   }
 });
 
+/**
+ * C-371 suite (Tom, 11 déc. : « ça ne se lance pas encore tout de suite, encore une bonne latence ») — LA PREMIÈRE PLUME DE RAMAGE PRÉPARÉE AU REPOS.
+ * L'accueil au repos, la prochaine ouverture du Studio est semée d'avance et la première plume de Ramage s'y prépare (plumage et film). Le cas de Tom :
+ * sa Toile sous Buvard, le Studio ouvert, un glissé vers Ramage (son voisin) : la première plume part en moins de 800 ms (avant : 2,6 à 3,7 s).
+ */
+test('la première plume de Ramage se prépare sur l’accueil au repos : un glissé depuis Buvard, elle part tout de suite (C-371)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-repos')) await pg.evaluate(`${P_}.facade.apercuPreparerRamage = () => false`);
+    await pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
+    // la préparation au repos : son film revenu des Workers (sous la sonde, jamais : on attend au plus 40 s)
+    await pg
+      .waitForFunction(
+        () => {
+          const bg = document.getElementById('stBg') as unknown as {
+            __c?: { th?: string };
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          };
+          // le semis d'avance est celui de Buvard (semer remet `__fam` à zéro : une préparation lue ici est la sienne)
+          const prep =
+            bg.__c?.th === 'pixel' &&
+            Object.values(bg.__fam ?? {}).some(
+              (c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')),
+            );
+          const F = (window as unknown as { _ramFL?: Array<{ fini: boolean }> })._ramFL ?? [];
+          return prep && !!F.at(-1)?.fini;
+        },
+        undefined,
+        // l'accueil au repos ne demande plus d'images : on sonde au minuteur, pas à chaque image
+        { timeout: 40000, polling: 250 },
+      )
+      .catch(() => undefined);
+    await ouvrirStudio(pg);
+    expect(await pg.evaluate(`${ETAT}.monde`)).toBe('pixel');
+    const ms = (await pg.evaluate(`new Promise((ok) => {
+      const w = window;
+      ${P_}.studio().glisser(1);
+      const t0 = performance.now();
+      const pas = () => { const n = performance.now() - t0; if (w._ramBouge) ok(Math.round(n)); else if (n < 20000) requestAnimationFrame(pas); else ok(-1); };
+      requestAnimationFrame(pas);
+    })`)) as number;
+    console.log('C-371 première plume après un glissé depuis Buvard', ms, 'ms');
+    expect(await pg.evaluate(`${ETAT}.monde`)).toBe('ramage');
+    expect(ms, 'une plume part').toBeGreaterThanOrEqual(0);
+    expect(ms, 'elle part tout de suite').toBeLessThan(800);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une image une fois fermé', async ({ browser }) => {
   const { pg, fermer } = await ouvrirApp(browser);
   try {
@@ -553,9 +606,14 @@ test('l’aperçu vivant dessine tant que le Studio est ouvert, et plus une imag
         };
         requestAnimationFrame(f);
       });
+    // C-371 : l'accueil au repos, la prochaine ouverture est semée d'avance — un aperçu vivant peint sa première image en étant semé, une fois
+    // (`Toile.preview`) ; ensuite, plus rien (original : ../sauvegardes/studio.spec-avant-c371.ts)
     const b = await n();
     await pg.waitForTimeout(1500);
-    expect((await n()) - b, 'plus une image une fois fermé').toBe(0);
+    expect((await n()) - b, 'au plus l’image du semis d’avance, une fois fermé').toBeLessThanOrEqual(1);
+    const b2 = await n();
+    await pg.waitForTimeout(1500);
+    expect((await n()) - b2, 'plus une image une fois fermé').toBe(0);
     expect(await pg.evaluate(`${ETAT}.vit`)).toBe(false);
     // rouvert : il repart
     await ouvrirStudio(pg);
