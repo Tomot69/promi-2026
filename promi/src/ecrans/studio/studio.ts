@@ -398,29 +398,17 @@ export function monterStudio(
 
   // ── C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite, encore une bonne latence ») — LA PREMIÈRE PLUME DE RAMAGE, PRÉPARÉE AU REPOS ──
   // Son plumage puis le film de sa pousse demandent ≈ 5 s (banc) ; préparés à l'ouverture du Studio, ils n'étaient pas prêts quand on arrivait sur
-  // Ramage. L'accueil au repos (le même repos que la Pelote, R1), la prochaine ouverture est semée d'avance — une composition neuve à chaque ouverture,
-  // comme le prototype — et la première plume de Ramage s'y prépare (le code de l'aperçu ouvert sur un autre monde). À l'ouverture, ce semis sert.
-  let seme: { m: string; l: number; h: number } | null = null;
+  // Ramage (le Studio de Tom s'ouvre sur Buvard, son voisin). L'accueil au repos (le même repos que la Pelote, R1), la famille de l'aperçu de Ramage se
+  // compose — des graines, aucun peintre : rien du monde de la Toile n'est peint — et sa première plume s'y prépare (le code de l'aperçu ouvert sur un
+  // autre monde). L'ouverture garde cette composition ; le reste se sème comme à chaque ouverture.
   let rameePrete = false;
   let avance: number | null = null;
   function preparerAuRepos(): void {
     avance = null;
-    if (G.ouvert()) return;
+    if (G.ouvert() || rameePrete) return;
     avance = horloge().minuteur(preparerAuRepos, 120);
     if (!repos()) return;
-    // le monde de la Toile a changé depuis : l'ouverture ressèmerait — on sème de nouveau d'avance
-    if (seme && seme.m !== facade.mondeCourant().m) {
-      seme = null;
-      rameePrete = false;
-    }
-    if (rameePrete) return;
-    if (!seme) {
-      const m = facade.mondeCourant().m;
-      semer(m);
-      seme = { m, l: largeurEcran(), h: hauteurEcran() };
-      return;
-    }
-    if (facade.apercuPreparerRamage(cv, 6)) rameePrete = true;
+    if (facade.apercuPreparerRamage(cv, largeurEcran(), hauteurEcran(), 6)) rameePrete = true;
   }
   function relancerAuRepos(): void {
     if (avance == null) avance = horloge().minuteur(preparerAuRepos, 120);
@@ -547,10 +535,8 @@ export function monterStudio(
     ramageDepuis = monde() === 'ramage' ? performance.now() : null;
     poser();
     ajusterAuX(haut, titre, croix, croixG, false);
-    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit — le semis fait d'avance au repos sert s'il est du même monde et
-    // de la même taille (C-371)
-    if (!(seme && seme.m === monde() && seme.l === largeurEcran() && seme.h === hauteurEcran())) semer(monde());
-    seme = null;
+    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit (C-371 : la famille de Ramage préparée au repos est gardée)
+    semer(monde());
     rameePrete = false;
   });
   void document.fonts.ready.then(() => {
