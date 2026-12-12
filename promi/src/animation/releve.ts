@@ -99,11 +99,6 @@ export function noterMouvement(
   );
 }
 
-/** C-371 (R3) — au Studio, le délai entre l'arrivée sur Ramage (ou l'ouverture du Studio sur lui) et le départ de sa première plume */
-export function noterPremierePlume(ms: number): void {
-  noterLancement('Studio ramage : première plume', ms);
-}
-
 /** le lancement (R3, lot 6e) : le temps de la vue web jusqu'à la première image de l'app, puis la première image animée de la Toile */
 export function noterLancement(nom: string, ms: number): void {
   noter({ nom, quand: new Date().toISOString(), attente: Math.round(ms), images: 0, pire: 0, p95: 0, lentes: 0 });

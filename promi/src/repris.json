@@ -2,41 +2,7 @@
  "moteur/repris/promi-moteur.js": {
   "source": "promi-moteur.js",
   "sha256": "432af7681b3a23f097f3ef238d82694d6e58ea13f382cbf4173596f44b7979b4",
-  "octets": 813340,
-  "ecart": {
-   "decision": "C-372 (Tom, 12 déc. 2026 : « quand je change de mode puis reviens sur Ramage, ça saute un coup puis c'est fluide ») — au Studio : ① un film de pousse joué quitte aussi la réserve des films (`_filmsK`) ; rattaché au retour sur Ramage (la première plume a la même clé qu'à la première visite), sans images, la plume arrivait d'un coup ; ② quand Ramage se prépare sans être affiché (`apercuPrepare` depuis un autre monde : `_ramHorsVue`), le film de son arrivée part de son état de départ — celui qu'il montre en revenant — et non de son dernier état affiché.",
-   "sha256": "b4f1f5d965a364b548f6e6911f8ba4481e913495ad8d209bdfc3fd534a7ea125",
-   "remplacements": [
-    [
-     "if (G.pret.film) { for (var _fk in _filmsK) if (_filmsK[_fk] === G.pret.film) delete _filmsK[_fk]; G.pret.film = null; } /* v90 : le film a servi — C-372 : il quitte aussi la réserve (rattaché au retour sur Ramage, sans images, la plume arrivait d'un coup) */",
-     "if (G.pret.film) G.pret.film = null; /* v90 : le film a servi */"
-    ],
-    [
-     "      var _aP = !window._ramHorsVue && _aK && (_aK.pret || _aK.V);",
-     "      var _aP = _aK && (_aK.pret || _aK.V);"
-    ],
-    [
-     "var A3 = window._ramHorsVue ? _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now) : (_aP3 && String(_aP3.sem) === sem3 && _aP3.ms === ms) ? _aP3 : (_aS && ",
-     "var A3 = (_aP3 && String(_aP3.sem) === sem3 && _aP3.ms === ms) ? _aP3 : (_aS && "
-    ],
-    [
-     "var A2 = window._ramHorsVue ? _calAp(window._apPhaseBase, ms, cv0.width, cv0.height, now) : (_aP2 && String(_aP2.sem) === sem2 && _aP2.ms === ms) ? _aP2 : (_aS && ",
-     "var A2 = (_aP2 && String(_aP2.sem) === sem2 && _aP2.ms === ms) ? _aP2 : (_aS && "
-    ],
-    [
-     "window._ramHorsVue=!!(cc0&&cc0.th!==monde); var t0=performance.now(), a=RD[monde].prepare(now,budget,1), b=false;   /* C-372 : le monde n'est pas affiché — son arrivée part de son état de départ */",
-     "var t0=performance.now(), a=RD[monde].prepare(now,budget,1), b=false;"
-    ],
-    [
-     "finally{ _AP=null; window._apImage=false; window._ramHorsVue=false; _transVive=tv; _rtCible=rt; _apPose(M); }\n  if(fini) c.prep[cle]=true;",
-     "finally{ _AP=null; window._apImage=false; _transVive=tv; _rtCible=rt; _apPose(M); }\n  if(fini) c.prep[cle]=true;"
-    ],
-    [
-     "      var Ax = (_aP && _aP.sem === Cx.sem && _aP.ms === ms) ? _aP : (!window._ramHorsVue && _aS && ",
-     "      var Ax = (_aP && _aP.sem === Cx.sem && _aP.ms === ms) ? _aP : (_aS && "
-    ]
-   ]
-  }
+  "octets": 813340
  },
  "animation/repris/trace-lettres.js": {
   "source": "variantes/trace-lettres.js",

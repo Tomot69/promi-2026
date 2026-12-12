@@ -196,35 +196,12 @@ export interface Facade {
   /** l'aperçu reprend : `bg.__vif = true`, comme le `anime()` du prototype à CHAQUE reprise (sans lui, un aperçu arrêté une fois ne retrouve plus ce que Ramage a préparé) */
   apercuReprendre(cv: HTMLCanvasElement): void;
   /**
-   * C-368 (Tom, 11 déc. : « rends-le fluide dès le lancement et ensuite, comme tous les autres designs, comme le code est prévu ») — LE FILM DE LA POUSSE
-   * (v90–v91 : la plume de Ramage pousse au Studio, tracée d'avance par les Workers, une image neuve à chaque affichage ; validé alors) est le code du
-   * moteur qui rend Ramage fluide au Studio. v127 (C-009) l'avait éteint partout (`_ramFilmOff`) à cause de son disque sur la Toile de l'accueil.
-   * Il est rallumé tant que le Studio est ouvert (les réponses des Workers arrivent entre deux images : un rallumage le temps de chaque appel ne les
-   * couvrait pas), éteint à sa fermeture : la Toile de l'accueil reste celle de v127.
-   */
-  apercuFilm(on: boolean): void;
-  /** une plume de Ramage pousse dans l'aperçu (`_ramBouge` du moteur) — le relevé de l'iPhone (C-371 : le délai de la première) */
-  apercuPousse(): boolean;
-  /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
    * semis de l'autre famille. Sans elle, l'aperçu de Ramage reste FIGÉ (Tom, 9 déc. : « il est statique et pas animé »). `tDeb` : l'heure du
    * début de l'image (avant `apercuImage`).
    */
   apercuPreparer(cv: HTMLCanvasElement, tDeb: number): void;
-  /**
-   * C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite ») — la première plume de Ramage préparée AVANT l'ouverture du Studio, l'accueil au
-   * repos : le code de l'aperçu ouvert sur un autre monde — la composition de la famille de Ramage (`apercuCompose` : des graines, AUCUN peintre ne
-   * tourne : rien du monde de la Toile n'est peint, ses réglages ne sont pas touchés), puis sa première plume (`apercuPrepare`, le film de la pousse
-   * allumé le temps de l'appel ; ses Workers rendent leurs images ensuite). Vrai quand c'est prêt. L'ouverture garde cette composition (`apercuSemer`).
-   */
-  apercuPreparerRamage(cv: HTMLCanvasElement, l: number, h: number, budget: number): boolean;
-  /**
-   * C-372 (Tom, 12 déc. : « quand je change de mode puis reviens sur Ramage, ça saute un coup puis c'est fluide ») — on quitte Ramage : son arrivée se
-   * préparera de nouveau pendant qu'un autre monde est affiché (le `prepare` du Studio du prototype ne la faisait qu'une fois par composition ; ses
-   * plumes l'ont chassée de la réserve du moteur, qui n'en garde que quatre — au retour, le plumage d'avant paraissait, puis le bon d'un coup).
-   */
-  apercuReprepareRamage(cv: HTMLCanvasElement): void;
   /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
   apercuDoigt(pose: boolean): void;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
@@ -510,9 +487,7 @@ export function creerFacade(magasin: Magasin): Facade {
       const av = w['_shAllColored'];
       w['_shAllColored'] = true;
       c.__vif = true;
-      // C-371 : la composition de Ramage préparée au repos (à cette taille) est gardée ; le reste se compose de nouveau, comme à chaque ouverture
-      const pr = (c.__fam as { clair?: { pw?: number; ph?: number } } | null | undefined)?.clair;
-      c.__fam = pr?.pw === l && pr.ph === h ? { clair: pr } : null;
+      c.__fam = null;
       try {
         T.preview(cv, monde, l, h);
       } finally {
@@ -530,12 +505,6 @@ export function creerFacade(magasin: Magasin): Facade {
     },
     apercuReprendre(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = true;
-    },
-    apercuFilm(on) {
-      w['_ramFilmOff'] = !on;
-    },
-    apercuPousse() {
-      return !!w['_ramBouge'];
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
@@ -582,46 +551,6 @@ export function creerFacade(magasin: Magasin): Facade {
         if (reste < 2) return;
         if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
       }
-    },
-    apercuPreparerRamage(cv, l, h, budget) {
-      const T = toile();
-      const bg = cv as HTMLCanvasElement & {
-        __c?: unknown;
-        __vif?: boolean;
-        __fam?: { clair?: { pw?: number; ph?: number } } | null;
-      };
-      const pr = bg.__fam?.clair;
-      if (!(pr?.pw === l && pr.ph === h)) {
-        // le Studio est fermé : son aperçu d'avant ne sert plus (l'ouverture sème de nouveau) ; la famille de Ramage se compose à la taille du Studio
-        const dpr = T.vue().dpr || 2;
-        cv.width = Math.round(l * dpr);
-        cv.height = Math.round(h * dpr);
-        bg.__fam = {};
-        bg.__vif = true;
-        bg.__c = { pw: l, ph: h };
-        try {
-          T.apercuCompose(bg, 'ramage');
-        } finally {
-          delete bg.__c;
-        }
-        return false;
-      }
-      const av = w['_ramFilmOff'];
-      w['_ramFilmOff'] = false;
-      try {
-        return T.apercuPrepare(bg, 'ramage', budget);
-      } finally {
-        w['_ramFilmOff'] = av;
-      }
-    },
-    apercuReprepareRamage(cv) {
-      const bg = cv as HTMLCanvasElement & {
-        __c?: { prep?: Record<string, boolean> };
-        __fam?: Record<string, { prep?: Record<string, boolean> } | null> | null;
-      };
-      // le moteur relit `c.prep` à chaque préparation (`c.prep = c.prep || {}`) : on le remplace, sans les clés de Ramage
-      for (const c of [bg.__c, ...Object.values(bg.__fam ?? {})])
-        if (c?.prep) c.prep = Object.fromEntries(Object.entries(c.prep).filter(([k]) => !k.startsWith('ramage|')));
     },
     apercuDoigt(pose) {
       if (apercuLeve != null) horloge().annuleMinuteur(apercuLeve);

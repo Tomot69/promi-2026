@@ -21,7 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { noterMouvement, noterPremierePlume } from '../../animation/releve.ts';
+import { noterMouvement } from '../../animation/releve.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -87,12 +87,7 @@ export interface Studio {
   glisser(sens: 1 | -1): void;
 }
 
-export function monterStudio(
-  facade: Facade,
-  magasin: Magasin,
-  nav: Navigation,
-  repos: () => boolean = () => false,
-): Studio {
+export function monterStudio(facade: Facade, magasin: Magasin, nav: Navigation): Studio {
   const dv = facade.appareil();
   const ordre = Object.keys(MONDES_ORDRE);
   const sh = el('div', { id: 'studioScreen', class: 'ecran-liste ecran-studio', role: 'dialog' });
@@ -342,18 +337,12 @@ export function monterStudio(
     // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
     if (n > 2) facade.apercuPreparer(cv, tDeb);
     suivreMouvement(tDeb, tIm - tDeb, performance.now() - tIm);
-    // C-371 (R3) : le délai de la première plume de Ramage, sur l'iPhone
-    if (ramageDepuis != null && facade.apercuPousse()) {
-      noterPremierePlume(performance.now() - ramageDepuis);
-      ramageDepuis = null;
-    }
     horloge().image(pas);
   }
   // ── LE RELEVÉ DES MOUVEMENTS DE L'APERÇU (C-369, R3 : « Chantourné, au bout du deuxième mouvement et les suivants, le début saccade ») ──
   // À chaque mouvement neuf du cycle de l'aperçu, 1,2 s d'images : leur durée, et pour chacune le temps de l'image de l'aperçu et celui de ce qui se
   // prépare d'avance. Lu sur le Mac par `sh outils/releve-iphone.sh`. Rien n'est dessiné, rien ne change à l'écran.
   let mvMarque: string | null = null;
-  let ramageDepuis: number | null = null;
   let mvK = 0;
   let mv: {
     t0: number;
@@ -392,26 +381,8 @@ export function monterStudio(
     facade.apercuReprendre(cv);
     horloge().image(pas);
   }
-  function semer(m: string): void {
-    facade.apercuSemer(cv, m, largeurEcran(), hauteurEcran());
-  }
-
-  // ── C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite, encore une bonne latence ») — LA PREMIÈRE PLUME DE RAMAGE, PRÉPARÉE AU REPOS ──
-  // Son plumage puis le film de sa pousse demandent ≈ 5 s (banc) ; préparés à l'ouverture du Studio, ils n'étaient pas prêts quand on arrivait sur
-  // Ramage (le Studio de Tom s'ouvre sur Buvard, son voisin). L'accueil au repos (le même repos que la Pelote, R1), la famille de l'aperçu de Ramage se
-  // compose — des graines, aucun peintre : rien du monde de la Toile n'est peint — et sa première plume s'y prépare (le code de l'aperçu ouvert sur un
-  // autre monde). L'ouverture garde cette composition ; le reste se sème comme à chaque ouverture.
-  let rameePrete = false;
-  let avance: number | null = null;
-  function preparerAuRepos(): void {
-    avance = null;
-    if (G.ouvert() || rameePrete) return;
-    avance = horloge().minuteur(preparerAuRepos, 120);
-    if (!repos()) return;
-    if (facade.apercuPreparerRamage(cv, largeurEcran(), hauteurEcran(), 6)) rameePrete = true;
-  }
-  function relancerAuRepos(): void {
-    if (avance == null) avance = horloge().minuteur(preparerAuRepos, 120);
+  function semer(): void {
+    facade.apercuSemer(cv, monde(), largeurEcran(), hauteurEcran());
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) animer();
@@ -436,13 +407,11 @@ export function monterStudio(
 
   // ── CHANGER DE MONDE (le `setW` du prototype) ──
   function montrer(i: number): void {
-    if (monde() === 'ramage') facade.apercuReprepareRamage(cv);
     idx = (i + ordre.length) % ordre.length;
     mvK = 0;
     mv = null;
     premierNom = '';
     const m = monde();
-    ramageDepuis = m === 'ramage' ? performance.now() : null;
     // un monde de Ma Parole ! non acquis se montre, mais la Toile de l'accueil ne le prend pas
     if (!verrou(m)) magasin.choisirMonde(m);
     facade.apercuMonde(cv, m);
@@ -533,12 +502,10 @@ export function monterStudio(
     const i = ordre.indexOf(cur);
     idx = i < 0 ? 0 : i;
     premierNom = (NOMS_MONDES[monde()] ?? monde()) + (MONDES_ORDRE[monde()] ? TXT.premium : '');
-    ramageDepuis = monde() === 'ramage' ? performance.now() : null;
     poser();
     ajusterAuX(haut, titre, croix, croixG, false);
-    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit (C-371 : la famille de Ramage préparée au repos est gardée)
-    semer(monde());
-    rameePrete = false;
+    // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit
+    semer();
   });
   void document.fonts.ready.then(() => {
     if (!sh.hidden) ajusterAuX(haut, titre, croix, croixG, false);
@@ -554,7 +521,6 @@ export function monterStudio(
     horloge().image(() => {
       ajusterAuX(haut, titre, croix, croixG, false);
     });
-    facade.apercuFilm(true);
     animer();
     if (prepNoms == null) prepNoms = horloge().minuteur(preparerNom, PREP_NOMS_DEBUT);
   }
@@ -655,12 +621,9 @@ export function monterStudio(
     if (prepNoms != null) horloge().annuleMinuteur(prepNoms);
     prepNoms = null;
     arreter();
-    facade.apercuFilm(false);
-    relancerAuRepos();
     sh.classList.remove('show');
     G.fermer();
   }
-  relancerAuRepos();
   nav.poser('studio', () => {
     ouvrir();
   });

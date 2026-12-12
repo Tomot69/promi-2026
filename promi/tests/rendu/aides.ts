@@ -142,8 +142,8 @@ export async function prototype(page: Page, ls: Record<string, string>): Promise
   if (x[0] !== x[1]) throw new Error(`le prototype : la taille du X n'est pas celle des titres (${JSON.stringify(x)})`);
 }
 
-export async function vraieApp(page: Page, ls: Record<string, string>, pilote?: number, plus = ''): Promise<void> {
-  await page.goto(`http://127.0.0.1:5180/?banc=1${pilote != null ? `&pilote=${String(pilote)}` : ''}${plus}`);
+export async function vraieApp(page: Page, ls: Record<string, string>, pilote?: number): Promise<void> {
+  await page.goto(`http://127.0.0.1:5180/?banc=1${pilote != null ? `&pilote=${String(pilote)}` : ''}`);
   await page.waitForFunction(() => !!(window as unknown as { __promi?: unknown }).__promi);
   await page.evaluate(async (ls) => {
     const p = (window as unknown as { __promi: { magasin: { importer(x: unknown): void }; demarrer(): Promise<void> } })

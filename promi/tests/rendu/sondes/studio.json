@@ -50,18 +50,8 @@
     "defaut": "le tracé ne prépare plus rien : les lettres du nom se calculent au glissement"
   },
   {
-    "nom": "studio-ramage-sec",
-    "test": "Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’arrivée (C-368)",
-    "defaut": "le film de la pousse reste éteint au Studio : la plume arrive d’un coup"
-  },
-  {
-    "nom": "studio-ramage-repos",
-    "test": "la première plume de Ramage se prépare sur l’accueil au repos : un glissé depuis Buvard, elle part tout de suite (C-371)",
-    "defaut": "rien ne se prépare au repos : la première plume se prépare à l’ouverture du Studio"
-  },
-  {
-    "nom": "studio-ramage-retour",
-    "test": "retour sur Ramage après un autre monde : aucune plume d’un coup (C-372)",
-    "defaut": "au retour sur Ramage, la plume arrive d’un coup (le film de la pousse éteint)"
+    "nom": "studio-ramage-cercle",
+    "test": "Ramage au Studio : aucun cercle, chaque plume arrive en une image (C-373)",
+    "defaut": "le film de la pousse rallumé : la plume pousse dans un cercle qui grandit"
   }
 ]

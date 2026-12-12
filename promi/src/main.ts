@@ -160,15 +160,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     partager = monterPartager(facade, magasin, nav, { pelote: () => aura?.pelote() ?? null });
-    // C-371 : la première plume de Ramage se prépare au repos, une fois la Pelote prête (l'Aura d'abord : ses Workers relancent la Toile, qui ne vit plus
-    // au repos 5 s après chaque réponse) ; le banc ne la prépare que quand un test le demande (`&ramage=1`, comme `&pelote=1`)
-    const ramage = q.get('banc') == null || q.get('ramage') === '1';
-    studio = monterStudio(
-      facade,
-      magasin,
-      nav,
-      () => ramage && repos() && (q.get('banc') != null || !!aura?.pelote().avance().prete),
-    );
+    studio = monterStudio(facade, magasin, nav);
     fiche = monterFiche(facade, magasin, nav);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
