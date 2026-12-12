@@ -1,94 +1,94 @@
 {
-  "moteur/repris/promi-moteur.js": {
-    "source": "promi-moteur.js",
-    "sha256": "432af7681b3a23f097f3ef238d82694d6e58ea13f382cbf4173596f44b7979b4",
-    "octets": 813340,
-    "ecart": {
-      "decision": "C-371 (Tom, 11 déc. 2026 : « que ça se lance direct, comme tous les autres mondes ») : au Studio, la pousse d'une plume de Ramage part dès que son film, au rythme de calcul mesuré, sera revenu des Workers avant que la lecture n'en atteigne la dernière image — la règle de v92, jusqu'ici réservée à la Toile (avant : le film entier, ≈ 3,5 s au banc) ; une image en retard fait tenir la lecture. La Toile de l'accueil ne change pas (son film est éteint depuis v127).",
-      "sha256": "3fd4c125c29eb381d6cd63c0bd2787dd3a213277f275b84c894ac9694d981125",
-      "remplacements": [
-        [
-          "if (!F.nT) return false;   /* C-371 : la règle de v92 vaut aussi au Studio */",
-          "if (!window._ramToileAp || !F.nT) return false;"
-        ],
-        [
-          "if (!F || F.fini) return true; if (F.worker) return !window._ramToileAp && _filmAssez(F);",
-          "if (!F || F.fini) return true; if (F.worker) return false;"
-        ],
-        [
-          "|| !!(e.film && _filmAssez(e.film) && e.film.de === _aS); }",
-          "|| !!(e.film && e.film.fini && e.film.de === _aS); }"
-        ]
-      ]
-    }
-  },
-  "animation/repris/trace-lettres.js": {
-    "source": "variantes/trace-lettres.js",
-    "sha256": "29d621d944a78ba80ae1cf73f54e114ba94139a8afdd6de0fd00212fde9c7ee1",
-    "octets": 152832
-  },
-  "animation/repris/trace-chemins-gilbert.js": {
-    "source": "variantes/trace-chemins-gilbert.js",
-    "sha256": "babd5edff227b7165e3d637bb3b38ad834b2625fb1719727d91ffba330f6b936",
-    "octets": 128263
-  },
-  "animation/repris/trace-chemins-atkinson.js": {
-    "source": "variantes/trace-chemins-atkinson.js",
-    "sha256": "3f52d09d94c6f655b32f8edcc3126111bfab2c38d0f32409ef9e89cdfb687a5b",
-    "octets": 157577
-  },
-  "animation/repris/trace-chemins-promilate.js": {
-    "source": "variantes/trace-chemins-promilate.js",
-    "sha256": "0197437f7d971805e2268ccc26d968ec38e019956f18f8eeeb8c22df2da20685",
-    "octets": 37094
-  },
-  "animation/repris/flaques.js": {
-    "source": "variantes/flaques.js",
-    "sha256": "b8d4853b0095f641e2f39eb4b66edcffb58a336f29620f8abff0676962da55eb",
-    "octets": 40696
-  },
-  "animation/repris/pinceaux-traces.json": {
-    "source": "app.html#lot-PINCEAU-data",
-    "sha256": "f6bf59b62958bc7ba9a2e7177c06455ab40d176fbe003a759cc5528c41a616c4",
-    "octets": 68065
-  },
-  "moteur/repris/pelote-moteur.js": {
-    "source": "app.html#lot-AURA-PELOTE-MOTEUR",
-    "sha256": "84dbd8f4d957fea15a66a01c09f9301f3962a0bbbd3c2e16a20afc055091c760",
-    "octets": 205388,
-    "ecart": {
-      "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique. — C-363 (Tom, 9 déc. 2026 : « oui pour ta variante », puis « remets la surface douce ») : au bord de la Pelote (au-delà de 0,90 R) la règle de v137–v138 reste (la couleur de l'intérieur éclairé), SAUF si le reflet vient d'une île ou si le pixel en est une : alors la couleur du poil du pixel lui-même — une dalle n'y est plus reflétée. Une couleur d'île porte une marque dans la table des couleurs (le bit faible de son bleu, 1/255). Dans les deux rendus ; rien d'autre. — C-370 (Tom, 10 déc. 2026 : « oui, comme proposé ») : `semisIles` lit `opt.places` — une île déplacée au doigt garde sa place (sa direction, k par k) ; sans `places`, le semis est le même. L'envoi partiel des poils à la carte graphique (v141, les plages `__sal`) porte aussi leur couleur (`ci`) : une île déplacée ne renvoie que les poils qu'elle touche ; pour une caresse (la couleur inchangée), les mêmes valeurs.",
-      "sha256": "ec702302cd5795b29851e1b8ff377e611cdb3a06dae655e522f6a764b4d66c8c",
-      "remplacements": [
-        [
-          "var D=2, DENS=D, TAU=6.283185307179586;",
-          "var D=2, TAU=6.283185307179586;"
-        ],
-        [
-          "function peint(cv,o){\n  var D=o.dens>0?o.dens:DENS;   /* C-359 (Tom, 3 déc. 2026) : le réglage de taille du canevas — la densité ; seule l'image nette du partage le pose */\n",
-          "function peint(cv,o){\n"
-        ],
-        [
-          "    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&mod(floor(f.b*255.0+0.5),2.0)>0.5)||(g.a>0.0&&mod(floor(g.b*255.0+0.5),2.0)>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',",
-          "    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',"
-        ],
-        [
-          "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — le bit faible de son bleu la marque (COL) */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&(_bF[_fo+2]&1))||(_bF[_fs+3]&&(_bF[_fs+2]&1))) continue;\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }",
-          "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }"
-        ],
-        [
-          "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */\n  /* C-363 (Tom, 9 déc. 2026) : une couleur d'île porte la marque — le bit faible de son bleu (1/255, invisible) ; le sol et les cellules vides ne la portent pas. Le bord de la Pelote ne reflète jamais une île. */\n  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0, i8=!!TR.iles&&c8>=1&&c8<NCOL; COL[q8]=(i8?(COL[q8]|0x10000):(COL[q8]&0xFEFFFF))>>>0; }",
-          "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */"
-        ],
-        [
-          "  if(n<=0) return IL;\n  var _PL=opt.places||[];   /* C-370 (Tom, 10 déc. 2026) : une île déplacée au doigt garde SA place ; les autres, et les neuves, se posent comme avant */\n  IL.push({c:_o_nrm(_PL[0]||C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});\n  for(k=1;k<n;k++){\n    if(_PL[k]){ IL.push({c:_o_nrm(_PL[k]), r:R*(0.88+_o_h(k*97+11)*0.30), ci:(_o_h(k*31+7)*4)|0, ph:1+k}); continue; }\n",
-          "  if(n<=0) return IL;\n  IL.push({c:_o_nrm(C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});\n  for(k=1;k<n;k++){\n"
-        ],
-        [
-          "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0;\n          var _ci=_ST.ci[_i], _s0=0; if(_ci>=E.NCOL){ _s0=E.TDL[_ci-E.NCOL]; _ci=E.NCOL; } _X[_i*9]=_ci; _X[_i*9+1]=_s0; }   /* C-370 (Tom, 10 déc. 2026) : une île déplacée change la couleur de ses poils — elle part aussi, plage par plage */\n",
-          "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0; }\n"
-        ]
-      ]
-    }
+ "moteur/repris/promi-moteur.js": {
+  "source": "promi-moteur.js",
+  "sha256": "432af7681b3a23f097f3ef238d82694d6e58ea13f382cbf4173596f44b7979b4",
+  "octets": 813340,
+  "ecart": {
+   "decision": "C-371 (Tom, 11 déc. 2026 : « que ça se lance direct, comme tous les autres mondes ») : au Studio, la pousse d'une plume de Ramage part dès que son film, au rythme de calcul mesuré, sera revenu des Workers avant que la lecture n'en atteigne la dernière image — la règle de v92, jusqu'ici réservée à la Toile (avant : le film entier, ≈ 3,5 s au banc) ; une image en retard fait tenir la lecture. La Toile de l'accueil ne change pas (son film est éteint depuis v127).",
+   "sha256": "3fd4c125c29eb381d6cd63c0bd2787dd3a213277f275b84c894ac9694d981125",
+   "remplacements": [
+    [
+     "if (!F.nT) return false;   /* C-371 : la règle de v92 vaut aussi au Studio */",
+     "if (!window._ramToileAp || !F.nT) return false;"
+    ],
+    [
+     "if (!F || F.fini) return true; if (F.worker) return !window._ramToileAp && _filmAssez(F);",
+     "if (!F || F.fini) return true; if (F.worker) return false;"
+    ],
+    [
+     "|| !!(e.film && _filmAssez(e.film) && e.film.de === _aS); }",
+     "|| !!(e.film && e.film.fini && e.film.de === _aS); }"
+    ]
+   ]
   }
+ },
+ "animation/repris/trace-lettres.js": {
+  "source": "variantes/trace-lettres.js",
+  "sha256": "29d621d944a78ba80ae1cf73f54e114ba94139a8afdd6de0fd00212fde9c7ee1",
+  "octets": 152832
+ },
+ "animation/repris/trace-chemins-gilbert.js": {
+  "source": "variantes/trace-chemins-gilbert.js",
+  "sha256": "babd5edff227b7165e3d637bb3b38ad834b2625fb1719727d91ffba330f6b936",
+  "octets": 128263
+ },
+ "animation/repris/trace-chemins-atkinson.js": {
+  "source": "variantes/trace-chemins-atkinson.js",
+  "sha256": "3f52d09d94c6f655b32f8edcc3126111bfab2c38d0f32409ef9e89cdfb687a5b",
+  "octets": 157577
+ },
+ "animation/repris/trace-chemins-promilate.js": {
+  "source": "variantes/trace-chemins-promilate.js",
+  "sha256": "0197437f7d971805e2268ccc26d968ec38e019956f18f8eeeb8c22df2da20685",
+  "octets": 37094
+ },
+ "animation/repris/flaques.js": {
+  "source": "variantes/flaques.js",
+  "sha256": "b8d4853b0095f641e2f39eb4b66edcffb58a336f29620f8abff0676962da55eb",
+  "octets": 40696
+ },
+ "animation/repris/pinceaux-traces.json": {
+  "source": "app.html#lot-PINCEAU-data",
+  "sha256": "f6bf59b62958bc7ba9a2e7177c06455ab40d176fbe003a759cc5528c41a616c4",
+  "octets": 68065
+ },
+ "moteur/repris/pelote-moteur.js": {
+  "source": "app.html#lot-AURA-PELOTE-MOTEUR",
+  "sha256": "84dbd8f4d957fea15a66a01c09f9301f3962a0bbbd3c2e16a20afc055091c760",
+  "octets": 205388,
+  "ecart": {
+   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique. — C-363 (Tom, 9 déc. 2026 : « oui pour ta variante », puis « remets la surface douce ») : au bord de la Pelote (au-delà de 0,90 R) la règle de v137–v138 reste (la couleur de l'intérieur éclairé), SAUF si le reflet vient d'une île ou si le pixel en est une : alors la couleur du poil du pixel lui-même — une dalle n'y est plus reflétée. Une couleur d'île porte une marque dans la table des couleurs (le bit faible de son bleu, 1/255). Dans les deux rendus ; rien d'autre. — C-370 (Tom, 10 déc. 2026 : « oui, comme proposé ») : `semisIles` lit `opt.places` — une île déplacée au doigt garde sa place (sa direction, k par k) ; sans `places`, le semis est le même. L'envoi partiel des poils à la carte graphique (v141, les plages `__sal`) porte aussi leur couleur (`ci`) : une île déplacée ne renvoie que les poils qu'elle touche ; pour une caresse (la couleur inchangée), les mêmes valeurs.",
+   "sha256": "ec702302cd5795b29851e1b8ff377e611cdb3a06dae655e522f6a764b4d66c8c",
+   "remplacements": [
+    [
+     "var D=2, DENS=D, TAU=6.283185307179586;",
+     "var D=2, TAU=6.283185307179586;"
+    ],
+    [
+     "function peint(cv,o){\n  var D=o.dens>0?o.dens:DENS;   /* C-359 (Tom, 3 déc. 2026) : le réglage de taille du canevas — la densité ; seule l'image nette du partage le pose */\n",
+     "function peint(cv,o){\n"
+    ],
+    [
+     "    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&mod(floor(f.b*255.0+0.5),2.0)>0.5)||(g.a>0.0&&mod(floor(g.b*255.0+0.5),2.0)>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',",
+     "    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',"
+    ],
+    [
+     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — le bit faible de son bleu la marque (COL) */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&(_bF[_fo+2]&1))||(_bF[_fs+3]&&(_bF[_fs+2]&1))) continue;\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }",
+     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }"
+    ],
+    [
+     "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */\n  /* C-363 (Tom, 9 déc. 2026) : une couleur d'île porte la marque — le bit faible de son bleu (1/255, invisible) ; le sol et les cellules vides ne la portent pas. Le bord de la Pelote ne reflète jamais une île. */\n  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0, i8=!!TR.iles&&c8>=1&&c8<NCOL; COL[q8]=(i8?(COL[q8]|0x10000):(COL[q8]&0xFEFFFF))>>>0; }",
+     "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */"
+    ],
+    [
+     "  if(n<=0) return IL;\n  var _PL=opt.places||[];   /* C-370 (Tom, 10 déc. 2026) : une île déplacée au doigt garde SA place ; les autres, et les neuves, se posent comme avant */\n  IL.push({c:_o_nrm(_PL[0]||C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});\n  for(k=1;k<n;k++){\n    if(_PL[k]){ IL.push({c:_o_nrm(_PL[k]), r:R*(0.88+_o_h(k*97+11)*0.30), ci:(_o_h(k*31+7)*4)|0, ph:1+k}); continue; }\n",
+     "  if(n<=0) return IL;\n  IL.push({c:_o_nrm(C), r:R*(0.92+_o_h(3)*0.22), ci:0, ph:1});\n  for(k=1;k<n;k++){\n"
+    ],
+    [
+     "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0;\n          var _ci=_ST.ci[_i], _s0=0; if(_ci>=E.NCOL){ _s0=E.TDL[_ci-E.NCOL]; _ci=E.NCOL; } _X[_i*9]=_ci; _X[_i*9+1]=_s0; }   /* C-370 (Tom, 10 déc. 2026) : une île déplacée change la couleur de ses poils — elle part aussi, plage par plage */\n",
+     "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0; }\n"
+    ]
+   ]
+  }
+ }
 }

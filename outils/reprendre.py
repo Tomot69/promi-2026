@@ -17,9 +17,23 @@ PIECES = {
   'variantes/flaques.js': 'promi/src/animation/repris/flaques.js',
 }
 man, diff = {}, []
+# ⚑ C-371 (Tom, 11 déc. 2026) — un écart nommé du moteur de la Toile, comme celui de la Pelote (C-359, plus bas) : ses remplacements, déclarés dans
+# repris.json (chacun une seule fois dans la pièce d'origine), appliqués à la pièce donnent la copie. Rien d'autre ne peut changer.
+try: _ecarts = {k: v.get('ecart') for k, v in json.load(open('promi/src/repris.json', encoding='utf-8')).items()}
+except Exception: _ecarts = {}
 for src, dst in PIECES.items():
     b = open(src, 'rb').read(); h = hashlib.sha256(b).hexdigest()
-    man[dst.replace('promi/src/', '')] = {'source': src, 'sha256': h, 'octets': len(b)}
+    cle = dst.replace('promi/src/', '')
+    man[cle] = {'source': src, 'sha256': h, 'octets': len(b)}
+    e = _ecarts.get(cle)
+    if e:
+        t = b.decode('utf-8')
+        for neuf, ancien in e['remplacements']:
+            assert t.count(ancien) == 1, 'écart : « %s » doit paraître une fois dans la pièce' % ancien[:40]
+            t = t.replace(ancien, neuf)
+        b = t.encode('utf-8')
+        e['sha256'] = hashlib.sha256(b).hexdigest()
+        man[cle]['ecart'] = e
     if not os.path.exists(dst) or open(dst, 'rb').read() != b:
         diff.append(dst)
         if '--verifie' not in sys.argv: os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(src, dst)
