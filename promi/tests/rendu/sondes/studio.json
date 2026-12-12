@@ -58,5 +58,10 @@
     "nom": "studio-ramage-latence",
     "test": "Ramage depuis Buvard, après 5 s : la première plume part vite (C-375)",
     "defaut": "la préparation de Ramage n'a que ce qui reste du budget de l'image : sa première plume part 4 à 5 s après l'arrivée"
+  },
+  {
+    "nom": "studio-ramage-repos",
+    "test": "la première plume de Ramage se prépare sur l’accueil au repos : un glissé 0,5 s après l’ouverture, elle part tout de suite (C-375)",
+    "defaut": "rien ne se prépare au repos : la première plume se prépare à l’ouverture du Studio"
   }
 ]

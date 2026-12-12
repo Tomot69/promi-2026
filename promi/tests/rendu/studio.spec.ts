@@ -24,7 +24,7 @@ const ETAT = `${P_}.studio().etat()`;
 
 async function ouvrirApp(
   browser: Browser,
-  o: { theme?: 'clair' | 'sombre'; invite?: boolean } = {},
+  o: { theme?: 'clair' | 'sombre'; invite?: boolean; ramage?: boolean } = {},
 ): Promise<{ pg: Page; fermer: () => Promise<void> }> {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
   const pg = await ctx.newPage();
@@ -34,7 +34,7 @@ async function ouvrirApp(
   };
   if (o.invite === false) ls['promi_studio_glisse'] = '1';
   else delete ls['promi_studio_glisse'];
-  await vraieApp(pg, ls);
+  await vraieApp(pg, ls, undefined, o.ramage ? '&ramage=1' : '');
   // les images de l'aperçu, comptées à la porte du moteur
   await pg.evaluate(() => {
     const w = window as unknown as { __apercu: number; Toile: { apercuImage: (...a: unknown[]) => unknown } };
@@ -672,6 +672,45 @@ test('Ramage depuis Buvard, après 5 s : la première plume part vite (C-375)', 
     expect(r.bouge, 'elle part vite (au banc 0,4 s ; sans le minimum, 3,8 à 5,6 s)').toBeLessThan(1500);
     // le « cercle de lumière » (Tom, sur 1c74ee0) : une première plume dont le film se calcule après l'arrivée découvre, dans son disque qui grandit,
     // un papier plus clair que celui de l'écran (au banc jusqu'à 2 400 pixels, +5,5 niveaux) ; préparée d'avance, non (moyenne ≤ 3 niveaux)
+    expect(
+      r.papier > 1000 && r.moyenne > 3,
+      `aucun disque plus clair (${String(r.papier)} pixels, ${r.moyenne.toFixed(1)} niveaux)`,
+    ).toBe(false);
+  } finally {
+    await fermer();
+  }
+});
+
+/**
+ * C-375 suite (Tom, 12 déc., sur fda4339 : « parfait c'est fluide, ancre-le ; mais le premier mouvement ne part pas tout de suite »). Son chemin, lu
+ * dans le relevé de l'iPhone : le Studio ouvert 2 s après le lancement, un glissé vers Ramage aussitôt — la préparation du Studio n'a pas le temps.
+ * Comme le prototype, la première plume de Ramage se prépare aussi sur l'accueil au repos (C-371, sans l'écart du moteur de C-372) : son film est prêt
+ * avant l'ouverture. Au banc : la préparation faite, un glissé 0,5 s après l'ouverture, la première plume part en 0,45 s, sans disque plus clair.
+ * Sonde : rien ne se prépare au repos.
+ */
+test('la première plume de Ramage se prépare sur l’accueil au repos : un glissé 0,5 s après l’ouverture, elle part tout de suite (C-375)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false, ramage: true });
+  try {
+    if (sonde('studio-ramage-repos')) await pg.evaluate(`${P_}.facade.apercuPreparerRamage = () => false`);
+    await pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
+    // la préparation au repos : son film revenu des Workers (sous la sonde, jamais : on attend au plus 30 s)
+    await pg
+      .waitForFunction(
+        () => {
+          const F = (window as unknown as { _ramFL?: Array<{ fini: boolean }> })._ramFL ?? [];
+          return !!F.at(-1)?.fini;
+        },
+        undefined,
+        { timeout: 30000, polling: 250 },
+      )
+      .catch(() => undefined);
+    const r = await premierePlume(pg, 500);
+    console.log('C-375 première plume après la préparation au repos', JSON.stringify(r));
+    expect(r.bouge, 'une plume part').toBeGreaterThanOrEqual(0);
+    expect(r.bouge, 'elle part tout de suite (au banc 0,45 s ; sans la préparation au repos, 3,5 s)').toBeLessThan(800);
     expect(
       r.papier > 1000 && r.moyenne > 3,
       `aucun disque plus clair (${String(r.papier)} pixels, ${r.moyenne.toFixed(1)} niveaux)`,

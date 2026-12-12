@@ -203,8 +203,8 @@ export interface Facade {
    * couvrait pas), éteint à sa fermeture : la Toile de l'accueil reste celle de v127.
    */
   apercuFilm(on: boolean): void;
-  /** les pousses jouées par un film depuis le chargement (`_ramFilmUse` du moteur) — le relevé de l'iPhone */
-  apercuFilms(): number;
+  /** une plume de Ramage pousse dans l'aperçu (`_ramBouge` du moteur) — le relevé de l'iPhone (C-371 : le délai de la première) */
+  apercuPousse(): boolean;
   /**
    * CE QUI SE PRÉPARE D'AVANCE, dans le temps qui reste à l'image (le `prepare` du Studio du prototype, v75, v89, v91, v162 — porté tel quel) :
    * l'arrivée de Ramage et de Volubilis (les deux mondes qui ne savent pas la montrer tout de suite), l'événement suivant de Ramage affiché, le
@@ -212,6 +212,13 @@ export interface Facade {
    * début de l'image (avant `apercuImage`).
    */
   apercuPreparer(cv: HTMLCanvasElement, tDeb: number): void;
+  /**
+   * C-371 (Tom, 11 déc. : « ça ne se lance pas encore tout de suite ») — la première plume de Ramage préparée AVANT l'ouverture du Studio, l'accueil au
+   * repos : le code de l'aperçu ouvert sur un autre monde — la composition de la famille de Ramage (`apercuCompose` : des graines, AUCUN peintre ne
+   * tourne : rien du monde de la Toile n'est peint, ses réglages ne sont pas touchés), puis sa première plume (`apercuPrepare`, le film de la pousse
+   * allumé le temps de l'appel ; ses Workers rendent leurs images ensuite). Vrai quand c'est prêt. L'ouverture garde cette composition (`apercuSemer`).
+   */
+  apercuPreparerRamage(cv: HTMLCanvasElement, l: number, h: number, budget: number): boolean;
   /** v162 (C-175) — un doigt posé sur le Studio : sous Ramage, Mascaret, Chantourné, Guingois, rien ne se prépare (le moteur lit `_apDoigt`) */
   apercuDoigt(pose: boolean): void;
   /** l'aperçu passe au monde `monde`, mêmes graines (`Toile.repaintWorld`) */
@@ -495,12 +502,14 @@ export function creerFacade(magasin: Magasin): Facade {
       const dpr = T.vue().dpr || 2;
       cv.width = Math.round(l * dpr);
       cv.height = Math.round(h * dpr);
-      const c = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: unknown; __c?: unknown; __ramPret?: boolean };
+      const c = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: unknown; __c?: unknown };
       const av = w['_shAllColored'];
       w['_shAllColored'] = true;
       c.__vif = true;
-      c.__fam = null;
-      c.__ramPret = false;
+      // C-371 : la composition de Ramage préparée au repos (à cette taille) est gardée ; le reste se compose de nouveau, comme à chaque ouverture
+      const pr = (c.__fam as { clair?: { pw?: number; ph?: number } } | null | undefined)?.clair;
+      c.__fam = pr?.pw === l && pr.ph === h ? { clair: pr } : null;
+      (c as { __ramPret?: boolean }).__ramPret = false;
       try {
         T.preview(cv, monde, l, h);
       } finally {
@@ -522,8 +531,8 @@ export function creerFacade(magasin: Magasin): Facade {
     apercuFilm(on) {
       w['_ramFilmOff'] = !on;
     },
-    apercuFilms() {
-      return Number(w['_ramFilmUse'] ?? 0);
+    apercuPousse() {
+      return !!w['_ramBouge'];
     },
     apercuArreter(cv) {
       (cv as HTMLCanvasElement & { __vif?: boolean }).__vif = false;
@@ -575,6 +584,37 @@ export function creerFacade(magasin: Magasin): Facade {
         const reste = 10 - ecoule();
         if (reste < 2) return;
         if (!T.apercuPrepare(bg, m, Math.min(6, reste))) return;
+      }
+    },
+    apercuPreparerRamage(cv, l, h, budget) {
+      const T = toile();
+      const bg = cv as HTMLCanvasElement & {
+        __c?: unknown;
+        __vif?: boolean;
+        __fam?: { clair?: { pw?: number; ph?: number } } | null;
+      };
+      const pr = bg.__fam?.clair;
+      if (!(pr?.pw === l && pr.ph === h)) {
+        // le Studio est fermé : son aperçu d'avant ne sert plus (l'ouverture sème de nouveau) ; la famille de Ramage se compose à la taille du Studio
+        const dpr = T.vue().dpr || 2;
+        cv.width = Math.round(l * dpr);
+        cv.height = Math.round(h * dpr);
+        bg.__fam = {};
+        bg.__vif = true;
+        bg.__c = { pw: l, ph: h };
+        try {
+          T.apercuCompose(bg, 'ramage');
+        } finally {
+          delete bg.__c;
+        }
+        return false;
+      }
+      const av = w['_ramFilmOff'];
+      w['_ramFilmOff'] = false;
+      try {
+        return T.apercuPrepare(bg, 'ramage', budget);
+      } finally {
+        w['_ramFilmOff'] = av;
       }
     },
     apercuDoigt(pose) {
