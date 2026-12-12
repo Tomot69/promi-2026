@@ -21,7 +21,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { prixDesign } from '../../metier/achats.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
-import { noterMouvement, noterPremierePlume } from '../../animation/releve.ts';
+import { noterMouvement } from '../../animation/releve.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
@@ -342,18 +342,12 @@ export function monterStudio(
     // ce qui se prépare d'avance, dans le temps qui reste à l'image (le `prepare` du prototype) : sans lui, Ramage reste figé
     if (n > 2) facade.apercuPreparer(cv, tDeb);
     suivreMouvement(tDeb, tIm - tDeb, performance.now() - tIm);
-    // C-371 (R3) : le délai de la première plume de Ramage, sur l'iPhone
-    if (ramageDepuis != null && facade.apercuPousse()) {
-      noterPremierePlume(performance.now() - ramageDepuis);
-      ramageDepuis = null;
-    }
     horloge().image(pas);
   }
   // ── LE RELEVÉ DES MOUVEMENTS DE L'APERÇU (C-369, R3 : « Chantourné, au bout du deuxième mouvement et les suivants, le début saccade ») ──
   // À chaque mouvement neuf du cycle de l'aperçu, 1,2 s d'images : leur durée, et pour chacune le temps de l'image de l'aperçu et celui de ce qui se
   // prépare d'avance. Lu sur le Mac par `sh outils/releve-iphone.sh`. Rien n'est dessiné, rien ne change à l'écran.
   let mvMarque: string | null = null;
-  let ramageDepuis: number | null = null;
   let mvK = 0;
   let mv: {
     t0: number;
@@ -362,6 +356,7 @@ export function monterStudio(
     im: number;
     prep: number;
     lentes: Array<[number, number, number, number]>;
+    films: number;
   } | null = null;
   function suivreMouvement(t: number, msIm: number, msPrep: number): void {
     const m = facade.apercuCycle(cv);
@@ -373,14 +368,14 @@ export function monterStudio(
       mv.prep = Math.max(mv.prep, msPrep);
       if (dt > 33.4 && mv.lentes.length < 6) mv.lentes.push([t - mv.t0, dt, msIm, msPrep]);
       if (t - mv.t0 > 1200) {
-        noterMouvement(monde(), mvK, mv.dts, mv.im, mv.prep, mv.lentes);
+        noterMouvement(monde(), mvK, mv.dts, mv.im, mv.prep, mv.lentes, facade.apercuFilms() - mv.films);
         mv = null;
       }
     }
     if (m !== mvMarque) {
       if (mvMarque !== null && m !== null) {
         mvK++;
-        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lentes: [] };
+        mv = { t0: t, dernier: t, dts: [], im: 0, prep: 0, lentes: [], films: facade.apercuFilms() };
       }
       mvMarque = m;
     }
@@ -441,7 +436,6 @@ export function monterStudio(
     mv = null;
     premierNom = '';
     const m = monde();
-    ramageDepuis = m === 'ramage' ? performance.now() : null;
     // un monde de Ma Parole ! non acquis se montre, mais la Toile de l'accueil ne le prend pas
     if (!verrou(m)) magasin.choisirMonde(m);
     facade.apercuMonde(cv, m);
@@ -532,7 +526,6 @@ export function monterStudio(
     const i = ordre.indexOf(cur);
     idx = i < 0 ? 0 : i;
     premierNom = (NOMS_MONDES[monde()] ?? monde()) + (MONDES_ORDRE[monde()] ? TXT.premium : '');
-    ramageDepuis = monde() === 'ramage' ? performance.now() : null;
     poser();
     ajusterAuX(haut, titre, croix, croixG, false);
     // on sème UNE fois par ouverture (semer compose une autre Toile), puis l'aperçu vit (C-371 : la famille de Ramage préparée au repos est gardée)

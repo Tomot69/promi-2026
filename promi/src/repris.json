@@ -2,25 +2,7 @@
  "moteur/repris/promi-moteur.js": {
   "source": "promi-moteur.js",
   "sha256": "432af7681b3a23f097f3ef238d82694d6e58ea13f382cbf4173596f44b7979b4",
-  "octets": 813340,
-  "ecart": {
-   "decision": "C-371 (Tom, 11 déc. 2026 : « que ça se lance direct, comme tous les autres mondes ») : au Studio, la pousse d'une plume de Ramage part dès que son film, au rythme de calcul mesuré, sera revenu des Workers avant que la lecture n'en atteigne la dernière image — la règle de v92, jusqu'ici réservée à la Toile (avant : le film entier, ≈ 3,5 s au banc) ; une image en retard fait tenir la lecture. La Toile de l'accueil ne change pas (son film est éteint depuis v127).",
-   "sha256": "3fd4c125c29eb381d6cd63c0bd2787dd3a213277f275b84c894ac9694d981125",
-   "remplacements": [
-    [
-     "if (!F.nT) return false;   /* C-371 : la règle de v92 vaut aussi au Studio */",
-     "if (!window._ramToileAp || !F.nT) return false;"
-    ],
-    [
-     "if (!F || F.fini) return true; if (F.worker) return !window._ramToileAp && _filmAssez(F);",
-     "if (!F || F.fini) return true; if (F.worker) return false;"
-    ],
-    [
-     "|| !!(e.film && _filmAssez(e.film) && e.film.de === _aS); }",
-     "|| !!(e.film && e.film.fini && e.film.de === _aS); }"
-    ]
-   ]
-  }
+  "octets": 813340
  },
  "animation/repris/trace-lettres.js": {
   "source": "variantes/trace-lettres.js",

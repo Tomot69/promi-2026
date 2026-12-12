@@ -489,50 +489,6 @@ test('Ramage, au Studio, pousse ses plumes par le film de la pousse, dès l’ar
 });
 
 /**
- * C-371 (Tom, 11 déc. : « que ça se lance direct, comme tous les autres mondes ») — ÉCART NOMMÉ DU MOTEUR (src/repris.json) : au Studio, la pousse d'une
- * plume de Ramage part dès que les premières images de son film sont revenues des Workers, la lecture tenant sur une image pas encore revenue (v92, la
- * règle de la Toile) ; avant, elle attendait le film entier (≈ 3,5 s au banc). Arrivé sur Ramage 300 ms après l'ouverture du Studio : la première plume
- * part AVANT que son film soit fini, et elle pousse toujours sur plusieurs images.
- */
-test('Ramage part sans attendre que le film de sa plume soit fini (C-371)', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
-  try {
-    if (sonde('studio-ramage-film-entier'))
-      await pg.evaluate(() => {
-        Object.defineProperty(window, '_ramToileAp', { configurable: true, get: () => true, set: () => undefined });
-      });
-    await ouvrirStudio(pg);
-    const r = (await pg.evaluate(() => {
-      return new Promise((ok) => {
-        const w = window as unknown as {
-          _ramBouge?: boolean;
-          _ramFL?: Array<{ fini: boolean; n: number; nT: number; enJeu?: boolean }>;
-        };
-        (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
-        const t0 = performance.now();
-        const pas = (): void => {
-          const now = performance.now() - t0;
-          if (w._ramBouge) {
-            const F = (w._ramFL ?? []).find((f) => f.enJeu); // le film de la plume qui pousse (le suivant se calcule déjà)
-            ok({ ms: Math.round(now), fini: F ? F.fini : null, n: F?.n ?? 0, nT: F?.nT ?? 0 });
-          } else if (now < 20000) requestAnimationFrame(pas);
-          else ok({ ms: -1, fini: null, n: 0, nT: 0 });
-        };
-        requestAnimationFrame(pas);
-      });
-    })) as { ms: number; fini: boolean | null; n: number; nT: number };
-    console.log('C-371 première plume', JSON.stringify(r));
-    expect(r.ms, 'une plume part').toBeGreaterThanOrEqual(0);
-    expect(r.fini, `la pousse part avant que son film soit fini (${String(r.n)} images sur ${String(r.nT)})`).toBe(
-      false,
-    );
-  } finally {
-    await fermer();
-  }
-});
-
-/**
  * C-371 suite (Tom, 11 déc. : « ça ne se lance pas encore tout de suite, encore une bonne latence ») — LA PREMIÈRE PLUME DE RAMAGE PRÉPARÉE AU REPOS.
  * L'accueil au repos, la famille de l'aperçu de Ramage se compose (aucun peintre) et sa première plume s'y prépare (plumage et film). Le cas de Tom :
  * sa Toile sous Buvard, le Studio ouvert, un glissé vers Ramage (son voisin) : la première plume part en moins de 800 ms (avant : 2,6 à 3,7 s).
