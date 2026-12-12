@@ -588,3 +588,57 @@ test('Ramage au Studio : aucun cercle, chaque plume arrive en une image (C-373)'
     await fermer();
   }
 });
+
+/**
+ * C-374 (Tom, 12 déc. : « on y est presque, il y a un quart de seconde de latence de trop, vs les autres designs qui se lancent tout de suite »). Le
+ * Studio de ce banc s'ouvre sur Touffe ; Ramage est de l'autre famille de semis. Sa composition, préparée d'avance, n'était pas marquée vivante : au
+ * changement de monde le moteur la repeignait en entier d'un bloc (`Toile.repaint`, 213 ms au banc), puis attendait l'image suivante. Aujourd'hui elle
+ * passe par l'image de l'aperçu vivant, comme les autres mondes : le changement de monde ne repeint rien d'un bloc et dure quelques millisecondes.
+ * Sonde : la composition de l'autre famille laissée arrêtée (le changement de monde d'avant).
+ */
+test('Ramage depuis un monde de l’autre famille : le changement de monde ne repeint rien d’un bloc (C-374)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { pg, fermer } = await ouvrirApp(browser, { invite: false });
+  try {
+    if (sonde('studio-ramage-bloc'))
+      await pg.evaluate(`${P_}.facade.apercuMonde = (cv, m) => window.Toile.repaintWorld(cv, m)`);
+    await ouvrirStudio(pg);
+    // l'arrivée de Ramage se prépare dans le temps qui reste à chaque image : on attend qu'elle soit prête
+    await pg.waitForFunction(
+      () => {
+        const f = (
+          document.getElementById('stBg') as unknown as {
+            __fam?: Record<string, { prep?: Record<string, unknown> } | null>;
+          }
+        ).__fam;
+        return (
+          !!f && Object.values(f).some((c) => !!c?.prep && Object.keys(c.prep).some((k) => k.startsWith('ramage|')))
+        );
+      },
+      undefined,
+      { timeout: 40000 },
+    );
+    await pg.waitForTimeout(500);
+    const r = (await pg.evaluate(() => {
+      const T = (window as unknown as { Toile: { repaint: (...a: unknown[]) => unknown } }).Toile;
+      let blocs = 0;
+      const f = T.repaint;
+      T.repaint = function (...a: unknown[]) {
+        blocs++;
+        return f.apply(this, a);
+      };
+      const t0 = performance.now();
+      (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();
+      const ms = performance.now() - t0;
+      T.repaint = f;
+      return { blocs, ms: Math.round(ms) };
+    })) as { blocs: number; ms: number };
+    console.log('C-374 changement de monde vers Ramage', JSON.stringify(r));
+    expect(r.blocs, 'aucun repeint d’un bloc au changement de monde').toBe(0);
+    expect(r.ms, 'le changement de monde dure quelques millisecondes (avant : ≈ 210 ms)').toBeLessThan(80);
+  } finally {
+    await fermer();
+  }
+});

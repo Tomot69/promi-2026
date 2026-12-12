@@ -564,6 +564,11 @@ export function creerFacade(magasin: Magasin): Facade {
         }, 400);
     },
     apercuMonde(cv, monde) {
+      // C-374 — l'aperçu vivant passe au monde suivant dès cette image (v75), même quand ce monde est d'une autre famille de semis : sa
+      // composition, préparée d'avance (`apercuPreparer`), est rendue vivante avec l'aperçu. Sans cela le moteur la croyait arrêtée et
+      // repeignait le monde en entier d'un bloc (Ramage depuis Touffe : 213 ms, puis l'image suivante — un quart de seconde avant le moindre mouvement).
+      const bg = cv as HTMLCanvasElement & { __vif?: boolean; __fam?: Record<string, { vif?: boolean } | null> | null };
+      if (bg.__vif) for (const c of Object.values(bg.__fam ?? {})) if (c) c.vif = true;
       toile().repaintWorld(cv, monde);
     },
     apercuRegriser(cv) {

@@ -53,5 +53,10 @@
     "nom": "studio-ramage-cercle",
     "test": "Ramage au Studio : aucun cercle, chaque plume arrive en une image (C-373)",
     "defaut": "le film de la pousse rallumé : la plume pousse dans un cercle qui grandit"
+  },
+  {
+    "nom": "studio-ramage-bloc",
+    "test": "Ramage depuis un monde de l’autre famille : le changement de monde ne repeint rien d’un bloc (C-374)",
+    "defaut": "la composition de l’autre famille reste arrêtée : le moteur repeint Ramage en entier d’un bloc"
   }
 ]
