@@ -88,7 +88,6 @@ export function noterMouvement(
   im: number,
   prep: number,
   lentes: ReadonlyArray<readonly [number, number, number, number]>,
-  films = 0,
 ): void {
   const r = (x: number): string => String(Math.round(x));
   const l = lentes.map(([a, d, i, p]) => `${r(a)} ms : ${r(d)} (image ${r(i)}, prép. ${r(p)})`).join(' ; ');
@@ -96,8 +95,13 @@ export function noterMouvement(
     `Studio ${monde} · mouvement ${String(k)}`,
     0,
     dts,
-    `image de l'aperçu ≤ ${r(im)} ms, préparation ≤ ${r(prep)} ms, pousses filmées ${String(films)}${l ? ' ; ' + l : ''}`,
+    `image de l'aperçu ≤ ${r(im)} ms, préparation ≤ ${r(prep)} ms${l ? ' ; ' + l : ''}`,
   );
+}
+
+/** C-371 (R3) — au Studio, le délai entre l'arrivée sur Ramage (ou l'ouverture du Studio sur lui) et le départ de sa première plume */
+export function noterPremierePlume(ms: number): void {
+  noterLancement('Studio ramage : première plume', ms);
 }
 
 /** le lancement (R3, lot 6e) : le temps de la vue web jusqu'à la première image de l'app, puis la première image animée de la Toile */
