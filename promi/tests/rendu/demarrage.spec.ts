@@ -11,16 +11,13 @@ import { sonde } from './aides.ts';
 
 const EMBARQUE = join(import.meta.dirname, '..', '..', 'src', 'donnees', 'etat-embarque.json');
 const DIST = join(import.meta.dirname, '..', '..', 'dist', 'assets');
-const embarque = (): { ls: Record<string, string>; titres: string[] } | null => {
+const embarque = (): { ls: Record<string, string>; extrait: string } | null => {
   if (!existsSync(EMBARQUE)) return null;
   const x = JSON.parse(readFileSync(EMBARQUE, 'utf8')) as { ls?: Record<string, string> } & Record<string, string>;
   const ls = x.ls ?? x;
-  return {
-    ls,
-    titres: (JSON.parse(ls['promi_state'] ?? '{"promises":[]}') as { promises: Array<{ title: string }> }).promises.map(
-      (p) => p.title,
-    ),
-  };
+  // un long extrait de l'état exporté, tel qu'un paquet le porterait (une chaîne JSON échappée) : les titres seuls ne suffisent pas — « lire un
+  // livre » est aussi une phrase d'exemple de l'app (faux rouge, CI du 13 déc.)
+  return { ls, extrait: JSON.stringify((ls['promi_state'] ?? '').slice(0, 120)).slice(1, -1) };
 };
 /** ce que l'état porte (paroles, Cercles, Fil, prénom, thème), lu dans le stockage — sans banc, l'app n'expose rien aux tests */
 const porte = (pg: Page): Promise<unknown> =>
@@ -91,13 +88,12 @@ async function reimport(browser: Browser, p: Page): Promise<void> {
 
 test("une construction ordinaire n'emporte pas l'export embarqué : il n'est pas dans le paquet", () => {
   const x = embarque();
-  test.skip(!x || !x.titres.length, 'aucun export déposé (npm run embarquer) : rien à chercher');
-  const paquet = readdirSync(DIST)
+  test.skip(!x || x.extrait.length < 100, 'aucun export déposé (npm run embarquer) : rien à chercher');
+  // le morceau que l'import emporte (`import.meta.glob` : `etat-embarque-<empreinte>.js`), ou l'état lui-même dans un autre fichier
+  const dans = readdirSync(DIST)
     .filter((f) => f.endsWith('.js'))
-    .map((f) => readFileSync(join(DIST, f), 'utf8'))
-    .join('');
-  const trouves = x!.titres.filter((t) => t.length > 5 && paquet.includes(JSON.stringify(t).slice(1, -1)));
-  expect(trouves, 'aucun titre de l’export dans le paquet construit').toEqual([]);
+    .filter((f) => f.includes('embarque') || readFileSync(join(DIST, f), 'utf8').includes(x!.extrait));
+  expect(dans, 'l’export embarqué dans aucun fichier du paquet').toEqual([]);
 });
 
 test("installée par-dessus un état, elle ne le remplace pas ; installée à neuf, c'est un tout premier lancement", async ({

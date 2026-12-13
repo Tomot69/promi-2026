@@ -816,7 +816,11 @@ for (const nat of ['promi', 'chiche', 'nuee'] as const)
     if (nat === 'nuee') expect(n1.c, 'le Cercle est créé au lever, dans la tâche du trait (C-226)').toBe(n0.c + 1);
     else expect(n1.n, 'la parole est écrite au milieu, avant le lever (C-237, C-226)').toBe(n0.n + 1);
     if (nat !== 'nuee') {
-      // C-241 : une seule dalle à la fois — la page + ne peint plus la sienne, celle qui naît est là
+      // C-241 : une seule dalle à la fois — la page + ne peint plus la sienne, celle qui naît est là (C-378 : attendue, 3 s au plus — elle paraît à
+      // l'image qui suit le trait, et sous la CI une image dure jusqu'à 0,7 s : lue dans la même tâche, elle manquait une fois sur dix passes)
+      await page
+        .waitForFunction(() => !!document.querySelector('#ppNait canvas:last-child'), undefined, { timeout: 3000 })
+        .catch(() => undefined);
       const r = await page.evaluate(() => ({
         nait: !!document.querySelector('#ppNait canvas:last-child'),
         haut: document.getElementById('csTrameCv')!.hasAttribute('data-matiere'),
