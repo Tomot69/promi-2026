@@ -1391,8 +1391,10 @@ function peint(cv,o){
     for(var m6=0;m6<MARCHES;m6++) COL.push(pack(RP2[m6]));
   }
   for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */
-  /* C-363 (Tom, 9 déc. 2026) : une couleur d'île porte la marque — le bit faible de son bleu (1/255, invisible) ; le sol et les cellules vides ne la portent pas. Le bord de la Pelote ne reflète jamais une île. */
-  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0, i8=!!TR.iles&&c8>=1&&c8<NCOL; COL[q8]=(i8?(COL[q8]|0x10000):(COL[q8]&0xFEFFFF))>>>0; }
+  /* C-363 (Tom, 9 déc. 2026) : le bord de la Pelote ne reflète jamais une île. C-376 (Tom, 13 déc. 2026) : la marque d'une couleur d'île est portée À PART
+     (`COLI`, un octet par couleur ; un second tampon par pixel dans les deux rendus) — plus dans le bleu : les couleurs sont exactes (C-204). */
+  var COLI=new Uint8Array(COL.length);
+  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0; COLI[q8]=(!!TR.iles&&c8>=1&&c8<NCOL)?1:0; }
   var t0=performance.now(), i;
   /* ── QUELLE DALLE DANS QUELLE CELLULE ────────────────────────────────────
      On choisit celle dont la boite est la plus proche de la taille de la
@@ -2318,6 +2320,8 @@ function peint(cv,o){
     cv.__im=cv.__og.createImageData(W,W);
     cv.__B=new Uint32Array(cv.__im.data.buffer);
   }
+  if(!cv.__mi || cv.__mi.length!==W*W) cv.__mi=new Uint8Array(W*W);   /* C-376 : le second tampon — la marque d'île de chaque pixel */
+  cv.__mi.fill(0);
   var og=cv.__og, B=cv.__B;
   /* ⚑ UNE SEULE PASSE DE TAMPON, PLUS DEUX.
      Le banc donne 4,3 ms de cout FIXE — un quart du budget d'une image — et il
@@ -2331,11 +2335,11 @@ function peint(cv,o){
      et ils ont DISPARU. On les pose donc apres la matiere, dans une clairiere
      d'encre qui les fait quand meme lire comme poses DANS le pelage. */
   B.fill(0);
-  if(!o.sansVerse) verse(A,COL,av,nav,B,W);
-  if(!o.sansVerse) verse(A,COL,ap,nap,B,W);
+  if(!o.sansVerse) verse(A,COL,av,nav,B,W,cv.__mi,COLI);
+  if(!o.sansVerse) verse(A,COL,ap,nap,B,W,cv.__mi,COLI);
   if(!o.sansVerse && !o.sansPeau){
     if(!cv.__cb || cv.__cb.length!==W*W) cv.__cb=new Uint32Array(W*W);
-    comble(B,W,cv.__cb);
+    comble(B,W,cv.__cb,cv.__mi);
   }
   /* les six passent au contexte, apres le versement : voir `disques` */
   /* la peau d'abord, la fourrure par-dessus */
@@ -2411,9 +2415,9 @@ function peint(cv,o){
       _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }
     var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;
     for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */
-    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — le bit faible de son bleu la marque (COL) */
+    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — C-376 : sa marque est dans le second tampon (`cv.__mi`) */
     for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];
-      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&(_bF[_fo+2]&1))||(_bF[_fs+3]&&(_bF[_fs+2]&1))) continue;
+      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&cv.__mi[_fo>>2])||(_bF[_fs+3]&&cv.__mi[_fs>>2])) continue;
       _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }
     g.putImageData(_bi,_B.x,_B.y);
   }
@@ -2518,17 +2522,17 @@ function peint(cv,o){
    boule sortait avec UN ESCALIER DE RECTANGLES qui bavait hors du limbe, en
    bas a droite seulement — la direction du balayage. C'est l'asymetrie qui
    trahit ce bug : un defaut de geometrie serait symetrique. */
-function comble(B,W,C){
+function comble(B,W,C,M){
   var n=W*W, w=W;
   C.set(B);
   for(var o2=w+1;o2<n-w-1;o2++){
     if(C[o2]!==0) continue;
-    var a=C[o2-1], b=C[o2+1], c=C[o2-w], d=C[o2+w], k=0, mx=0;
-    if(a){k++; if(a>mx)mx=a;}
-    if(b){k++; if(b>mx)mx=b;}
-    if(c){k++; if(c>mx)mx=c;}
-    if(d){k++; if(d>mx)mx=d;}
-    if(k>=2) B[o2]=mx;
+    var a=C[o2-1], b=C[o2+1], c=C[o2-w], d=C[o2+w], k=0, mx=0, ox=0;
+    if(a){k++; if(a>mx){mx=a;ox=o2-1;}}
+    if(b){k++; if(b>mx){mx=b;ox=o2+1;}}
+    if(c){k++; if(c>mx){mx=c;ox=o2-w;}}
+    if(d){k++; if(d>mx){mx=d;ox=o2+w;}}
+    if(k>=2){ B[o2]=mx; if(M) M[o2]=M[ox]; }   /* C-376 : un voisin vide (C) n'a pas de marque ; celle du pixel repris le suit */
   }
   /* ⚠ ET NON, ON NE REND PAS LA FOURRURE OPAQUE. Essai fait et regarde :
      forcer alpha a 255 sur tout l'interieur EFFACE LE PELAGE. Toute la forme
@@ -2618,13 +2622,13 @@ function peau(B,W,BLOC,OMB,VERS,CORPS){
   }
   return {w:SW, d:out2, c:out};   /* v120 : `c`, la couleur de chaque bloc sans son alpha — pour la peau pleine */
 }
-function verse(A,COL,L,n,B,W){
+function verse(A,COL,L,n,B,W,M,CI){
   var OF=A.__off, AL=A.__alp, ST=A.__sta;
   for(var i=0;i<n;i+=3){
-    var t=L[i+1], a=ST[t], b2=ST[t+1], bas=L[i], col=COL[L[i+2]];
+    var t=L[i+1], a=ST[t], b2=ST[t+1], bas=L[i], col=COL[L[i+2]], mi=M?CI[L[i+2]]:0;
     for(var j=a;j<b2;j++){
       var o2=bas+OF[j], v=(AL[j]|col)>>>0;
-      if(v>B[o2]) B[o2]=v;
+      if(v>B[o2]){ B[o2]=v; if(M) M[o2]=mi; }   /* C-376 : la marque d'île suit le pixel gagnant, dans son tampon */
     }
   }
 }
@@ -2802,12 +2806,12 @@ function _glInit(W){
     '  float bosse=(u/uEub)*exp(1.0-u/uEub)*fin; w=-uEd*cuv*fin+uEB*uEd*bosse; gl=uEU*uEd*bosse; return true; }',
     'vec3 nrm(vec3 v){ float m=length(v); return m>0.0 ? v/m : v; }',
     'uniform float uCl,uSl,uCt,uSt,uR,uFOC,uC,uW,uVel,uDoux,uPousse,uNCOL,uNT,uILE,uETAGE,uM,uCell,uGrid,uORI,uNVAR;','uniform vec2 uAtlas;','uniform vec2 uTour;','uniform sampler2D uPal;','uniform sampler2D uBB;',
-    'out vec2 vUV;','flat out vec3 vCol;','flat out vec3 vPt;','flat out vec2 vCel;',
+    'out vec2 vUV;','flat out vec3 vCol;','flat out vec3 vPt;','flat out vec2 vCel;','flat out float vIle;',
     'const vec3 L=vec3(-0.58,-0.72,0.380);','const float TAU=6.283185307179586;',
     /* les mêmes tables que le peintre (1 024 pas) : la même marche de couleur au même endroit */
     'float tab(float t, float e){ return t<=0.0 ? 0.0 : (t>=1.0 ? 1.0 : pow(floor(t*1024.0)/1024.0, e)); }',
     'void main(){',
-    '  float ci=aE0.x; gl_Position=vec4(2.0,2.0,2.0,1.0); vUV=vec2(0.0); vCol=vec3(0.0); vPt=vec3(0.0); vCel=vec2(0.0); gl_PointSize=1.0;',
+    '  float ci=aE0.x; gl_Position=vec4(2.0,2.0,2.0,1.0); vUV=vec2(0.0); vCol=vec3(0.0); vIle=0.0; vPt=vec3(0.0); vCel=vec2(0.0); gl_PointSize=1.0;',
     '  if(ci<0.0) return;',
     '  if(uDyn<0.5 && aMod>0.5) return;                      /* un poil que le doigt déplace : il est dessiné par la seconde passe */',
     '  vec3 P0=aPos, N0=aNrm, F0=aFlux; float mo=uDyn, pl=aDyn.x, omb=aDyn.y;',
@@ -2865,6 +2869,7 @@ function _glInit(W){
     '  float spr=tai*uORI*uNVAR+sec*uNVAR+aVar;',
     '  float et=(po>0.10+0.62*aE1.w && ci<uNCOL)?uETAGE:0.0;',
     '  vCol=texelFetch(uPal, ivec2(int(et+ci*uM+mar),0), 0).rgb;',
+    '  vIle=(uILE>0.5 && ci>=1.0 && ci<uNCOL)?1.0:0.0;   /* C-376 : la marque des iles, hors de la couleur */',
     /* le rectangle est celui du tampon, au plus juste (sa boîte, lue dans une table) : la carte ne parcourt que les pixels du poil */
     '  float m=(uCell-1.0)*0.5;',
     '  vec2 cel=vec2(mod(spr,uGrid), floor(spr/uGrid));',
@@ -2881,7 +2886,7 @@ function _glInit(W){
     '  gl_Position=vec4(P.x/uW*2.0-1.0, 1.0-P.y/uW*2.0, 0.0, 1.0);',
     '#endif',
     '}'].join('\n');
-  var FS=['precision highp float;','in vec2 vUV;','flat in vec3 vCol;','flat in vec3 vPt;','flat in vec2 vCel;','uniform sampler2D uAt;','uniform float uCell;','out vec4 o;',
+  var FS=['precision highp float;','in vec2 vUV;','flat in vec3 vCol;','flat in vec3 vPt;','flat in vec2 vCel;','flat in float vIle;','uniform sampler2D uAt;','uniform float uCell;','layout(location=0) out vec4 o;','layout(location=1) out vec4 m;',
     'void main(){',
     '#ifdef POINTS',
     '  vec2 tx=floor(vPt.xy+gl_PointCoord*vPt.z);',
@@ -2890,21 +2895,21 @@ function _glInit(W){
     '#else',
     '  float a=texture(uAt,vUV).r;',
     '#endif',
-    '  if(a<=0.0) discard; o=vec4(vCol,a); gl_FragDepth=1.0-a; }'].join('\n');
+    '  if(a<=0.0) discard; o=vec4(vCol,a); m=vec4(vIle,0.0,0.0,1.0); gl_FragDepth=1.0-a; }'].join('\n');
   var PTS=(window._pelotePoints!==false), ENT='#version 300 es\n'+(PTS?'#define POINTS\n':'');
   try{ var _pr=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); if(!_pr || _pr[1]<64) { PTS=false; ENT='#version 300 es\n'; } }catch(_){ PTS=false; ENT='#version 300 es\n'; }
   VS=ENT+VS.replace('#version 300 es\n',''); FS=ENT+FS;
   var VS2=['#version 300 es','void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(p*2.0-1.0,0.0,1.0); }'].join('\n');
-  var FS2=['#version 300 es','precision highp float;','uniform sampler2D uFur;','uniform vec3 uCorps;','uniform float uA,uR0,uR1,uC2,uW2;','out vec4 o;',
+  var FS2=['#version 300 es','precision highp float;','uniform sampler2D uFur;','uniform sampler2D uIle;','uniform vec3 uCorps;','uniform float uA,uR0,uR1,uC2,uW2;','out vec4 o;',
     /* `comble` : un pixel vide dont deux voisins au moins portent un poil prend le plus opaque d'entre eux */
     'bool plus(vec4 a, vec4 b){ if(a.a!=b.a) return a.a>b.a; if(a.b!=b.b) return a.b>b.b; if(a.g!=b.g) return a.g>b.g; return a.r>b.r; }',
-    'void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 f=texelFetch(uFur, q, 0);',
-    '  if(f.a==0.0){ float k=0.0; vec4 mx=vec4(0.0), v;',
-    '    v=texelFetch(uFur,q+ivec2(-1,0),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',
-    '    v=texelFetch(uFur,q+ivec2(1,0),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',
-    '    v=texelFetch(uFur,q+ivec2(0,-1),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',
-    '    v=texelFetch(uFur,q+ivec2(0,1),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',
-    '    if(k>=2.0) f=mx; }',
+    'void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 f=texelFetch(uFur, q, 0); float fi=texelFetch(uIle, q, 0).r;',
+    '  if(f.a==0.0){ float k=0.0, mi=0.0; vec4 mx=vec4(0.0), v;',
+    '    v=texelFetch(uFur,q+ivec2(-1,0),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(-1,0),0).r; } }',
+    '    v=texelFetch(uFur,q+ivec2(1,0),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(1,0),0).r; } }',
+    '    v=texelFetch(uFur,q+ivec2(0,-1),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(0,-1),0).r; } }',
+    '    v=texelFetch(uFur,q+ivec2(0,1),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(0,1),0).r; } }',
+    '    if(k>=2.0){ f=mx; fi=mi; } }',
     '  float r=distance(vec2(gl_FragCoord.x, uW2-gl_FragCoord.y), vec2(uC2));',
     /* ⚑ v139 (Tom, 9 oct. 2026, C-083) — LE CONTOUR EST UNE LIMITE FRANCHE : « plus de poils épars de longueurs différentes. La silhouette
        est une limite franche, la fourrure s'arrête au bord. » Tout ce qui est en deçà de uR0 est plein (poil sur corps), rien au-delà ;
@@ -2937,13 +2942,13 @@ function _glInit(W){
     '  float al=fa+t*(1.0-fa); vec3 pm=f.rgb*fa+uCorps*t*(1.0-fa);',
     '  float rb=uR1*(0.92/1.012), w=clamp((r-rb*(0.90/0.92))/(rb*(0.03/0.92)),0.0,1.0); w=w*w*(3.0-2.0*w)*uA;',
     '  if(w>0.0 && al>0.0){ vec2 d=vec2(gl_FragCoord.x-uC2, gl_FragCoord.y-(uW2-uC2)); float rr=max(2.0*rb-r, rb*0.80);',
-    '    vec4 g=texelFetch(uFur, ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))), 0);',
-    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&mod(floor(f.b*255.0+0.5),2.0)>0.5)||(g.a>0.0&&mod(floor(g.b*255.0+0.5),2.0)>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
+    '    ivec2 qg=ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))); vec4 g=texelFetch(uFur, qg, 0); float gi=texelFetch(uIle, qg, 0).r;',
+    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&fi>0.5)||(g.a>0.0&&gi>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',
     '  o=vec4(pm, al); }'].join('\n');
   var G={cv:cv, gl:gl, W:W, pts:PTS}, DIV=PTS?0:1;
   G.p1=_glProg(gl,VS,FS); G.p2=_glProg(gl,VS2,FS2);
   G.u1={}; ['uTour','uCl','uSl','uCt','uSt','uR','uFOC','uC','uW','uVel','uDoux','uPousse','uNCOL','uNT','uILE','uETAGE','uM','uCell','uGrid','uORI','uNVAR','uAtlas','uPal','uAt','uBB','uDyn','uFE','uEmp','uEaC','uEbC','uEd','uEbi','uEub','uEB','uEU','uEUc','uEcl','uESeuil','uEc','uEax','uEL'].forEach(function(n){ G.u1[n]=gl.getUniformLocation(G.p1,n); });
-  G.u2={}; ['uFur','uCorps','uA','uR0','uR1','uC2','uW2'].forEach(function(n){ G.u2[n]=gl.getUniformLocation(G.p2,n); });
+  G.u2={}; ['uFur','uIle','uCorps','uA','uR0','uR1','uC2','uW2'].forEach(function(n){ G.u2[n]=gl.getUniformLocation(G.p2,n); });
   G.vao=gl.createVertexArray(); gl.bindVertexArray(G.vao);
   G.bCoin=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,G.bCoin); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -2967,7 +2972,10 @@ function _glInit(W){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
   G.rb=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,G.rb); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,W,W);
   G.fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,G.fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.tFur,0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,G.rb);
+  /* C-376 : la seconde cible — la marque d'île de chaque pixel (le même poil gagnant que la couleur : même fragment, même profondeur) */
+  G.tIle=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,G.tIle); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,W,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.tFur,0); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,G.tIle,0); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,G.rb);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw new Error('cible incomplète');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   G.tAt=gl.createTexture(); G.tPal=gl.createTexture(); G.tBB=gl.createTexture();
@@ -3102,6 +3110,7 @@ function peintGL(cv,o){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,W); gl.disable(gl.DEPTH_TEST);
     gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(G.p2); var u2=G.u2, C=o.corps||[0,0,0];
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,G.tIle); gl.uniform1i(u2.uIle,3); gl.activeTexture(gl.TEXTURE0);   /* C-376 */
     gl.bindTexture(gl.TEXTURE_2D,G.tFur); gl.uniform1i(u2.uFur,0);
     gl.uniform3f(u2.uCorps,C[0]/255,C[1]/255,C[2]/255); gl.uniform1f(u2.uA,o.corps?1:0);
     gl.uniform1f(u2.uR0,E.R*(window._peloteBord||0.98)); gl.uniform1f(u2.uR1,E.R*(window._peloteBord1||1.05));   /* v141 : le corps s'efface de 0,98 à 1,05 R — sans marche entre l'intérieur opaque et la frange (à R → 1,012 R, la frange faisait un anneau pâle derrière un bord net) */   /* v137 (C-002) : le corps reste PLEIN jusqu'au rayon de la boule (0,972 avant) — la bande du bord n'est plus une frange à demi transparente qui prend la couleur de la page ; il finit au même endroit (1,012 R) : la silhouette ne bouge pas */ gl.uniform1f(u2.uC2,W/2); gl.uniform1f(u2.uW2,W);

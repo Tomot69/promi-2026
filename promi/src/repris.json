@@ -39,8 +39,8 @@
   "sha256": "84dbd8f4d957fea15a66a01c09f9301f3962a0bbbd3c2e16a20afc055091c760",
   "octets": 205388,
   "ecart": {
-   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique. — C-363 (Tom, 9 déc. 2026 : « oui pour ta variante », puis « remets la surface douce ») : au bord de la Pelote (au-delà de 0,90 R) la règle de v137–v138 reste (la couleur de l'intérieur éclairé), SAUF si le reflet vient d'une île ou si le pixel en est une : alors la couleur du poil du pixel lui-même — une dalle n'y est plus reflétée. Une couleur d'île porte une marque dans la table des couleurs (le bit faible de son bleu, 1/255). Dans les deux rendus ; rien d'autre. — C-370 (Tom, 10 déc. 2026 : « oui, comme proposé ») : `semisIles` lit `opt.places` — une île déplacée au doigt garde sa place (sa direction, k par k) ; sans `places`, le semis est le même. L'envoi partiel des poils à la carte graphique (v141, les plages `__sal`) porte aussi leur couleur (`ci`) : une île déplacée ne renvoie que les poils qu'elle touche ; pour une caresse (la couleur inchangée), les mêmes valeurs.",
-   "sha256": "ec702302cd5795b29851e1b8ff377e611cdb3a06dae655e522f6a764b4d66c8c",
+   "decision": "C-359 (Tom, 3 déc. 2026) : un réglage de taille du canevas, rien d'autre — la densité `o.dens` de `peint` (l'image nette du partage). Sans `dens`, rendu identique. — C-363 (Tom, 9 déc. 2026 : « oui pour ta variante », puis « remets la surface douce ») : au bord de la Pelote (au-delà de 0,90 R) la règle de v137–v138 reste (la couleur de l'intérieur éclairé), SAUF si le reflet vient d'une île ou si le pixel en est une : alors la couleur du poil du pixel lui-même — une dalle n'y est plus reflétée. Dans les deux rendus ; rien d'autre. — C-376 (Tom, 13 déc. 2026 : « oui pour la marque île portée dans un second tampon, hors de la couleur ») : la marque d'une couleur d'île n'est plus le bit faible de son bleu (1/255 : le lilas #C9A8F5 sortait #C9A8F4) — une table à part (`COLI`) et un second tampon par pixel : `cv.__mi` dans le peintre de secours (la marque suit le pixel gagnant de `verse` et de `comble`), une seconde cible dans la carte graphique (`G.tIle`, COLOR_ATTACHMENT1, écrite par le même fragment que la couleur ; `FS2` la lit pour le comble et le reflet). Les couleurs sont exactes. — C-370 (Tom, 10 déc. 2026 : « oui, comme proposé ») : `semisIles` lit `opt.places` — une île déplacée au doigt garde sa place (sa direction, k par k) ; sans `places`, le semis est le même. L'envoi partiel des poils à la carte graphique (v141, les plages `__sal`) porte aussi leur couleur (`ci`) : une île déplacée ne renvoie que les poils qu'elle touche ; pour une caresse (la couleur inchangée), les mêmes valeurs.",
+   "sha256": "ddf57db7460dd7abe4f6d16423ecb986137b79383c1a848c58d7bd34f30ccd83",
    "remplacements": [
     [
      "var D=2, DENS=D, TAU=6.283185307179586;",
@@ -51,15 +51,15 @@
      "function peint(cv,o){\n"
     ],
     [
-     "    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&mod(floor(f.b*255.0+0.5),2.0)>0.5)||(g.a>0.0&&mod(floor(g.b*255.0+0.5),2.0)>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',",
+     "    '    float ga=smoothstep(0.30,0.62,g.a); bool ile=(f.a>0.0&&fi>0.5)||(g.a>0.0&&gi>0.5); vec3 ci=(ile?(f.a>0.0?f.rgb:uCorps):g.rgb)*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',",
      "    '    float ga=smoothstep(0.30,0.62,g.a); vec3 ci=g.rgb*ga+uCorps*(1.0-ga); pm=mix(pm, ci*al, w); }',"
     ],
     [
-     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — le bit faible de son bleu la marque (COL) */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&(_bF[_fo+2]&1))||(_bF[_fs+3]&&(_bF[_fs+2]&1))) continue;\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }",
+     "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    var _bF=cv.__im.data, _bI=cv.__im.width, _bg=function(k){ return (((((k/_B.w)|0)+_B.y)*_bI+(k%_B.w)+_B.x)*4); };   /* C-363 : la couleur d'une île n'est jamais reflétée — C-376 : sa marque est dans le second tampon (`cv.__mi`) */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      var _fo=_bg(_B.D[_bq]), _fs=_bg(_B.S[_bq]); if((_bF[_fo+3]&&cv.__mi[_fo>>2])||(_bF[_fs+3]&&cv.__mi[_fs>>2])) continue;\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }",
      "        if(_sx<0||_sy<0||_sx>=_bw||_sy>=_bh) continue; _Dn.push((_by-_y0)*_bw+(_bx-_x0)); _Sn.push(_sy*_bw+_sx); _Wn.push(_bw_); }\n      _B=cv.__bd={W:W, R:R, x:_x0, y:_y0, w:_bw, h:_bh, D:new Int32Array(_Dn), S:new Int32Array(_Sn), P:new Float32Array(_Wn), T:new Uint8Array(_Dn.length*3)}; }\n    var _bi=g.getImageData(_B.x,_B.y,_B.w,_B.h), _bd=_bi.data, _bn=_B.D.length, _bT=_B.T, _bq, _bs, _bt, _bp;\n    for(_bq=0;_bq<_bn;_bq++){ _bs=_B.S[_bq]*4; _bT[_bq*3]=_bd[_bs]; _bT[_bq*3+1]=_bd[_bs+1]; _bT[_bq*3+2]=_bd[_bs+2]; }   /* les sources d'abord : la bande 0,90–0,92 R est à la fois source et cible */\n    for(_bq=0;_bq<_bn;_bq++){ _bt=_B.D[_bq]*4; if(!_bd[_bt+3]) continue; _bp=_B.P[_bq];\n      _bd[_bt]+=(_bT[_bq*3]-_bd[_bt])*_bp; _bd[_bt+1]+=(_bT[_bq*3+1]-_bd[_bt+1])*_bp; _bd[_bt+2]+=(_bT[_bq*3+2]-_bd[_bt+2])*_bp; }"
     ],
     [
-     "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */\n  /* C-363 (Tom, 9 déc. 2026) : une couleur d'île porte la marque — le bit faible de son bleu (1/255, invisible) ; le sol et les cellules vides ne la portent pas. Le bord de la Pelote ne reflète jamais une île. */\n  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0, i8=!!TR.iles&&c8>=1&&c8<NCOL; COL[q8]=(i8?(COL[q8]|0x10000):(COL[q8]&0xFEFFFF))>>>0; }",
+     "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */\n  /* C-363 (Tom, 9 déc. 2026) : le bord de la Pelote ne reflète jamais une île. C-376 (Tom, 13 déc. 2026) : la marque d'une couleur d'île est portée À PART\n     (`COLI`, un octet par couleur ; un second tampon par pixel dans les deux rendus) — plus dans le bleu : les couleurs sont exactes (C-204). */\n  var COLI=new Uint8Array(COL.length);\n  for(var q8=0;q8<COL.length;q8++){ var c8=((q8<ETAGE?q8:q8-ETAGE)/MARCHES)|0; COLI[q8]=(!!TR.iles&&c8>=1&&c8<NCOL)?1:0; }",
      "  for(var m7=0;m7<MARCHES;m7++) COL.push(pack(RPG[m7]));   /* le gris ne se sature pas */"
     ],
     [
@@ -69,6 +69,70 @@
     [
      "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0;\n          var _ci=_ST.ci[_i], _s0=0; if(_ci>=E.NCOL){ _s0=E.TDL[_ci-E.NCOL]; _ci=E.NCOL; } _X[_i*9]=_ci; _X[_i*9+1]=_s0; }   /* C-370 (Tom, 10 déc. 2026) : une île déplacée change la couleur de ses poils — elle part aussi, plage par plage */\n",
      "        for(var _i=_a;_i<=_b;_i++){ _X[_i*9+2]=_PO?_PO[_i]/255:0; _X[_i*9+3]=_EW?_EW[_i]/255:0; }\n"
+    ],
+    [
+     "function verse(A,COL,L,n,B,W,M,CI){\n  var OF=A.__off, AL=A.__alp, ST=A.__sta;\n  for(var i=0;i<n;i+=3){\n    var t=L[i+1], a=ST[t], b2=ST[t+1], bas=L[i], col=COL[L[i+2]], mi=M?CI[L[i+2]]:0;\n    for(var j=a;j<b2;j++){\n      var o2=bas+OF[j], v=(AL[j]|col)>>>0;\n      if(v>B[o2]){ B[o2]=v; if(M) M[o2]=mi; }   /* C-376 : la marque d'île suit le pixel gagnant, dans son tampon */\n    }\n  }\n}",
+     "function verse(A,COL,L,n,B,W){\n  var OF=A.__off, AL=A.__alp, ST=A.__sta;\n  for(var i=0;i<n;i+=3){\n    var t=L[i+1], a=ST[t], b2=ST[t+1], bas=L[i], col=COL[L[i+2]];\n    for(var j=a;j<b2;j++){\n      var o2=bas+OF[j], v=(AL[j]|col)>>>0;\n      if(v>B[o2]) B[o2]=v;\n    }\n  }\n}"
+    ],
+    [
+     "function comble(B,W,C,M){\n  var n=W*W, w=W;\n  C.set(B);\n  for(var o2=w+1;o2<n-w-1;o2++){\n    if(C[o2]!==0) continue;\n    var a=C[o2-1], b=C[o2+1], c=C[o2-w], d=C[o2+w], k=0, mx=0, ox=0;\n    if(a){k++; if(a>mx){mx=a;ox=o2-1;}}\n    if(b){k++; if(b>mx){mx=b;ox=o2+1;}}\n    if(c){k++; if(c>mx){mx=c;ox=o2-w;}}\n    if(d){k++; if(d>mx){mx=d;ox=o2+w;}}\n    if(k>=2){ B[o2]=mx; if(M) M[o2]=M[ox]; }   /* C-376 : un voisin vide (C) n'a pas de marque ; celle du pixel repris le suit */\n  }",
+     "function comble(B,W,C){\n  var n=W*W, w=W;\n  C.set(B);\n  for(var o2=w+1;o2<n-w-1;o2++){\n    if(C[o2]!==0) continue;\n    var a=C[o2-1], b=C[o2+1], c=C[o2-w], d=C[o2+w], k=0, mx=0;\n    if(a){k++; if(a>mx)mx=a;}\n    if(b){k++; if(b>mx)mx=b;}\n    if(c){k++; if(c>mx)mx=c;}\n    if(d){k++; if(d>mx)mx=d;}\n    if(k>=2) B[o2]=mx;\n  }"
+    ],
+    [
+     "    cv.__B=new Uint32Array(cv.__im.data.buffer);\n  }\n  if(!cv.__mi || cv.__mi.length!==W*W) cv.__mi=new Uint8Array(W*W);   /* C-376 : le second tampon — la marque d'île de chaque pixel */\n  cv.__mi.fill(0);",
+     "    cv.__B=new Uint32Array(cv.__im.data.buffer);\n  }"
+    ],
+    [
+     "  if(!o.sansVerse) verse(A,COL,av,nav,B,W,cv.__mi,COLI);\n  if(!o.sansVerse) verse(A,COL,ap,nap,B,W,cv.__mi,COLI);",
+     "  if(!o.sansVerse) verse(A,COL,av,nav,B,W);\n  if(!o.sansVerse) verse(A,COL,ap,nap,B,W);"
+    ],
+    [
+     "    comble(B,W,cv.__cb,cv.__mi);",
+     "    comble(B,W,cv.__cb);"
+    ],
+    [
+     "'flat out vec3 vCol;','flat out vec3 vPt;','flat out vec2 vCel;','flat out float vIle;',",
+     "'flat out vec3 vCol;','flat out vec3 vPt;','flat out vec2 vCel;',"
+    ],
+    [
+     "  float ci=aE0.x; gl_Position=vec4(2.0,2.0,2.0,1.0); vUV=vec2(0.0); vCol=vec3(0.0); vIle=0.0;",
+     "  float ci=aE0.x; gl_Position=vec4(2.0,2.0,2.0,1.0); vUV=vec2(0.0); vCol=vec3(0.0);"
+    ],
+    [
+     "    '  vCol=texelFetch(uPal, ivec2(int(et+ci*uM+mar),0), 0).rgb;',\n    '  vIle=(uILE>0.5 && ci>=1.0 && ci<uNCOL)?1.0:0.0;   /* C-376 : la marque des iles, hors de la couleur */',",
+     "    '  vCol=texelFetch(uPal, ivec2(int(et+ci*uM+mar),0), 0).rgb;',"
+    ],
+    [
+     "'flat in vec2 vCel;','flat in float vIle;','uniform sampler2D uAt;','uniform float uCell;','layout(location=0) out vec4 o;','layout(location=1) out vec4 m;',",
+     "'flat in vec2 vCel;','uniform sampler2D uAt;','uniform float uCell;','out vec4 o;',"
+    ],
+    [
+     "    '  if(a<=0.0) discard; o=vec4(vCol,a); m=vec4(vIle,0.0,0.0,1.0); gl_FragDepth=1.0-a; }'].join('\\n');",
+     "    '  if(a<=0.0) discard; o=vec4(vCol,a); gl_FragDepth=1.0-a; }'].join('\\n');"
+    ],
+    [
+     "'uniform sampler2D uFur;','uniform sampler2D uIle;','uniform vec3 uCorps;','uniform float uA,uR0,uR1,uC2,uW2;','out vec4 o;',",
+     "'uniform sampler2D uFur;','uniform vec3 uCorps;','uniform float uA,uR0,uR1,uC2,uW2;','out vec4 o;',"
+    ],
+    [
+     "    'void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 f=texelFetch(uFur, q, 0); float fi=texelFetch(uIle, q, 0).r;',\n    '  if(f.a==0.0){ float k=0.0, mi=0.0; vec4 mx=vec4(0.0), v;',\n    '    v=texelFetch(uFur,q+ivec2(-1,0),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(-1,0),0).r; } }',\n    '    v=texelFetch(uFur,q+ivec2(1,0),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(1,0),0).r; } }',\n    '    v=texelFetch(uFur,q+ivec2(0,-1),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(0,-1),0).r; } }',\n    '    v=texelFetch(uFur,q+ivec2(0,1),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)){ mx=v; mi=texelFetch(uIle,q+ivec2(0,1),0).r; } }',\n    '    if(k>=2.0){ f=mx; fi=mi; } }',",
+     "    'void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 f=texelFetch(uFur, q, 0);',\n    '  if(f.a==0.0){ float k=0.0; vec4 mx=vec4(0.0), v;',\n    '    v=texelFetch(uFur,q+ivec2(-1,0),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',\n    '    v=texelFetch(uFur,q+ivec2(1,0),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',\n    '    v=texelFetch(uFur,q+ivec2(0,-1),0); if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',\n    '    v=texelFetch(uFur,q+ivec2(0,1),0);  if(v.a>0.0){ k+=1.0; if(plus(v,mx)) mx=v; }',\n    '    if(k>=2.0) f=mx; }',"
+    ],
+    [
+     "    ivec2 qg=ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))); vec4 g=texelFetch(uFur, qg, 0); float gi=texelFetch(uIle, qg, 0).r;',",
+     "    vec4 g=texelFetch(uFur, ivec2(vec2(uC2, uW2-uC2)+d*(rr/max(r,1.0))), 0);',"
+    ],
+    [
+     "  G.u2={}; ['uFur','uIle','uCorps','uA','uR0','uR1','uC2','uW2'].forEach(",
+     "  G.u2={}; ['uFur','uCorps','uA','uR0','uR1','uC2','uW2'].forEach("
+    ],
+    [
+     "  /* C-376 : la seconde cible — la marque d'île de chaque pixel (le même poil gagnant que la couleur : même fragment, même profondeur) */\n  G.tIle=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,G.tIle); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,W,0,gl.RGBA,gl.UNSIGNED_BYTE,null);\n  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);\n  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.tFur,0); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,G.tIle,0); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);",
+     "  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.tFur,0);"
+    ],
+    [
+     "    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,G.tIle); gl.uniform1i(u2.uIle,3); gl.activeTexture(gl.TEXTURE0);   /* C-376 */\n    gl.bindTexture(gl.TEXTURE_2D,G.tFur); gl.uniform1i(u2.uFur,0);",
+     "    gl.bindTexture(gl.TEXTURE_2D,G.tFur); gl.uniform1i(u2.uFur,0);"
     ]
    ]
   }

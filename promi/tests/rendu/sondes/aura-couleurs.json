@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "pelote-bleu-faux",
+    "test": "les couleurs de la Pelote sont exactes dans l’Aura et dans l’image partagée, les vingt mondes (C-204, C-376) — ",
+    "defaut": "le lilas d'Ingénu #C9A8F5 rendu #C9A8F4 (le défaut de la marque de 1/255)"
+  }
+]

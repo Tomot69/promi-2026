@@ -38,7 +38,8 @@ const C363 = (
     { ecart?: { remplacements: [string, string][] } }
   >
 )['moteur/repris/pelote-moteur.js']!.ecart!.remplacements.filter(
-  ([n]) => n.includes('f.a>0.0?f.rgb') || n.includes('C-363'),
+  // C-376 : la table de la marque (`COLI`) ne change plus aucune couleur — elle reste quand on défait C-363 (le versement la lit)
+  ([n]) => n.includes('f.a>0.0?f.rgb') || (n.includes('C-363') && !n.includes('COLI')),
 );
 function reecrire(sans: boolean): string {
   const r: [string, string][] = [];
