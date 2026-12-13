@@ -1,11 +1,12 @@
-# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9, étape 1 (le premier lancement), à vérifier sur l'iPhone, dans l'app « Promi »
+# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9, étapes A, B et C, à vérifier sur l'iPhone, dans l'app « Promi »
 
-**Commit `bc10f56`** (le dernier commit de l'étape 1 ; non installé le 13 déc. : la CI n'était pas entièrement verte) (la version installée se lit sur le téléphone : `sh outils/version-iphone.sh`). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
-Cette étape ne change RIEN à l'écran pour une app qui porte déjà des données : elle pose le verrou de l'onboarding et le bac à sable. L'onboarding
-lui-même (prénom, parole, trait, « Promi planté ! », le compte) est l'étape 2, et le guide l'étape 3 (PLAN-APP.md, lot 9 (d)).
+**Commit `dd0326b`** (la version installée se lit sur le téléphone : `sh outils/version-iphone.sh`). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
+Ces étapes ne montrent encore ni onboarding ni guide (lot 9, étapes 2 et 3). Ton état a été exporté avant l'installation :
+`etats/app-iphone-2026-12-13-avant-etape-abc/` (6 paroles, 2 Cercles, sombre, `promi_onb` = 1).
 
 1. **Ton app est intacte** — tes 6 paroles, tes 2 Cercles, ton monde et ton thème (sombre) sont là ; ni onboarding ni guide ne paraissent.
-2. **Tout marche comme hier** — l'Aura et sa Pelote, le Studio (Ramage figé), Partager, une fiche : rien n'a changé.
-
-Relu sur le Mac avant l'installation (13 déc.) : ton état exporté dans `etats/app-iphone-2026-12-13-avant-lot9/` (6 paroles, 2 Cercles, `promi_onb` = 1).
-Le bac à sable (`npm run ios:bac`) n'est PAS installé : il servira à te montrer l'onboarding quand l'étape 2 sera là, sans toucher à ton état.
+2. **Tes deux Cercles restent à leur place** — ferme l'app (balaie-la), rouvre-la deux fois : leurs dalles ne changent pas de place (C-379).
+3. **Une dalle déplacée reste où tu l'as posée** — appuie 0,8 s sur une dalle, pose-la ailleurs, rouvre l'app : elle n'a pas sauté de plusieurs millimètres.
+   ⚠ Au tout premier rechargement après un changement, les dalles peuvent encore bouger de 1 à 3 pt (C-377, dans le moteur : le diff t'attend).
+4. **La Pelote a ses couleurs exactes** — dans l'Aura, en sombre : rien ne doit avoir changé à l'œil (la correction est d'un niveau sur 255, C-376).
+5. **Le R de PARTAGER clignote avec le I de PROMI** — ouvre Partager : le R et le I s'allument et s'éteignent ensemble.

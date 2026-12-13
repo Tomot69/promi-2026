@@ -151,10 +151,11 @@ test('les gestes de la Pelote : la prise, la trace sous le doigt, l’élan, l�
     // D · le double toucher relisse — une seconde PILOTÉE d'abord : sous l'horloge pilotée, l'heure des événements n'avance qu'avec les images, et
     // l'appui de C tomberait à moins de 350 ms du premier toucher (un double toucher compté trop tôt)
     for (let k = 0; k < 2; k++) await Promise.all([images(P, 30), images(A, 30)]);
+    // C-378 : les deux touchers d'un seul envoi (`clickCount: 2`) — le prototype et l'app comparent l'heure RÉELLE des événements (`e.timeStamp`,
+    // 350 ms au plus) ; deux appels séparés dépassaient parfois ce délai sous la charge de la CI (le prototype « ne relissait pas », 13 déc.)
     for (const pg of [P, A]) {
       const [c, d] = await ecran(pg, 195, 260);
-      await pg.mouse.click(c, d);
-      await pg.mouse.click(c, d);
+      await pg.mouse.click(c, d, { clickCount: 2 });
     }
     await Promise.all([images(P, 4), images(A, 4)]);
     expect((await traces(P, false)).length, 'le prototype relisse').toBe(0);
