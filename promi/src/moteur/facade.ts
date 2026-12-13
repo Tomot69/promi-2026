@@ -285,20 +285,27 @@ export function creerFacade(magasin: Magasin): Facade {
   }
   /**
    * C-377 — LA PLACE GARDÉE EST CELLE OÙ LA DALLE S'EST POSÉE. Le moteur note la place d'une dalle lâchée À L'INSTANT du lâcher (`_tireFin` →
-   * `_placeNote(T.x, T.y)`), puis la Toile la repose (le relâchement, la cellule vide qui lui cède la place) : mesuré jusqu'à 33 pt plus loin. À la
-   * réouverture, `plantOne` la replantait à la place notée : elle sautait. Le prototype fait de même (le même moteur, lecture seule). Ici, hors du
-   * moteur : dès que le moteur note une place (une parole, un Cercle), la place de chaque dalle est relue sur sa graine quand la Toile est au
-   * repos, et c'est elle qui est gardée. Rien ne change à l'écran ; seule la place enregistrée.
+   * `_placeNote(T.x, T.y)`, puis `saveState` 400 ms après), puis la Toile la repose (le relâchement, la cellule vide qui lui cède la place) : mesuré
+   * jusqu'à 33 pt plus loin. À la réouverture, `plantOne` la replantait à la place notée : elle sautait. Le prototype fait de même (le même moteur,
+   * lecture seule). Ici, hors du moteur : la place de la dalle LÂCHÉE (celle que le moteur vient de noter, dans les 2 s qui suivent le lâcher,
+   * `_dalleLachee`) est relue sur sa graine quand la Toile est au repos, et c'est elle qui est gardée. Les autres places ne sont jamais réécrites
+   * (R11 : un aller-retour ne change pas l'état). Rien ne change à l'écran ; seule la place enregistrée.
    */
+  const lachees = { paroles: new Set<number>(), cercles: new Set<string>(), passes: 0 };
   let poseSuivie: number | null = null;
   function suivrePose(): void {
+    const t = w['_dalleLachee'] as number | undefined;
+    if (t == null || performance.now() - t > 2000) return;
     const e = magasin.etat();
     const avant = new Map(e.paroles.map((p) => [p.id, JSON.stringify(p.place ?? null)]));
-    const N = (w['NUEPLACE'] as Record<string, Place> | undefined) ?? {};
-    const note =
-      paroles.some((p) => p['place'] && avant.get(p.id) !== JSON.stringify(p['place'])) ||
-      Object.entries(N).some(([k, v]) => JSON.stringify(e.placesCercles[k] ?? null) !== JSON.stringify(v));
-    if (note && poseSuivie == null) poseSuivie = horloge().minuteur(relirePose, 250);
+    for (const p of paroles)
+      if (p['place'] && avant.get(p.id) !== JSON.stringify(p['place'])) lachees.paroles.add(p.id);
+    for (const [k, v] of Object.entries((w['NUEPLACE'] as Record<string, Place> | undefined) ?? {}))
+      if (JSON.stringify(e.placesCercles[k] ?? null) !== JSON.stringify(v)) lachees.cercles.add(k);
+    if ((lachees.paroles.size || lachees.cercles.size) && poseSuivie == null) {
+      lachees.passes = 0;
+      poseSuivie = horloge().minuteur(relirePose, 250);
+    }
   }
   function relirePose(): void {
     poseSuivie = null;
@@ -314,19 +321,20 @@ export function creerFacade(magasin: Magasin): Facade {
         : [+(x / L.W).toFixed(4), +(y / L.H).toFixed(4), semis];
     const loin = (a: Place, x: number, y: number): boolean => Math.hypot(a[0] * L.W - x, a[1] * L.H - y) > 0.5;
     let change = false;
-    // toutes les paroles qui ont une place, pas seulement celle qu'on a lâchée : ses voisines se reposent avec elle (mesuré sous Halin : 33 pt), et
-    // chacune sautait au rechargement
-    for (const p of paroles) {
-      const g = L.graines.find((x) => x.pid === p.id && x.kind !== 'gray');
-      const a = p['place'] as Place | undefined;
-      if (g && a && loin(a, g.x, g.y)) {
+    for (const id of lachees.paroles) {
+      const p = paroles.find((q) => q.id === id);
+      const g = L.graines.find((x) => x.pid === id && x.kind !== 'gray');
+      const a = p?.['place'] as Place | undefined;
+      if (p && g && a && loin(a, g.x, g.y)) {
         p['place'] = pl(g.x, g.y, a[2]);
         change = true;
       }
     }
     // un Cercle : sa graine est celle de nature « nuee » la plus proche de la place notée (le moteur ne donne pas la clé d'une graine)
     const N = (w['NUEPLACE'] as Record<string, Place> | undefined) ?? {};
-    for (const [k, a] of Object.entries(N)) {
+    for (const k of lachees.cercles) {
+      const a = N[k];
+      if (!a) continue;
       let g: { x: number; y: number } | null = null;
       let d = Infinity;
       for (const s of L.graines)
@@ -340,8 +348,14 @@ export function creerFacade(magasin: Magasin): Facade {
       }
     }
     if (change) {
-      if (Object.keys(N).length) localStorage.setItem('promi_nueplace', JSON.stringify(N));
+      localStorage.setItem('promi_nueplace', JSON.stringify(N));
       rendrePlaces();
+    }
+    // la Toile peut repartir un instant (mesuré sous Esquille : 1 pt de plus) — relue jusqu'à ce que la place ne change plus, huit fois au plus
+    if (change && ++lachees.passes < 8) poseSuivie = horloge().minuteur(relirePose, 400);
+    else {
+      lachees.paroles.clear();
+      lachees.cercles.clear();
     }
   }
   /**

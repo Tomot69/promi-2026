@@ -1705,7 +1705,7 @@ test('la place d’un Cercle est gardée d’un lancement à l’autre ; celles 
  * (jusqu'à 33 pt plus loin, relevé sur la CI) ; la réouverture la replantait à la place notée (le prototype de même : le même moteur). La façade relit
  * la place de chaque dalle sur sa graine, la Toile au repos (`suivrePose`). Au geste réel : lâchée PENDANT qu'elle se pose (aussitôt le doigt arrivé)
  * et APRÈS (le doigt tenu 1,5 s), sur les vingt mondes (Ritournelle : rien ne s'attrape, Q496), quatre tests de cinq. Mesuré : la place gardée de
- * chaque parole contre sa graine au repos, 0,5 pt au plus. ⚠ Le rechargement lui-même déplace encore les dalles de 0,8 à 3,5 pt la première fois,
+ * la dalle lâchée contre sa graine au repos, 0,5 pt au plus (les autres ne sont jamais réécrites : R11). ⚠ Le rechargement lui-même déplace encore les dalles de 0,8 à 3,5 pt la première fois,
  * même sans geste (le moteur replante le semis à sa place de départ, la Toile retrouve un autre équilibre) : hors de la façade, rapporté à Tom avec
  * le diff du moteur. Sonde : la place jamais relue (la façade ne voit jamais la Toile au repos).
  */
@@ -1740,7 +1740,20 @@ for (let k = 0; k < 4; k++)
           fautes.push(`${m} : aucune parole visible`);
           continue;
         }
-        const o0 = G.o[a]!;
+        // le doigt sur la GRAINE de la dalle : le moteur attrape la dalle dont la cellule (Voronoï) est sous le doigt (`_graineSous`) — sous Esquille l'éclat
+        // peint déborde de sa cellule, et un appui sur l'éclat tombe sur une cellule vide (le prototype de même : rapporté à Tom, C-381)
+        const o0 = (await page.evaluate((pid) => {
+          const L = (
+            window as unknown as {
+              Toile_lecture(): {
+                vue: { s: number; ox: number; oy: number };
+                graines: Array<{ pid: number | null; x: number; y: number; kind: string }>;
+              };
+            }
+          ).Toile_lecture();
+          const g = L.graines.find((x) => String(x.pid) === pid && x.kind !== 'gray')!;
+          return [g.x * L.vue.s + L.vue.ox, g.y * L.vue.s + L.vue.oy];
+        }, a)) as [number, number];
         const d = Math.hypot(195 - o0[0], 400 - o0[1]) || 1;
         const vers: [number, number] =
           d >= 60 ? [o0[0] + ((195 - o0[0]) / d) * 110, o0[1] + ((400 - o0[1]) / d) * 110] : [o0[0] + 90, o0[1] + 90];
@@ -1748,6 +1761,8 @@ for (let k = 0; k < 4; k++)
         await page.mouse.down();
         await page.waitForTimeout(950);
         await page.mouse.move(vers[0], vers[1], { steps: 14 });
+        if (!(await page.evaluate('!!Toile_tire()')))
+          fautes.push(`${m} · lâchée ${quand} : la dalle n'est pas attrapée`);
         if (quand === 'après') await page.waitForTimeout(1500);
         await page.mouse.up();
         await posee(page, 20000);
@@ -1772,7 +1787,7 @@ for (let k = 0; k < 4; k++)
             ];
           });
         })) as Array<[number, number]>;
-        for (const [pid, e] of r) {
+        for (const [pid, e] of r.filter(([q]) => String(q) === a)) {
           ecarts.push(`${m}/${quand}/${String(pid)}${String(pid) === a ? '*' : ''} ${e.toFixed(2)}`);
           if (e < 0 || e > POSE_MAX_PT)
             fautes.push(
