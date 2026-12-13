@@ -10,7 +10,8 @@ import './design/base.css';
 import { installer } from './animation/horloge.ts';
 import { creerMagasin } from './etat/magasin.ts';
 import { minuit } from './metier/relecture.ts';
-import { stockageLocal } from './donnees/stockage.ts';
+import { CLE_BAC, CLE_ETAT, stockageLocal } from './donnees/stockage.ts';
+import { premierLancement } from './metier/premier-lancement.ts';
 import { creerFacade } from './moteur/facade.ts';
 import { synchroLocale } from './synchro/synchro.ts';
 import { monterToile } from './ecrans/toile.ts';
@@ -48,7 +49,8 @@ const pilote = q.get('pilote');
 const h = installer(pilote != null ? 'pilote' : 'reel', pilote != null ? +pilote || 0 : 0);
 // C-160 : `?jour=+N` avance aujourd'hui de N jours pour la page (jamais mémorisé) — une échéance se juge sans attendre
 const decalJour = Number(q.get('jour') ?? 0) || 0;
-const magasin = creerMagasin(stockageLocal(), () => {
+// le bac à sable (`npm run ios:bac`) : son état vit sous sa propre clé — celui de Tom n'est ni lu ni écrit
+const magasin = creerMagasin(stockageLocal(__PROMI_BAC__ ? CLE_BAC : CLE_ETAT), () => {
   const d = minuit();
   d.setDate(d.getDate() + decalJour);
   return d;
@@ -121,7 +123,7 @@ async function etatEmbarque(): Promise<unknown> {
  */
 const CLE_EMBARQUE = 'promi.l0.embarque';
 async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
-  if (q.get('banc') == null) {
+  if (q.get('banc') == null && !__PROMI_BAC__) {
     const x = await etatEmbarque();
     const sig = x ? JSON.stringify(x).length + ':' + String((x as { quand?: unknown }).quand) : null;
     if (x && sig !== localStorage.getItem(CLE_EMBARQUE)) {
@@ -129,6 +131,9 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       localStorage.setItem(CLE_EMBARQUE, sig!);
     }
   }
+  // v118 (Tom, le Zzz) : le tout premier lancement est en CLAIR (le prototype : `promi_theme` absent → light) — jamais sur un état qui porte
+  // quelque chose (le verrou, C-073)
+  if (q.get('banc') == null && premierLancement(magasin.etat())) magasin.choisirTheme('clair');
   await chargerPolices();
   const app = document.getElementById('app');
   if (!app) throw new Error('#app manquant');

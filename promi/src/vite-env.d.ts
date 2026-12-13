@@ -6,3 +6,6 @@ declare module '*.js?raw' {
 
 /** la version construite (vite.config.ts) : le commit, « + » si `src` était modifié */
 declare const __PROMI_VERSION__: string;
+
+/** la construction « bac à sable » (`BAC=1`, vite.config.ts) : l'état sous `CLE_BAC`, aucun état embarqué */
+declare const __PROMI_BAC__: boolean;

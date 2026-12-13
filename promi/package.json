@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:rendu": "playwright test",
     "ios": "npm run embarquer && APPAREIL=1 npm run construire && npx cap sync ios",
+    "ios:bac": "BAC=1 APPAREIL=1 npm run construire && npx cap sync ios",
     "android": "npm run embarquer && APPAREIL=1 npm run construire && npx cap sync android",
     "storekit": "node outils/storekit-engendrer.ts",
     "verifier": "npm run jetons:verifie && npm run types && npm run lint && npm run format:verifie && npm test",

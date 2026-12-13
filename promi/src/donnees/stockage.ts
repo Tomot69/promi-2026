@@ -9,6 +9,11 @@ export interface Stockage {
 }
 
 export const CLE_ETAT = 'promi.etat.v1';
+/**
+ * LE BAC À SABLE (lot 9, 13 déc. 2026) : la construction `npm run ios:bac` garde son état sous cette clé, jamais sous `CLE_ETAT` — Tom y voit
+ * l'app d'un tout premier lancement (l'onboarding) sans que son état soit lu ni écrit ; la construction ordinaire, réinstallée, le retrouve intact.
+ */
+export const CLE_BAC = 'promi.bac.etat.v1';
 
 export function stockageLocal(cle: string = CLE_ETAT, ls: Storage = localStorage): Stockage {
   return {
