@@ -370,12 +370,12 @@ test('risque 7 du lot 6c — l’image du partage s’encode hors du fil princip
     });
     const pg = await ctx.newPage();
     await vraieApp(pg, LS('clair'));
-    await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
-    await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
-    // C-378 : la Toile au repos depuis 0,6 s (l'image est la Toile de l'instant, v143 : un partage tombé pendant le frémissement du lancement, C-350,
-    // donnait l'autre empreinte — par l'ouvrier comme par le repli, CI du 14 déc.)
+    // C-378 : la Toile au repos depuis 0,6 s AVANT d'ouvrir Partager — l'image se prépare d'avance, à l'ouverture (`pret`) : préparée pendant le
+    // frémissement du lancement (C-350), elle donnait une autre empreinte, par l'ouvrier comme par le repli (CI du 14 déc.)
     await pg.evaluate(`new Promise((ok) => { let d = performance.now(); const t0 = d; const pas = () => { if (window.Toile_state().running) d = performance.now();
       if (performance.now() - d > 600 || performance.now() - t0 > 20000) ok(); else requestAnimationFrame(pas); }; requestAnimationFrame(pas); })`);
+    await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
+    await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
     await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
     await pg.waitForFunction('window.__fichiers.length === 1', undefined, { timeout: 20000, polling: 100 });
     // les pixels de l'image partagée (lus en entier, résumés)
