@@ -348,6 +348,11 @@ test('risque 7 du lot 6c — l’image du partage s’encode hors du fil princip
       hasTouch: true,
     });
     await ctx.addInitScript(GUET);
+    // C-378 : la vie au repos de la Toile (un mouvement de 1 à 2 s, tiré entre 5 et 15 s) n'est pas ce que ce test compare — l'image partagée est la
+    // Toile de l'instant (v143) ; sans l'ouvrier, le partage partait plus tard et tombait parfois sur un mouvement (deux empreintes sur la CI)
+    await ctx.addInitScript(() => {
+      (window as unknown as { _vivantOff: boolean })._vivantOff = true;
+    });
     // la sonde : l'ouvrier absent alors qu'on l'attend
     if (sansOuvrier || sonde('partage-encode-fil'))
       await ctx.addInitScript(() => {

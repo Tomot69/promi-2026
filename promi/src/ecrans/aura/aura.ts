@@ -11,6 +11,7 @@
  * LA COLONNE SE CALCULE (§8 : une cote dérivée n'est pas un espace) : sous la phrase, tout se dérive de son bas réel. Ce qui dépasse l'écran défile
  * sous le plateau. L'écran est une feuille de l'Index (ecran-liste : l'entrée du bas, l'encart du haut, le corps d'écran).
  */
+import { calerPhase } from '../../animation/phase.ts';
 import './aura.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -521,7 +522,7 @@ export function monterAura(
         .find((a) => (a as CSSAnimation).animationName === 'promiBlink');
     const I = de('.acc-mm i');
     const A = de('#auraScreen .au-apo');
-    if (I?.currentTime != null && A) A.currentTime = I.currentTime;
+    calerPhase(A, I);
   };
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && G.ouvert()) horloge().image(caler);

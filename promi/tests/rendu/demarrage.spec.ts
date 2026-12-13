@@ -1,41 +1,142 @@
 /**
- * L0 §0 c — L'APP DÉMARRE AVEC LES DONNÉES IMPORTÉES. Au premier lancement (stockage vide), l'app importe l'état embarqué
- * (src/donnees/etat-embarque.json) et le donne au moteur : toutes ses paroles, son monde, sa palette. Échoue si la construction n'embarque
- * rien, si l'import n'a pas lieu, ou si une parole manque. (Le défaut que Tom a vu le 20 nov. : une Toile sans ses paroles.)
+ * L'IMPORT EST UN GESTE D'OUTIL, JAMAIS UN EFFET DU LANCEMENT (Tom, 13 déc. 2026 : « retire le réimport de L0 »). Une construction ordinaire, même
+ * quand l'outil a déposé un export dans src/donnees/etat-embarque.json (la CI y dépose celui du banc), ne l'emporte pas et ne l'importe jamais :
+ * installée par-dessus un état, elle ne le remplace pas ; installée à neuf, c'est un tout premier lancement (le clair, rien d'importé — l'onboarding,
+ * lot 9 étape 2). Seule `npm run ios:importer` (IMPORTER=1) importe. Sonde : le réimport remis.
  */
-import { test, expect } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sonde } from './aides.ts';
 
 const EMBARQUE = join(import.meta.dirname, '..', '..', 'src', 'donnees', 'etat-embarque.json');
-
-test("au premier lancement, l'app montre les paroles de l'état embarqué, toutes", async ({ page }) => {
-  expect(existsSync(EMBARQUE), 'aucun état embarqué dans la construction (npm run embarquer)').toBe(true);
+const DIST = join(import.meta.dirname, '..', '..', 'dist', 'assets');
+const embarque = (): { ls: Record<string, string>; titres: string[] } | null => {
+  if (!existsSync(EMBARQUE)) return null;
   const x = JSON.parse(readFileSync(EMBARQUE, 'utf8')) as { ls?: Record<string, string> } & Record<string, string>;
   const ls = x.ls ?? x;
-  const st = JSON.parse(ls['promi_state']!) as { promises: Array<{ id: number; title: string; draft?: boolean }> };
-  const studio = ls['promi_studio'] ? (JSON.parse(ls['promi_studio']) as { m: string; p: string }) : null;
-  expect(st.promises.length, "l'état embarqué porte au moins une parole").toBeGreaterThan(0);
-  const erreurs: string[] = [];
-  page.on('pageerror', (e) => erreurs.push(String(e)));
-  await page.goto('http://127.0.0.1:5180/');
-  await page.waitForFunction(() => {
-    const w = window as unknown as { Toile_graines?: () => unknown[] };
-    return !!w.Toile_graines && w.Toile_graines().length > 0;
-  });
-  const lu = (await page.evaluate(`({
-    paroles: promises.map(p=>[p.id,p.title]),
-    dalles: Toile_graines().filter(g=>g[3]!=='gray').map(g=>g[0]),
-    monde: Toile.getTheme(), palette: Toile.getPalette() })`)) as {
-    paroles: Array<[number, string]>;
-    dalles: number[];
-    monde: string;
-    palette: string;
+  return {
+    ls,
+    titres: (JSON.parse(ls['promi_state'] ?? '{"promises":[]}') as { promises: Array<{ title: string }> }).promises.map(
+      (p) => p.title,
+    ),
   };
+};
+/** ce que l'état porte (paroles, Cercles, Fil, prénom, thème), lu dans le stockage — sans banc, l'app n'expose rien aux tests */
+const porte = (pg: Page): Promise<unknown> =>
+  pg.evaluate(() => {
+    const e = JSON.parse(localStorage.getItem('promi.etat.v1') ?? 'null') as {
+      paroles: Array<{ id: number; title: string; status: string }>;
+      cercles: Record<string, unknown>;
+      fil: unknown[];
+      utilisateur: { prenom: string | null };
+      reglages: { theme: string };
+    } | null;
+    return (
+      e && {
+        paroles: e.paroles.map((p) => [p.id, p.title, p.status]),
+        cercles: Object.keys(e.cercles),
+        fil: e.fil.length,
+        prenom: e.utilisateur.prenom,
+        theme: e.reglages.theme,
+      }
+    );
+  });
+/** le stockage d'une app à qui l'on a fait importer `ls` (par le banc : le code même de l'import) */
+async function importe(browser: Browser, ls: Record<string, string>): Promise<string> {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await c.newPage();
+  await p.goto('http://127.0.0.1:5180/?banc=1');
+  await p.waitForFunction(() => !!(window as unknown as { __promi?: unknown }).__promi);
+  await p.evaluate(
+    (x) =>
+      (window as unknown as { __promi: { magasin: { importer(x: unknown): void } } }).__promi.magasin.importer({
+        ls: x,
+      }),
+    ls,
+  );
+  const s = (await p.evaluate(() => JSON.stringify(Object.entries(localStorage)))) as string;
+  await c.close();
+  return s;
+}
+/** une app lancée normalement (sans banc) sur ce stockage */
+async function lancer(
+  browser: Browser,
+  stocke: string | null,
+): Promise<{ p: Page; c: BrowserContext; erreurs: string[] }> {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (stocke)
+    await c.addInitScript((s) => {
+      if (sessionStorage.getItem('__pose')) return;
+      sessionStorage.setItem('__pose', '1');
+      for (const [k, v] of JSON.parse(s) as Array<[string, string]>) localStorage.setItem(k, v);
+    }, stocke);
+  const p = await c.newPage();
+  const erreurs: string[] = [];
+  p.on('pageerror', (e) => erreurs.push(String(e)));
+  await p.goto('http://127.0.0.1:5180/');
+  await p.waitForFunction(() => !!(window as unknown as { Toile_graines?: () => unknown[] }).Toile_graines?.().length);
+  await p.waitForTimeout(2000);
+  return { p, c, erreurs };
+}
+/** la sonde : le réimport du lancement remis — l'export embarqué importé par-dessus le stockage, puis l'app relancée (ce que L0 faisait) */
+async function reimport(browser: Browser, p: Page): Promise<void> {
+  const x = embarque();
+  if (!sonde('reimport-lancement') || !x) return;
+  const s = await importe(browser, x.ls);
+  await p.evaluate((t) => {
+    for (const [k, v] of JSON.parse(t) as Array<[string, string]>) localStorage.setItem(k, v);
+  }, s);
+}
+
+test("une construction ordinaire n'emporte pas l'export embarqué : il n'est pas dans le paquet", () => {
+  const x = embarque();
+  test.skip(!x || !x.titres.length, 'aucun export déposé (npm run embarquer) : rien à chercher');
+  const paquet = readdirSync(DIST)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => readFileSync(join(DIST, f), 'utf8'))
+    .join('');
+  const trouves = x!.titres.filter((t) => t.length > 5 && paquet.includes(JSON.stringify(t).slice(1, -1)));
+  expect(trouves, 'aucun titre de l’export dans le paquet construit').toEqual([]);
+});
+
+test("installée par-dessus un état, elle ne le remplace pas ; installée à neuf, c'est un tout premier lancement", async ({
+  browser,
+}) => {
+  test.setTimeout(120000);
+  // l'état existant : celui du banc, posé par l'app elle-même (le chemin d'un état de Tom)
+  const banc = JSON.parse(
+    readFileSync(join(import.meta.dirname, '..', '..', '..', 'banc-etats', 'etat-25.json'), 'utf8'),
+  ) as Record<string, string>;
+  const stocke = await importe(browser, banc);
+  const { p: p1, c: c1 } = await lancer(browser, stocke);
+  const lu = (await p1.evaluate(() => localStorage.getItem('promi.etat.v1'))) as string;
+  await c1.close();
+  const avant = JSON.parse(lu) as { paroles: Array<{ id: number; title: string; status: string }> };
+  expect(avant.paroles.length, 'l’état existant porte des paroles').toBeGreaterThan(0);
+  // relancée (une construction neuve installée par-dessus) : l'état est celui d'avant
+  const { p: p2, c: c2, erreurs } = await lancer(browser, stocke);
+  await reimport(browser, p2);
+  const attendu = { paroles: avant.paroles.map((p) => [p.id, p.title, p.status]) };
+  expect(((await porte(p2)) as { paroles: unknown }).paroles, 'l’état existant, intact').toEqual(attendu.paroles);
   expect(erreurs).toEqual([]);
-  expect(lu.paroles).toEqual(st.promises.map((p) => [p.id, p.title]));
-  for (const p of st.promises.filter((q) => !q.draft)) expect(lu.dalles, `la dalle de « ${p.title} »`).toContain(p.id);
-  if (studio) expect([lu.monde, lu.palette]).toEqual([studio.m, studio.p]);
+  await c2.close();
+  // installée à neuf : rien d'importé, le tout premier lancement (le clair)
+  const { p: p3, c: c3 } = await lancer(browser, null);
+  await reimport(browser, p3);
+  const neuf = (await porte(p3)) as {
+    paroles: unknown[];
+    cercles: unknown[];
+    fil: number;
+    prenom: unknown;
+    theme: string;
+  } | null;
+  expect(
+    neuf && { paroles: neuf.paroles, cercles: neuf.cercles, fil: neuf.fil, prenom: neuf.prenom },
+    'rien d’importé',
+  ).toEqual({ paroles: [], cercles: [], fil: 0, prenom: null });
+  expect(neuf?.theme, 'le tout premier lancement : en clair').toBe('clair');
+  await c3.close();
 });
 
 /**
@@ -73,55 +174,4 @@ test('le glissé horizontal déplace la vue et ne change jamais de monde', async
   expect(await glisser(-150, 10)).toBe(m0);
   expect(await glisser(150, -10)).toBe(m0);
   expect(await page.evaluate('!!window._vueMain'), 'la vue appartient à la main').toBe(true);
-});
-
-/** L0 §0 a — une app qui garde l'état d'une construction précédente (l'iPhone de Tom, le 20 nov.) prend le nouvel export embarqué. */
-test('une app déjà lancée prend le nouvel export embarqué', async ({ page }) => {
-  const x = JSON.parse(readFileSync(EMBARQUE, 'utf8')) as { ls?: Record<string, string> } & Record<string, string>;
-  const st = JSON.parse((x.ls ?? x)['promi_state']!) as { promises: Array<{ id: number; title: string }> };
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('__pose')) return;
-    sessionStorage.setItem('__pose', '1');
-    localStorage.setItem('promi.l0.embarque', '1:ancien');
-    localStorage.setItem(
-      'promi.etat.v1',
-      JSON.stringify({
-        schema: 1,
-        paroles: [
-          {
-            id: 1,
-            title: 'ancienne',
-            who: 'moi',
-            due: 0,
-            intensity: 1,
-            status: 'encours',
-            from: 'moi',
-            recur: null,
-            remind: null,
-            x: 0,
-            y: 0,
-            tx: 0,
-            ty: 0,
-          },
-        ],
-        effacees: [],
-        cercles: {},
-        membres: {},
-        dallesCercles: {},
-        placesCercles: {},
-        personnes: [],
-        fil: [],
-        filReactions: {},
-        partageMasque: {},
-        reglages: { theme: 'clair', labels: true, tri: 'inspi', humeur: 'cobalt', notifOn: false },
-        studio: { monde: 'encre', palette: 'signal', teinte: 0, acquis: {} },
-        utilisateur: { prenom: null, graine: 1 },
-        compteurs: { nid: 2, fid: 1 },
-        autres: {},
-      }),
-    );
-  });
-  await page.goto('http://127.0.0.1:5180/');
-  await page.waitForFunction(() => !!(window as unknown as { Toile_graines?: unknown }).Toile_graines);
-  expect(await page.evaluate('promises.map(p=>[p.id,p.title])')).toEqual(st.promises.map((p) => [p.id, p.title]));
 });

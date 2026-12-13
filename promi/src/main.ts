@@ -113,21 +113,19 @@ function repos(): boolean {
   return seul && !anime && !doigts.size && t - tDoigt > 900 && t - tAnime > CALME_MS;
 }
 
-async function etatEmbarque(): Promise<unknown> {
-  // L0 : l'export de Tom, embarqué à la construction (src/donnees/etat-embarque.json, hors dépôt) ; importé au premier lancement.
-  const m = import.meta.glob('./donnees/etat-embarque.json', { import: 'default' });
-  const f = m['./donnees/etat-embarque.json'];
-  return f ? await f() : null;
-}
-
 /**
- * L0 (lot de preuve) : l'export embarqué est importé au premier lancement, et de nouveau quand la construction en embarque un autre (sa
- * signature est gardée). L'app ne crée encore aucune donnée : rien ne se perd. Le portage de la page + (lot 2) retire ce remplacement.
+ * L'IMPORT D'UN ÉTAT EST UN GESTE D'OUTIL, JAMAIS UN EFFET DU LANCEMENT (Tom, 13 déc. 2026, lot 9 : « retire le réimport de L0 »). Une construction
+ * ordinaire n'embarque rien et n'importe rien : installée par-dessus un état, elle ne le lit ni ne l'écrit ; installée à neuf, c'est un premier
+ * lancement. Seule une construction faite pour importer (`npm run ios:importer` : l'outil `embarquer-etat`, puis `IMPORTER=1`) porte un export et
+ * le pose, une fois par export (sa signature est gardée). Dans une construction ordinaire, la branche est retirée à la construction : l'export
+ * n'est pas dans le paquet (tests/rendu/demarrage.spec).
  */
 const CLE_EMBARQUE = 'promi.l0.embarque';
 async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
-  if (q.get('banc') == null && !__PROMI_BAC__) {
-    const x = await etatEmbarque();
+  if (__PROMI_IMPORTER__ && q.get('banc') == null) {
+    const m = import.meta.glob('./donnees/etat-embarque.json', { import: 'default' });
+    const f = m['./donnees/etat-embarque.json'];
+    const x = f ? await f() : null;
     const sig = x ? JSON.stringify(x).length + ':' + String((x as { quand?: unknown }).quand) : null;
     if (x && sig !== localStorage.getItem(CLE_EMBARQUE)) {
       magasin.importer(x);

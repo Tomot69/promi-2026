@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "reimport-lancement",
+    "test": "installée par-dessus un état, elle ne le remplace pas ; installée à neuf, c'est un tout premier lancement",
+    "defaut": "le réimport de L0 remis : l'export embarqué posé sur l'état au lancement"
+  }
+]

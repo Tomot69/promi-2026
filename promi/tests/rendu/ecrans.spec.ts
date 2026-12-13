@@ -4,12 +4,17 @@
  * bords et aux zones sûres, et la Toile remplit TOUT l'écran — aucune bande vide.
  *
  * Quatre écrans : iPhone SE (375 × 667), iPhone 16e (390 × 844), iPhone 16 Pro Max (440 × 956), Android (412 × 915). Sur chacun, avec
- * l'état embarqué (celui de Tom) : le canevas du moteur couvre l'écran, le moteur s'y mesure, son bord est peint (pas une bande du fond
+ * l'état du banc (banc-etats/etat-25.json, posé par le test : une construction n'importe plus rien d'elle-même, Tom, 13 déc. 2026) : le canevas du moteur couvre l'écran, le moteur s'y mesure, son bord est peint (pas une bande du fond
  * de page), toutes les dalles des paroles sont là et dans l'écran. Une capture de chaque écran porté est gardée (resultats/ecrans/).
  */
 import { test, expect } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { vraieApp } from './aides.ts';
+
+const BANC = JSON.parse(
+  readFileSync(join(import.meta.dirname, '..', '..', '..', 'banc-etats', 'etat-25.json'), 'utf8'),
+) as Record<string, string>;
 
 const ECRANS = [
   { nom: 'iphone-se', viewport: { width: 375, height: 667 }, densite: 2 },
@@ -27,7 +32,7 @@ for (const e of ECRANS)
     const page = await ctx.newPage();
     const erreurs: string[] = [];
     page.on('pageerror', (x) => erreurs.push(String(x)));
-    await page.goto('http://127.0.0.1:5180/');
+    await vraieApp(page, BANC);
     await page.waitForFunction(() => {
       const w = window as unknown as { Toile_graines?: () => unknown[] };
       return !!w.Toile_graines && w.Toile_graines().length > 0;

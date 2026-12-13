@@ -12,7 +12,10 @@ export default defineConfig({
   workers: process.env['CI'] ? 2 : 4,
   // C-227 §3 (CLAUDE.md) : « un juge rouge se rejoue UNE fois » — sur l'intégration continue, un test rouge est rejoué une fois ; repassé
   // vert, le rapport le marque « flaky » (rien n'est caché). Les sondes, elles, se jouent sans rejeu (`outils/sondes.ts` : --retries=0).
+  // ⚑ Tom, 13 déc. 2026 (C-378) : « aucun rejeu automatique ne masque un rouge » — le rejeu reste (il dit si le rouge revient), mais un test
+  // rouge puis vert fait échouer la passe (`failOnFlakyTests`) : une CI verte n'a aucun test instable
   retries: process.env['CI'] ? 1 : 0,
+  failOnFlakyTests: !!process.env['CI'],
   reporter: [['list']],
   use: { ...devices['Desktop Safari'], browserName: 'webkit' },
   webServer: [

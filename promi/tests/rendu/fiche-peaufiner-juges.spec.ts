@@ -250,8 +250,13 @@ test('SUPPRIMER : la feuille ; « Garder » ne fait rien ; « Supprimer » effac
   ).toBe(true);
   expect(await page.locator('#v16Toast span').textContent(), 'le bandeau').toBe('Chiche supprimé');
   await toucherMot(page, '#v16Toast button', 'Annuler');
-  await page.waitForTimeout(600);
-  expect((await parole(page, 147))?.title, '« Annuler » : la parole est revenue').toBe('courir dimanche');
+  // C-378 : le retour attendu (5 s au plus) — 0,6 s fixes jugeaient la vitesse de la CI
+  await expect
+    .poll(async () => (await parole(page, 147))?.title, {
+      message: '« Annuler » : la parole est revenue',
+      timeout: 5000,
+    })
+    .toBe('courir dimanche');
   // « Supprimer » sans annuler : la pierre tombale survit au rechargement
   await ouvrirFiche(page, 147);
   await supprimer();

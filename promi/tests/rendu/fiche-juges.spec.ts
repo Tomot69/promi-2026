@@ -221,12 +221,22 @@ test('toucher une dalle de la Toile ouvre SA fiche (le vrai chemin), le X la ref
     [number, number, number] | null;
   expect(cible, 'une dalle de parole sur l’accueil').not.toBeNull();
   await page.mouse.click(cible![0], cible![1]);
-  await page.waitForTimeout(900);
-  expect(await page.evaluate(() => (window as unknown as FicheApp).__promi.fiche().etat().id)).toBe(cible![2]);
+  // C-378 : l'ouverture attendue (5 s au plus) — un délai fixe de 0,9 s jugeait la vitesse du serveur de la CI, pas le chemin
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as FicheApp).__promi.fiche().etat().id), { timeout: 5000 })
+    .toBe(cible![2]);
+  await page.waitForFunction(
+    () =>
+      !document
+        .getElementById('detailPoster')!
+        .getAnimations()
+        .some((a) => a.playState === 'running'),
+  );
   const x = await page.locator('#detailPoster.fiche .closeb').boundingBox();
   await page.mouse.click(x!.x + x!.width / 2, x!.y + x!.height / 2);
-  await page.waitForTimeout(700);
-  expect(await page.evaluate(() => document.getElementById('detailPoster')!.hidden)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById('detailPoster')!.hidden), { timeout: 5000 })
+    .toBe(true);
 });
 
 test('la fiche à l’échelle 0,79 (330 × 714) : chaque cote en pt est celle de 390 × 844, trois ouvertures de quatre fiches, la même (C-207, A3)', async ({

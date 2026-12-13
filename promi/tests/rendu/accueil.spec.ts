@@ -534,15 +534,22 @@ test("la Toile vit au repos sous l'accueil (C-028) : un mouvement est prévu, il
     { timeout: 20000 },
   );
   const avant = (await page.evaluate('Toile.vivant.journal().length')) as number;
-  await page.evaluate('Toile.vivant.force()');
-  // le mouvement a lieu à l'image suivante : on l'attend (hors du Mac une image dure 0,7 s — 300 ms ne suffisaient pas)
+  // C-378 : `force()` lève l'écart au dernier mouvement et au dernier toucher, pas celui des 5 s qui suivent un changement de la Toile (`lastChange` :
+  // une resynchronisation, un redessin) — la CI y est tombée deux fois de suite, et le moteur replanifiait alors à 5 à 15 s. On redemande toutes
+  // les 1,5 s (20 s au plus) : le mouvement doit avoir lieu
   await page
     .waitForFunction(
-      (a) => (window as unknown as { Toile: { vivant: { journal(): unknown[] } } }).Toile.vivant.journal().length > a,
-      avant,
-      {
-        timeout: 10000,
+      (a) => {
+        const w = window as unknown as { Toile: { vivant: { journal(): unknown[]; force(): void } }; __f?: number };
+        if (w.Toile.vivant.journal().length > a) return true;
+        if (!w.__f || performance.now() - w.__f > 1500) {
+          w.__f = performance.now();
+          w.Toile.vivant.force();
+        }
+        return false;
       },
+      avant,
+      { timeout: 20000, polling: 100 },
     )
     .catch(() => undefined);
   expect(await page.evaluate('Toile.vivant.journal().length'), 'le mouvement a eu lieu').toBeGreaterThan(avant);

@@ -8,7 +8,7 @@
  * page +) ne les rejoue pas tous en échec — `pp-identite-decale` a pris 41 min ainsi et fait dépasser l'heure à sa part (CI du 23 nov.).
  *   node outils/sondes.ts                 toutes les sondes (l'app construite, `vite preview` sur 5180)
  *   node outils/sondes.ts <nom> [<nom>…]  celles-là seulement
- *   node outils/sondes.ts --part=2/4      la deuxième des quatre parts (l'intégration continue)
+ *   node outils/sondes.ts --part=2/4      la deuxième des quatre parts (l'intégration continue) ; `--plan` : la répartition seule
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,12 +40,31 @@ for (const s of sondes) {
 }
 for (const [n, f] of lues) if (!noms.has(n)) fautes.push(`sonde lue par ${f} mais pas inscrite : ${n}`);
 
-// `--part=i/n` : la i-ième des n parts (l'intégration continue les passe en parallèle) ; les noms donnés : celles-là seulement
+// `--part=i/n` : la i-ième des n parts (l'intégration continue les passe en parallèle) ; les noms donnés : celles-là seulement.
+// Les parts s'équilibrent sur la DURÉE de chaque sonde (`sondes-durees.json`, la plus longue relevée sur les CI ; 120 s pour une sonde
+// neuve) : la plus longue d'abord, dans la part la moins chargée. Au tour par tour, une part tombait sur 70 min de sondes pendant qu'une
+// autre en avait 25 — la dixième coupée à 60 min (CI du 13 déc.). Une part se lit en entier : une tranche coupée n'est pas verte.
 const part = /^--part=(\d+)\/(\d+)$/.exec(process.argv.find((a) => a.startsWith('--part=')) ?? '');
 const seules = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const durees = JSON.parse(readFileSync(join(ICI, 'sondes-durees.json'), 'utf8')) as Record<string, number>;
+const duree = (s: Sonde): number => durees[s.nom] ?? 120;
+const dans = new Map<string, number>();
+if (part) {
+  const charge = Array<number>(+part[2]!).fill(0);
+  for (const s of [...sondes].sort((a, b) => duree(b) - duree(a) || (a.nom < b.nom ? -1 : 1))) {
+    const i = charge.indexOf(Math.min(...charge));
+    charge[i]! += duree(s);
+    dans.set(s.nom, i);
+  }
+}
 const choix = (seules.length ? sondes.filter((s) => seules.includes(s.nom)) : sondes).filter(
-  (_, k) => !part || k % +part[2]! === +part[1]! - 1,
+  (s) => !part || dans.get(s.nom) === +part[1]! - 1,
 );
+if (part)
+  console.log(
+    `part ${part[1]!}/${part[2]!} : ${String(choix.length)} sondes, ${(choix.reduce((t, s) => t + duree(s), 0) / 60).toFixed(1)} min prévues`,
+  );
+if (process.argv.includes('--plan')) process.exit(0); // `--plan` : la répartition seule, sans rien rejouer
 const echappe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const lignes: string[] = [];
 let ratees = 0;

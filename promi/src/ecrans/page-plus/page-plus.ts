@@ -17,6 +17,7 @@
  * L'état de la page (la phrase qu'on écrit) n'appartient qu'à elle ; ce qui se garde passe par le magasin (le tirage des exemples, le gardé
  * de côté). Son temps est celui de l'horloge unique ; le moteur, par la façade.
  */
+import { calerPhase } from '../../animation/phase.ts';
 import './page-plus.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -967,7 +968,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
       const I = document.querySelector('.acc-mm i');
       const An = I?.getAnimations().find((a) => (a as CSSAnimation).animationName === 'promiBlink');
       const Af = departCv.getAnimations().find((a) => (a as CSSAnimation).animationName === 'promiBlink');
-      if (Af && An?.currentTime != null) Af.currentTime = An.currentTime;
+      calerPhase(Af, An);
     };
     cale();
     h.image(() => {

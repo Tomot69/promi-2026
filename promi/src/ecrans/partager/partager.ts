@@ -4,6 +4,7 @@
  * et découvre ses réglages ; « Inviter », « Partager ». L'image du partage est l'aperçu, peint à 3840 (Q114) : elle se prépare au repos (jamais pendant une
  * animation, jamais sous un doigt), et la feuille du téléphone ne s'ouvre que dans le geste.
  */
+import { calerPhase } from '../../animation/phase.ts';
 import './partager.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -907,7 +908,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
         .find((a) => (a as CSSAnimation).animationName === 'promiBlink');
     const I = de('.acc-mm i');
     const R = de('#shareScreen .ti-x');
-    if (I?.currentTime != null && R) R.currentTime = I.currentTime;
+    calerPhase(R, I);
   }
   function ouvrir(arg?: string | number): void {
     if (G.ouvert()) return;

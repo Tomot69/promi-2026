@@ -1,6 +1,6 @@
 /**
  * LE RELEVÉ D'UNE ANIMATION (R3 : ce que le banc ne voit pas se voit sur l'iPhone de Tom) — pendant une animation nommée, la durée de chaque image est
- * notée ; à sa fin, le compte (images, pire, p95, celles au-delà de 33 ms) s'ajoute aux vingt derniers. Rien ne tourne hors de l'animation. Le Mac le
+ * notée ; à sa fin, le compte (images, pire, p95, celles au-delà de 33 ms) s'ajoute aux deux cents derniers (Tom, 13 déc. : vingt ne gardaient pas les à-coups de Chantourné, C-369). Rien ne tourne hors de l'animation. Le Mac le
  * lit dans le stockage de l'app (`sh outils/releve-iphone.sh`).
  */
 import { horloge } from './horloge.ts';
@@ -20,12 +20,12 @@ export interface Releve {
   detail?: string;
 }
 
-/** les vingt derniers, dans le stockage du téléphone (hors de l'état de l'app : aucun écran ne le montre, rien ne s'y resynchronise) */
+/** les deux cents derniers, dans le stockage du téléphone (hors de l'état de l'app : aucun écran ne le montre, rien ne s'y resynchronise) */
 const CLE = 'promi_releve';
 function noter(r: Releve): void {
   try {
     const L = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Releve[];
-    localStorage.setItem(CLE, JSON.stringify(L.concat([r]).slice(-20)));
+    localStorage.setItem(CLE, JSON.stringify(L.concat([r]).slice(-200)));
   } catch {
     /* stockage refusé : rien */
   }

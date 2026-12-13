@@ -89,10 +89,11 @@ test('l’Aura part dans la tâche du toucher dès la première ouverture : cach
   expect(await avance(pg), 'cache présent').toMatchObject({ prete: true, garde: true, ouvrier: 'prêt' });
   // PÉRIMÉ : une parole tenue entre-temps — ce qui était prêt ne vaut plus, la Pelote montre la neuve
   const n0 = ((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n;
-  await pg.evaluate(
-    `(() => { const M = ${P_}.magasin; const p = M.etat().paroles.find((q) => q.status === 'encours' && !q.draft && !q.chiche); M.tenir(p.id, [{x:0,y:0},{x:1,y:1}], Date.now()); })()`,
+  // C-378 : tenir et lire dans la MÊME tâche — entre deux appels, la préparation du nouvel état pouvait finir (la CI : « prête » relue, à raison)
+  const perimee = await pg.evaluate(
+    `(() => { const M = ${P_}.magasin; const p = M.etat().paroles.find((q) => q.status === 'encours' && !q.draft && !q.chiche); M.tenir(p.id, [{x:0,y:0},{x:1,y:1}], Date.now()); return ${AURA}.pelote().avance().prete; })()`,
   );
-  expect((await avance(pg)).prete, 'périmée : elle ne vaut plus').toBe(false);
+  expect(perimee, 'périmée : elle ne vaut plus').toBe(false);
   await pg.evaluate(`${P_}.nav.ouvrir('aura')`);
   await pg.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 90000 });
   expect(((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n, 'la Pelote est à jour').toBe(n0 + 1);
@@ -277,7 +278,9 @@ test('la préparation n’écrit rien dans l’état, et s’arrête dès que la
       return { prise, bouge, fautes };
     })()`)) as { prise: boolean; bouge: number; fautes: number };
     expect(r.prise, `${quoi} : pris en cours de préparation`).toBe(true);
-    expect(r.bouge, `${quoi} : la Toile a bougé`).toBeGreaterThan(5);
+    // C-378 : deux images en mouvement au moins (sous la CI une image dure jusqu'à 0,3 s : le mouvement n'y fait que cinq images, « plus de cinq »
+    // jugeait la machine) ; c'est « aucune étape pendant ces images » qui juge la préparation
+    expect(r.bouge, `${quoi} : la Toile a bougé`).toBeGreaterThan(1);
     expect(r.fautes, `${quoi} : aucune étape pendant que la Toile bouge`).toBe(0);
     await prete(pg);
   }
@@ -356,6 +359,13 @@ test('C-350 suite : l’Aura ouverte pendant la préparation, la Toile frémit �
         w.__liven ??= performance.now();
         f?.();
       };
+      // C-378 : les images, pour juger le retard en images (sous la CI une image dure jusqu'à 0,7 s : 200 ms ne s'y jugent pas)
+      const I: number[] = ((window as unknown as { __img: number[] }).__img = []);
+      const pas = (t: number): void => {
+        I.push(t);
+        if (I.length < 2000) requestAnimationFrame(pas);
+      };
+      requestAnimationFrame(pas);
       return performance.now();
     })) as number;
     // la sonde : l'attente ne voit pas l'Aura ouverte (le défaut du 2 déc.)
@@ -374,17 +384,21 @@ test('C-350 suite : l’Aura ouverte pendant la préparation, la Toile frémit �
       undefined,
       { timeout: 20000 },
     );
-    const [t, o] = (await pg.evaluate(() => {
-      const w = window as unknown as { __liven: number; __ouverte?: number };
-      return [w.__liven, w.__ouverte ?? Infinity];
-    })) as [number, number];
+    const [t, o, I] = (await pg.evaluate(() => {
+      const w = window as unknown as { __liven: number; __ouverte?: number; __img: number[] };
+      return [w.__liven, w.__ouverte ?? Infinity, w.__img];
+    })) as [number, number, number[]];
     expect(o, 'l’Aura s’est ouverte').toBeLessThan(Infinity);
     // la Toile frémit à la plus tardive de ses deux heures — 1,5 s après le démarrage, ou l'Aura ouverte — et au plus tard au plafond de 4 s
     // (sur une machine lente, la préparation dépasse 4 s : la Toile frémit au plafond, l'Aura s'ouvre ensuite — c'est voulu)
+    // à son heure : 200 ms au plus, ou deux images au plus après elle (une machine lente) — le défaut (le plafond) en fait des secondes et des
+    // dizaines d'images
+    const heure = Math.min(Math.max(t0 + 1500, o), t0 + 4000);
+    const apres = I.filter((x) => x > heure && x < t).length;
     expect(
-      t - Math.min(Math.max(t0 + 1500, o), t0 + 4000),
-      'le premier mouvement, en ms après son heure',
-    ).toBeLessThanOrEqual(200);
+      t - heure <= 200 || apres <= 2,
+      `le premier mouvement : ${String(Math.round(t - heure))} ms et ${String(apres)} images après son heure`,
+    ).toBe(true);
   } finally {
     await ctx.close();
   }
