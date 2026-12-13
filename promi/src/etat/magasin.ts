@@ -33,6 +33,8 @@ export interface Actions {
   noterPlaces(
     places: Array<{ id: number; place: Place | undefined; dalle?: CouleurDalle | undefined }>,
     dallesCercles?: Record<string, CouleurDalle>,
+    /** C-379 : la place de chaque Cercle notée par le moteur (`NUEPLACE`) */
+    placesCercles?: Record<string, Place>,
   ): void;
   /** le bandeau « Garder ta Toile » de l'accueil a reçu une réponse (v52, C-200 ①) — gardée dans les clés du prototype (`autres`) */
   repondreRappel(reponse: 'oui' | 'non', nParoles: number, maintenant: number): void;
@@ -260,7 +262,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       e = { ...e, autres: { ...e.autres, promi_studio_glisse: '1' } };
       stockage.ecrire(JSON.stringify(e));
     },
-    noterPlaces(places, dallesCercles) {
+    noterPlaces(places, dallesCercles, placesCercles) {
       // la place (`_placeNote`) et la couleur figée (`_dalleFigee`, Q213) que le moteur a notées sur chaque parole ; et la couleur de
       // chaque Cercle (`NUEDALLE`) — une couleur figée ne se perd jamais : rien ne l'efface ici
       const parId = new Map(places.map((p) => [p.id, p]));
@@ -283,7 +285,17 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
         cercles = { ...e.dallesCercles, ...dallesCercles };
         change = true;
       }
-      if (change) valider('noterPlaces', { ...e, paroles, dallesCercles: cercles });
+      // C-379 : la place de chaque Cercle (seulement d'un Cercle qui existe : une place laissée par un Cercle dissous ne revient pas)
+      let pc = e.placesCercles;
+      if (placesCercles) {
+        const garde = Object.fromEntries(Object.entries(placesCercles).filter(([k]) => k in e.cercles));
+        const n = { ...e.placesCercles, ...garde };
+        if (JSON.stringify(n) !== JSON.stringify(e.placesCercles)) {
+          pc = n;
+          change = true;
+        }
+      }
+      if (change) valider('noterPlaces', { ...e, paroles, dallesCercles: cercles, placesCercles: pc });
     },
     repondreRappel(reponse, nParoles, maintenant) {
       const a = { ...e.autres };

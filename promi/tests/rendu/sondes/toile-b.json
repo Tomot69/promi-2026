@@ -103,5 +103,15 @@
     "nom": "recadre-bas",
     "test": "le symbole « recadrer » (C-188) : le bas de son encre est à 12 pt au-dessus de la barre (± 1,5)",
     "defaut": "le symbole « recadrer » 2 pt plus bas (la version d'avant C-326)"
+  },
+  {
+    "nom": "cercle-place-perdue",
+    "test": "la place d’un Cercle est gardée d’un lancement à l’autre ; celles d’un état d’avant sont reprises (C-379)",
+    "defaut": "le magasin ne reçoit pas la place d'un Cercle notée par le moteur (le défaut de C-379)"
+  },
+  {
+    "nom": "pose-non-relue",
+    "test": "la place gardée est celle où la dalle s’est posée, lâchée pendant et après la pose (C-377) — mondes ",
+    "defaut": "la place d'une dalle lâchée n'est jamais relue sur sa graine : celle notée au lâcher reste (le défaut de C-377)"
   }
 ]

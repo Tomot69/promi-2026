@@ -1617,6 +1617,174 @@ async function tenirEtGlisser(
   return n;
 }
 
+/**
+ * C-379 (Tom, 13 déc. 2026) — LA PLACE D'UN CERCLE EST GARDÉE D'UN LANCEMENT À L'AUTRE, COMME CELLE D'UNE PAROLE (le prototype : `promi_nueplace`, que
+ * le moteur relit au chargement). Le moteur la notait (`NUEPLACE`) ; le magasin ne la recevait jamais, et la façade effaçait la clé au lancement
+ * suivant : un Cercle planté changeait de place à chaque ouverture. Mesuré : un Cercle planté par l'app, sa graine d'un lancement à l'autre ;
+ * puis la reprise d'un état d'avant (celui de l'iPhone de Tom : ses places dans `promi_nueplace` seulement). Sonde : le magasin ne reçoit pas la place.
+ */
+test('la place d’un Cercle est gardée d’un lancement à l’autre ; celles d’un état d’avant sont reprises (C-379)', async ({
+  page,
+}) => {
+  test.setTimeout(6 * 60 * 1000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ouvrir(page, sansBandeau(etatBanc(5)));
+  // la sonde, posée à chaque chargement (les rechargements du test la gardent) : le magasin ne reçoit pas la place d'un Cercle
+  if (sonde('cercle-place-perdue'))
+    await page.addInitScript(() => {
+      let v: unknown;
+      Object.defineProperty(window, '__promi', {
+        configurable: true,
+        get: () => v,
+        set: (x: { magasin: { noterPlaces: (...a: unknown[]) => void } }) => {
+          const M = x.magasin;
+          const f = M.noterPlaces.bind(M);
+          M.noterPlaces = (a: unknown, b: unknown) => f(a, b);
+          v = x;
+        },
+      });
+    });
+  const nuees = (): Promise<Array<[number, number]>> =>
+    page.evaluate(() =>
+      (window as unknown as { Toile_lecture(): { graines: Array<{ x: number; y: number; kind: string }> } })
+        .Toile_lecture()
+        .graines.filter((g) => g.kind === 'nuee')
+        .map((g) => [g.x, g.y] as [number, number]),
+    );
+  const avant = await nuees();
+  const cle = (await page.evaluate(
+    `(() => { const p = window.__promi, k = p.magasin.creerCercle('le jardin', [], Date.now()); p.facade.planterCercle(k); return k; })()`,
+  )) as string;
+  await posee(page);
+  expect((await nuees()).length, 'le Cercle planté a sa graine').toBe(avant.length + 1);
+  // comme le prototype : le moteur ne note pas la place d'un Cercle à sa plantation (`addNuee`), il la note quand il le replante au lancement
+  // suivant (`plantOne`) ; dès lors elle est gardée (l'écart du premier rechargement : rapporté à Tom, C-379)
+  await rouvrir(page);
+  await page.waitForTimeout(1500);
+  await posee(page);
+  expect(
+    await page.evaluate(`!!window.__promi.magasin.etat().placesCercles[${JSON.stringify(cle)}]`),
+    'sa place est dans le magasin',
+  ).toBe(true);
+  // le rechargement qui suit la note d'une place la déplace encore une fois (le moteur replante le semis à sa place de départ : la dérive de C-377,
+  // 0,8 à 7 pt, rapportée à Tom) ; ensuite, plus rien ne bouge d'un lancement à l'autre
+  await rouvrir(page);
+  const plante = await nuees();
+  await rouvrir(page);
+  const relu = await nuees();
+  const loin = plante.map(([x, y]) => Math.min(...relu.map(([u, v]) => Math.hypot(u - x, v - y))));
+  expect(
+    Math.max(...loin),
+    `aucun Cercle ne bouge au rechargement (${loin.map((d) => d.toFixed(1)).join(', ')} pt)`,
+  ).toBeLessThanOrEqual(1);
+  // la reprise : l'état d'avant porte ses places dans `promi_nueplace` seulement — elles sont reprises, aucune ne se perd
+  const lu =
+    (await page.evaluate(`(() => { const e = JSON.parse(localStorage.getItem('promi.etat.v1')); const n = e.placesCercles;
+    e.placesCercles = {}; localStorage.setItem('promi.etat.v1', JSON.stringify(e)); localStorage.setItem('promi_nueplace', JSON.stringify(n)); return n; })()`)) as Record<
+      string,
+      unknown
+    >;
+  expect(Object.keys(lu).length, 'l’état d’avant porte des places de Cercles').toBeGreaterThan(0);
+  await rouvrir(page);
+  // celles des Cercles de l'état (l'état du banc porte aussi des places de Cercles qu'il n'a pas : elles ne servent à rien, et ne sont pas reprises)
+  const cercles = (await page.evaluate('Object.keys(window.__promi.magasin.etat().cercles)')) as string[];
+  expect(cercles.length, 'des Cercles dans l’état').toBeGreaterThan(0);
+  expect(await page.evaluate('window.__promi.magasin.etat().placesCercles'), 'reprises dans le magasin').toEqual(
+    Object.fromEntries(Object.entries(lu).filter(([k]) => cercles.includes(k))),
+  );
+  const repris = await nuees();
+  const loin2 = plante.map(([x, y]) => Math.min(...repris.map(([u, v]) => Math.hypot(u - x, v - y))));
+  expect(
+    Math.max(...loin2),
+    `reprises : aucun Cercle ne bouge (${loin2.map((d) => d.toFixed(1)).join(', ')} pt)`,
+  ).toBeLessThanOrEqual(1);
+});
+
+/**
+ * C-377 (Tom, 13 déc. 2026) — LA PLACE GARDÉE EST CELLE OÙ LA DALLE S'EST POSÉE. Le moteur note la place au lâcher, puis la Toile repose la dalle
+ * (jusqu'à 33 pt plus loin, relevé sur la CI) ; la réouverture la replantait à la place notée (le prototype de même : le même moteur). La façade relit
+ * la place de chaque dalle sur sa graine, la Toile au repos (`suivrePose`). Au geste réel : lâchée PENDANT qu'elle se pose (aussitôt le doigt arrivé)
+ * et APRÈS (le doigt tenu 1,5 s), sur les vingt mondes (Ritournelle : rien ne s'attrape, Q496), quatre tests de cinq. Mesuré : la place gardée de
+ * chaque parole contre sa graine au repos, 0,5 pt au plus. ⚠ Le rechargement lui-même déplace encore les dalles de 0,8 à 3,5 pt la première fois,
+ * même sans geste (le moteur replante le semis à sa place de départ, la Toile retrouve un autre équilibre) : hors de la façade, rapporté à Tom avec
+ * le diff du moteur. Sonde : la place jamais relue (la façade ne voit jamais la Toile au repos).
+ */
+const POSE_MAX_PT = 0.5;
+for (let k = 0; k < 4; k++)
+  test(`la place gardée est celle où la dalle s’est posée, lâchée pendant et après la pose (C-377) — mondes ${String(5 * k + 1)} à ${String(5 * k + 5)}`, async ({
+    page,
+  }) => {
+    test.setTimeout(14 * 60 * 1000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fautes: string[] = [];
+    const ecarts: string[] = [];
+    for (const m of MONDES.slice(5 * k, 5 * k + 5)) {
+      if (m === 'ritournelle') continue;
+      for (const quand of ['pendant', 'après'] as const) {
+        const ls = etatBanc(5);
+        const st = JSON.parse(ls['promi_state']!) as { promises: Array<Record<string, unknown>> };
+        st.promises = st.promises.filter((p) => !p['draft'] && !p['nuee']).slice(0, 3);
+        for (const p of st.promises) delete p['place'];
+        await ouvrir(page, sansBandeau({ ...ls, promi_state: JSON.stringify(st), promi_nueplace: '{}' }));
+        if (sonde('pose-non-relue'))
+          await page.evaluate(
+            '(() => { const f = window.Toile_state; window.Toile_state = () => ({ ...f(), running: true }); })()',
+          );
+        await page.evaluate(`window.__promi.magasin.choisirMonde(${JSON.stringify(m)})`);
+        await posee(page, 20000);
+        await page.evaluate('window.__promi.facade.recadrer()');
+        await posee(page, 20000);
+        const G = (await page.evaluate(OU)) as Ou;
+        const a = Object.keys(G.o).sort((x, y) => G.o[y]![2] - G.o[x]![2])[0];
+        if (!a) {
+          fautes.push(`${m} : aucune parole visible`);
+          continue;
+        }
+        const o0 = G.o[a]!;
+        const d = Math.hypot(195 - o0[0], 400 - o0[1]) || 1;
+        const vers: [number, number] =
+          d >= 60 ? [o0[0] + ((195 - o0[0]) / d) * 110, o0[1] + ((400 - o0[1]) / d) * 110] : [o0[0] + 90, o0[1] + 90];
+        await page.mouse.move(o0[0], o0[1]);
+        await page.mouse.down();
+        await page.waitForTimeout(950);
+        await page.mouse.move(vers[0], vers[1], { steps: 14 });
+        if (quand === 'après') await page.waitForTimeout(1500);
+        await page.mouse.up();
+        await posee(page, 20000);
+        // la place relue (la Toile au repos, plus 250 ms) puis écrite : attendue jusqu'à ce que le magasin ne change plus (5 s au plus)
+        await page.waitForTimeout(1200);
+        await posee(page, 20000);
+        const r = (await page.evaluate(() => {
+          const w = window as unknown as {
+            Toile_lecture(): {
+              W: number;
+              H: number;
+              graines: Array<{ pid: number | null; x: number; y: number; kind: string }>;
+            };
+            __promi: { magasin: { etat(): { paroles: Array<{ id: number; place?: number[] }> } } };
+          };
+          const L = w.Toile_lecture();
+          return w.__promi.magasin.etat().paroles.map((p) => {
+            const g = L.graines.find((x) => x.pid === p.id && x.kind !== 'gray');
+            return [p.id, g && p.place ? Math.hypot(p.place[0]! * L.W - g.x, p.place[1]! * L.H - g.y) : -1] as [
+              number,
+              number,
+            ];
+          });
+        })) as Array<[number, number]>;
+        for (const [pid, e] of r) {
+          ecarts.push(`${m}/${quand}/${String(pid)}${String(pid) === a ? '*' : ''} ${e.toFixed(2)}`);
+          if (e < 0 || e > POSE_MAX_PT)
+            fautes.push(
+              `${m} · lâchée ${quand} · la parole ${String(pid)}${String(pid) === a ? ' (déplacée)' : ''} : place gardée à ${e.toFixed(1)} pt de sa graine`,
+            );
+        }
+      }
+    }
+    console.log('C-377 place gardée contre la graine au repos (pt de Toile) :', ecarts.join(' · '));
+    expect(fautes).toEqual([]);
+  });
+
 test('déplacer une dalle (C-101) sous cinq mondes : attrapée à 0,8 s, posée sous le doigt, aucune fiche, gardée au rechargement, jamais sous la barre', async ({
   page,
 }) => {

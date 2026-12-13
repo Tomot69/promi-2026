@@ -10,7 +10,7 @@
  * La façade pose tout cela depuis le magasin, charge le moteur, et rend les places qu'il a notées au magasin (`noterPlaces`).
  */
 import moteurSource from './repris/promi-moteur.js?raw';
-import type { Etat, Parole } from '../donnees/schema.ts';
+import type { Etat, Parole, Place } from '../donnees/schema.ts';
 import { horloge } from '../animation/horloge.ts';
 import type { Magasin } from '../etat/magasin.ts';
 import type { EtiquetteDalle, GraineMoteur, MondeDalle, MoteurFonctions, MoteurToile } from './types.ts';
@@ -263,8 +263,10 @@ export function creerFacade(magasin: Magasin): Facade {
     w['NUEEMEM'] = { ...e.membres };
     w['NUEDALLE'] = { ...e.dallesCercles };
     w['USER'] = { name: e.utilisateur.prenom ?? 'moi', photo: null, seed: e.utilisateur.graine ?? 0 };
-    // la clé privée du moteur : il la lit et l'écrit lui-même (les places des Cercles)
-    if (Object.keys(e.placesCercles).length) localStorage.setItem('promi_nueplace', JSON.stringify(e.placesCercles));
+    // la clé privée du moteur : il la lit au chargement et l'écrit lui-même (les places des Cercles, `_placeNote`). C-379 : le magasin les garde
+    // (`rendrePlaces`) ; une place que le moteur vient de noter et que le magasin n'a pas encore (`saveState` part 400 ms après) n'est pas effacée
+    const pc = { ...e.placesCercles, ...((w['NUEPLACE'] as Record<string, Place> | undefined) ?? {}) };
+    if (Object.keys(pc).length) localStorage.setItem('promi_nueplace', JSON.stringify(pc));
     else localStorage.removeItem('promi_nueplace');
     if (e.utilisateur.graine != null) localStorage.setItem('promi_graine', String(e.utilisateur.graine));
   }
@@ -272,10 +274,91 @@ export function creerFacade(magasin: Magasin): Facade {
   /** le moteur a noté des places (`_placeNote` → `saveState()`) et figé des couleurs (`_dalleFigee`, Q213 ; `NUEDALLE`) : le magasin les
    * garde — sans quoi une parole plantée changeait de couleur au rechargement */
   function rendrePlaces(): void {
+    suivrePose();
     magasin.noterPlaces(
       paroles.map((p) => ({ id: p.id, place: p['place'] as Parole['place'], dalle: p['dalle'] as Parole['dalle'] })),
       { ...((w['NUEDALLE'] as Record<string, NonNullable<Parole['dalle']>> | undefined) ?? {}) },
+      // C-379 : la place de chaque Cercle (`NUEPLACE`), comme le prototype la garde (`promi_nueplace`) — elle ne remontait jamais au magasin, et
+      // la façade effaçait la clé au lancement suivant : un Cercle changeait de place à chaque ouverture
+      { ...((w['NUEPLACE'] as Record<string, Place> | undefined) ?? {}) },
     );
+  }
+  /**
+   * C-377 — LA PLACE GARDÉE EST CELLE OÙ LA DALLE S'EST POSÉE. Le moteur note la place d'une dalle lâchée À L'INSTANT du lâcher (`_tireFin` →
+   * `_placeNote(T.x, T.y)`), puis la Toile la repose (le relâchement, la cellule vide qui lui cède la place) : mesuré jusqu'à 33 pt plus loin. À la
+   * réouverture, `plantOne` la replantait à la place notée : elle sautait. Le prototype fait de même (le même moteur, lecture seule). Ici, hors du
+   * moteur : dès que le moteur note une place (une parole, un Cercle), la place de chaque dalle est relue sur sa graine quand la Toile est au
+   * repos, et c'est elle qui est gardée. Rien ne change à l'écran ; seule la place enregistrée.
+   */
+  let poseSuivie: number | null = null;
+  function suivrePose(): void {
+    const e = magasin.etat();
+    const avant = new Map(e.paroles.map((p) => [p.id, JSON.stringify(p.place ?? null)]));
+    const N = (w['NUEPLACE'] as Record<string, Place> | undefined) ?? {};
+    const note =
+      paroles.some((p) => p['place'] && avant.get(p.id) !== JSON.stringify(p['place'])) ||
+      Object.entries(N).some(([k, v]) => JSON.stringify(e.placesCercles[k] ?? null) !== JSON.stringify(v));
+    if (note && poseSuivie == null) poseSuivie = horloge().minuteur(relirePose, 250);
+  }
+  function relirePose(): void {
+    poseSuivie = null;
+    const T = w.Toile_state?.();
+    const L = w.Toile_lecture?.();
+    if (!T || !L || T.running || (w['Toile_tire'] as (() => unknown) | undefined)?.()) {
+      poseSuivie = horloge().minuteur(relirePose, 250);
+      return;
+    }
+    const pl = (x: number, y: number, semis: 0 | 1 | undefined): Place =>
+      semis == null
+        ? [+(x / L.W).toFixed(4), +(y / L.H).toFixed(4)]
+        : [+(x / L.W).toFixed(4), +(y / L.H).toFixed(4), semis];
+    const loin = (a: Place, x: number, y: number): boolean => Math.hypot(a[0] * L.W - x, a[1] * L.H - y) > 0.5;
+    let change = false;
+    // toutes les paroles qui ont une place, pas seulement celle qu'on a lâchée : ses voisines se reposent avec elle (mesuré sous Halin : 33 pt), et
+    // chacune sautait au rechargement
+    for (const p of paroles) {
+      const g = L.graines.find((x) => x.pid === p.id && x.kind !== 'gray');
+      const a = p['place'] as Place | undefined;
+      if (g && a && loin(a, g.x, g.y)) {
+        p['place'] = pl(g.x, g.y, a[2]);
+        change = true;
+      }
+    }
+    // un Cercle : sa graine est celle de nature « nuee » la plus proche de la place notée (le moteur ne donne pas la clé d'une graine)
+    const N = (w['NUEPLACE'] as Record<string, Place> | undefined) ?? {};
+    for (const [k, a] of Object.entries(N)) {
+      let g: { x: number; y: number } | null = null;
+      let d = Infinity;
+      for (const s of L.graines)
+        if (s.kind === 'nuee') {
+          const dd = Math.hypot(a[0] * L.W - s.x, a[1] * L.H - s.y);
+          if (dd < d) [d, g] = [dd, s];
+        }
+      if (g && d < 60 && loin(a, g.x, g.y)) {
+        N[k] = pl(g.x, g.y, a[2]);
+        change = true;
+      }
+    }
+    if (change) {
+      if (Object.keys(N).length) localStorage.setItem('promi_nueplace', JSON.stringify(N));
+      rendrePlaces();
+    }
+  }
+  /**
+   * C-379, la reprise : un état d'avant (l'iPhone de Tom, 13 déc.) porte les places de ses Cercles dans `promi_nueplace` seulement — le moteur les y
+   * a écrites, le magasin ne les a jamais reçues. Au lancement, celles d'un Cercle de l'état que le magasin n'a pas sont reprises (rien ne se perd).
+   */
+  function reprendrePlacesCercles(e: Readonly<Etat>): void {
+    let lu: Record<string, Place> = {};
+    try {
+      lu = JSON.parse(localStorage.getItem('promi_nueplace') ?? '{}') as Record<string, Place>;
+    } catch {
+      return;
+    }
+    const neuves: Record<string, Place> = {};
+    for (const [k, v] of Object.entries(lu))
+      if (k in e.cercles && !(k in e.placesCercles) && Array.isArray(v) && v.length >= 2) neuves[k] = v;
+    if (Object.keys(neuves).length) magasin.noterPlaces([], undefined, neuves);
   }
 
   function charger(): void {
@@ -326,6 +409,7 @@ export function creerFacade(magasin: Magasin): Facade {
         device.appendChild(stage);
         conteneur.appendChild(device);
       }
+      reprendrePlacesCercles(magasin.etat());
       const e = magasin.etat();
       this.appliquerTheme(e.reglages.theme);
       poserGlobaux(e);
