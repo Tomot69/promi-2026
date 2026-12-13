@@ -359,15 +359,24 @@ test('les noms des mondes se préparent au Studio : l’arrivée sur Ramage ne c
     await ouvrirStudio(pg);
     const cles = (): Promise<string[]> =>
       pg.evaluate(() => Object.keys((window as unknown as { TraceLettres: { _cache: object } }).TraceLettres._cache));
-    // la préparation finie (le cache du tracé ne grandit plus depuis 1,5 s, aucune copie cachée) — sous la sonde, tout de suite
-    let n0 = -1;
-    for (let k = 0; k < 40; k++) {
-      await pg.waitForTimeout(750);
-      const n = (await cles()).length;
-      const copie = await pg.evaluate(() => !!document.querySelector('.stp-nom-prep'));
-      if (n === n0 && !copie && k >= 2) break;
-      n0 = n;
-    }
+    // la préparation finie : tous les noms préparés, aucun en cours (C-378 : l'ancien critère — le cache du tracé qui ne grandit plus depuis 1,5 s —
+    // se trompait sur la CI, où la préparation s'arrête après chaque image lente : 42 lettres calculées à l'arrivée, une passe sur deux) ; sous la
+    // sonde, la préparation ne calcule rien mais compte ses noms : l'attente est la même
+    await pg.waitForFunction(
+      () => {
+        const n = (
+          window as unknown as {
+            __promi: { studio(): { nomsPrepares(): { faits: number; total: number; enCours: boolean } } };
+          }
+        ).__promi
+          .studio()
+          .nomsPrepares();
+        return n.faits >= n.total && !n.enCours;
+      },
+      undefined,
+      { timeout: 60000 },
+    );
+    await pg.waitForTimeout(300);
     const avant = new Set(await cles());
     await pg.evaluate(() => {
       (document.querySelector('#stpDots .stp-dot[data-w="ramage"]') as HTMLElement).click();

@@ -85,6 +85,8 @@ export interface Studio {
   etat(): { monde: string; verrou: boolean; vit: boolean; images: number };
   /** pour les juges : passer au monde suivant (+1) ou précédent (−1), comme un glissé */
   glisser(sens: 1 | -1): void;
+  /** pour les juges (C-378) : les noms des mondes déjà préparés, sur combien, et si l'un se prépare encore */
+  nomsPrepares(): { faits: number; total: number; enCours: boolean };
 }
 
 export function monterStudio(
@@ -671,5 +673,6 @@ export function monterStudio(
     glisser(sens) {
       montrer(idx + sens);
     },
+    nomsPrepares: () => ({ faits: nomsFaits.size, total: ordre.length - 1, enCours: prepEnCours }),
   };
 }

@@ -461,6 +461,25 @@ const LISTE = (nom: string, feuille: string, app: string, proto: string, horsApp
     await p.evaluate(app);
     // (l'Aura se prépare avant de glisser, R1 : sous une machine chargée, plusieurs secondes)
     await p.waitForFunction((f) => !!document.querySelector(`#${f}.couvre`), feuille, { timeout: 60000 });
+    // C-378 : `.couvre` est posé 420 ms (l'horloge de l'app) après le départ du glissement ; sur la CI le glissement lui-même peut finir plus tard —
+    // l'écran encore en route, son X est près du bas de l'écran (« zone sûre : div.closeb », toutes tailles). On attend l'écran POSÉ : aucune
+    // transition en cours, son bord sur celui de l'appareil.
+    await p.waitForFunction(
+      (f) => {
+        const s = document.getElementById(f),
+          d = document.getElementById('device');
+        if (!s || !d) return false;
+        const a = s.getBoundingClientRect(),
+          b = d.getBoundingClientRect();
+        return (
+          !s.getAnimations().some((x) => x.playState === 'running') &&
+          Math.abs(a.top - b.top) < 0.5 &&
+          Math.abs(a.left - b.left) < 0.5
+        );
+      },
+      feuille,
+      { timeout: 60000 },
+    );
     await p.waitForTimeout(500);
   },
   prototype: async (p) => {
