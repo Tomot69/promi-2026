@@ -40,6 +40,12 @@ for (const theme of ['clair', 'sombre'] as const)
         writeFileSync(join(RES, `${theme}-${nom}-prototype.png`), ip);
         writeFileSync(join(RES, `${theme}-${nom}-app.png`), ia);
         const e = ecart(ip, ia);
+        // C-378 : l'image d'un échec est gardée sous un nom à part (le rejeu, vert, écrasait la sienne : la CI ne montrait rien)
+        if (e.n) {
+          const u = String(Date.now() % 1e6);
+          writeFileSync(join(RES, `${theme}-${nom}-ECHEC-${u}-prototype.png`), ip);
+          writeFileSync(join(RES, `${theme}-${nom}-ECHEC-${u}-app.png`), ia);
+        }
         expect({ n: e.n, boite: e.boite }, `${nom} (bords lissés : ${String(e.bords)})`).toEqual({ n: 0, boite: null });
       };
       await juger('toile');
