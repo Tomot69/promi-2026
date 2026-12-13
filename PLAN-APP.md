@@ -310,6 +310,26 @@ du magasin (`noterPelote` écrit sans publier). Reste au lot 8 : le partage de l
 - Guide : flou en flaques, seul le Studio net ; toucher ailleurs redit la phrase ; Studio refermé → le + puis Partager, puis « Le reste s'explore à ton rythme ! ».
 - Relancer l'app : ni onboarding ni guide ne reviennent ; « Revoir la présentation » les rejoue.
 
+**(d) Les étapes (13 déc. 2026, C-380).** Une étape ne s'installe que si elle laisse une app UTILISABLE de bout en bout : un onboarding à moitié porté
+bloquerait une installation neuve sur une page sans suite. Ce qu'il faut porter, mesuré dans le prototype : `lot-ONB-V20` (≈ 102 Ko, 916 lignes), le guide
+`lot-V141-GUIDE` (≈ 84 Ko, 614 lignes), leurs feuilles (`lot-ONB-V20-css`, `lot-V125-ONB-css`, `lot-V146-ONB-css`, `lot-V147-ECHELLE-css`, `lot-V147-TRANSITIONS-css`,
+`lot-V141-GUIDE-css`, `lot-V203-BLEU-css`) et ce que d'autres lots y greffent (`lot-V180-NAISSANCE`, `lot-V200-DOUCEUR` : `place`, `premiere` ; `lot-V203-RETOUR` ;
+`lot-V35-E-ACCENT-js`).
+1. **Le premier lancement** (FAIT, `d96f2de`) : le verrou (C-073, plus strict que le prototype : jamais sur un état qui porte une donnée) ; le tout premier
+   lancement en clair (v118) ; le bac à sable (`npm run ios:bac`, l'état sous `promi.bac.etat.v1`).
+2. **L'onboarding entier, sans le guide** : prénom → parole → trait (le code de la page + : la phrase, le trait, la naissance et le vol de la dalle,
+   `naissance.ts`) → « Promi planté ! » pas à pas (C-124, C-159, C-165) → le compte → l'accueil. Préalable : `place` et `premiere` de la douceur, aujourd'hui
+   propres à la page + (`src/ecrans/page-plus/douceur.ts`), deviennent la décision UNIQUE d'une place à exemple (C-282 : « page + et onboarding, le même code »).
+   Juges : redteam_onboarding, _complet, _texte, onb_exemple, onb_mots, onb_ordre, onb_rejeu (avec les Réglages), onb_sorties, onb_toucher, onb_validation,
+   verrou_onboarding, clavier_onb, echelle_onboarding, transitions_onb, fleche_onb, suite_libelle, parole_longue, appartient, mots_sombre, naissance_onb.
+   Tom la voit par le bac à sable (son état exporté avant, relu après).
+3. **Le guide** : Studio obligatoire, le + et Partager facultatifs (v166), la phrase 2, les flèches en goutte, les lettres de « Studio » exactes (C-204) ;
+   juges : redteam_guide, _calme, _cloture, _conditions, _fleche, _fond, _phrase, _rafale, _retour, _studio, ordre_guide, cloture_delai, passages,
+   couleurs_exactes.
+4. **« Revoir la présentation »** arrive avec les Réglages (lot 8) : le rejeu sur une Toile pleine (C-159) se juge alors.
+⚠ **À trancher par Tom avant l'étape 2** (C-380) : l'app de L0 réimporte encore l'export embarqué quand une construction en embarque un autre
+(`main.ts`, `etatEmbarque`) ; tant qu'il reste, une installation neuve construite avec un état embarqué ne verra jamais l'onboarding.
+
 ---
 
 ## Lot 10 · La veille

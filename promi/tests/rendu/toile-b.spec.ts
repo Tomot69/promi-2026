@@ -1032,10 +1032,6 @@ for (const [nomEtat, lsTol] of ETATS_TOL)
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await ouvrir(page, sansBandeau(lsTol));
-    if (sonde('tolerant-rayon'))
-      // la version d'avant C-239 : seul le point exact du doigt est lu (aucune dalle cherchée autour)
-      await page.evaluate(`(() => { let px = -1e9, py = -1e9; window.addEventListener('pointerdown', (e) => { px = e.clientX; py = e.clientY; }, true);
-      const o = Toile.hit; Toile.hit = function (x, y) { if (Math.hypot(x - px, y - py) > 0.75) return null; return o.call(this, x, y); }; })()`);
     // Touffe forcé, vue recadrée (redteam_toucher_tolerant.py)
     await page.evaluate("window.__promi.magasin.choisirMonde('touffe')");
     await posee(page);
@@ -1057,6 +1053,11 @@ for (const [nomEtat, lsTol] of ETATS_TOL)
           : null;
     const cles = Object.keys(C.dalles);
     expect(cles.length, 'des dalles de parole sur la Toile').toBeGreaterThan(0);
+    if (sonde('tolerant-rayon'))
+      // la version d'avant C-239 : seul le point exact du doigt est lu (aucune dalle cherchée autour). Posée APRÈS la carte des dalles (étape 0
+      // du lot 9 : posée avant, elle vidait la carte et le test rougissait sur sa condition préalable, jamais sur B) : A passe, B rougit.
+      await page.evaluate(`(() => { let px = -1e9, py = -1e9; window.addEventListener('pointerdown', (e) => { px = e.clientX; py = e.clientY; }, true);
+      const o = Toile.hit; Toile.hit = function (x, y) { if (Math.hypot(x - px, y - py) > 0.75) return null; return o.call(this, x, y); }; })()`);
     // A · chaque dalle touchée en son milieu (le témoin)
     const A: string[] = [];
     for (const c of cles) {
@@ -1651,6 +1652,11 @@ test('déplacer une dalle (C-101) sous cinq mondes : attrapée à 0,8 s, posée 
     await page.waitForTimeout(900);
     if (sansAttendre || (await page.evaluate('window.__tire')))
       fautes.push(`${m} : 3 · un glissé sans attendre a détaché la dalle`);
+    await posee(page);
+    // C-377 : ce glissé fait DÉFILER la Toile (élan, rebond) et la vue où il la laisse variait d'une passe à l'autre — la dalle était alors lâchée à
+    // deux endroits de la Toile, et dans l'un elle se pose à 33 pt de la place notée (le moteur note la place au lâcher, C-377 : à décider). La vue est
+    // rendue à son cadrage avant le geste mesuré : le même lâcher, au même point de la Toile, à chaque passe.
+    await page.evaluate('window.__promi.facade.recadrer()');
     await posee(page);
     G = (await page.evaluate(OU)) as Ou;
     const o0 = G.o[a]!;
