@@ -34,7 +34,25 @@ for (const theme of ['clair', 'sombre'] as const)
         const r = document.getElementById('device')!.getBoundingClientRect();
         return { x: r.left, y: r.top, width: r.width, height: r.height };
       });
+      // C-378 : le X du PROTOTYPE se repose par une veille (lot-V157-CROIX, toutes les 400 ms) — la CI l'a capturé trois fois un pixel de l'appareil
+      // plus bas (0,33 pt, l'image de l'échec relue le 14 déc. ; celui de l'app à sa place) : on attend qu'il ne bouge plus (deux relevés séparés de
+      // 30 images, cinq essais au plus)
+      const xProto = (): Promise<string> =>
+        P.evaluate(() =>
+          [...document.querySelectorAll('#shareScreen .closeb, #shareScreen .closeb *')]
+            .map((e) => {
+              const r = e.getBoundingClientRect();
+              return [r.left, r.top, r.width, r.height].map((v) => v.toFixed(2)).join(',');
+            })
+            .join('|'),
+        );
       const juger = async (nom: string): Promise<void> => {
+        for (let k = 0, a = await xProto(); k < 5; k++) {
+          await images(P, 30);
+          const b = await xProto();
+          if (b === a) break;
+          a = b;
+        }
         const ip = masquerFiche(await P.screenshot({ clip: dv }), [IMAGE, LE_R], 0);
         const ia = masquerFiche(await A.screenshot(), [IMAGE, LE_R], 0);
         writeFileSync(join(RES, `${theme}-${nom}-prototype.png`), ip);
