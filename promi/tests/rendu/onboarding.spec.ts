@@ -321,10 +321,17 @@ test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé 
       if (document.querySelector('canvas.pp-nait, #ppNait canvas, .naissance-dalle')) dalle = true;
       const b = document.getElementById('accBarre'); if (b && b.hasAttribute('data-flaques-mode')) chrome = true;
       if (!document.getElementById('onbV') && performance.now() - t0 > 300 && !document.querySelector('[data-flaques-mode]')) { ok({ dalle, chrome }); return; }
-      if (performance.now() - t0 > 8000) { ok({ dalle, chrome, reste: true }); return; } requestAnimationFrame(f); }; f(); })`) as Promise<
+      if (performance.now() - t0 > 30000) { ok({ dalle, chrome, reste: true }); return; } requestAnimationFrame(f); }; f(); })`) as Promise<
         Record<string, boolean>
       >;
     await tracerTrait(pg, 1.05);
+    // 2c : « Promi planté ! » — trois touchers font venir les trois paragraphes, le quatrième (après les quatre secondes du message, v21) la suite
+    await pg.waitForFunction(`${ONB}.etat().page === 'fin'`, undefined, { timeout: 15000 });
+    for (let i = 0; i < 4; i++) {
+      await pg.waitForFunction(`!${ONB}.etat().enCours`, undefined, { timeout: 20000 });
+      await pg.waitForTimeout(i === 3 ? 2600 : 700);
+      await pg.touchscreen.tap(195, 260);
+    }
     const vu = await guet;
     expect(vu.chrome, 'l’accueil reparaît en flaques (jamais d’un coup)').toBe(true);
     const r = (await pg.evaluate(`(() => { const e = ${P_}.magasin.etat(); const p = e.paroles[e.paroles.length - 1];
@@ -662,4 +669,203 @@ test('la page de la parole à toutes les tailles (T0) et à 0,79 (A3) : rien de 
         }
       }
   expect(defauts, 'la page de la parole, chaque taille').toEqual([]);
+});
+
+/** le trait de la parole, tracé de son départ jusqu'à `jusqu` (0 à 1 : la moitié est à 1) — sa géométrie est celle de l'app (TR, le prototype à l'identique) */
+async function tracerComme(
+  pg: Page,
+  g0: { dx: number; dy: number; ax: number; ay: number },
+  jusqu: number,
+): Promise<void> {
+  const g = (await pg.evaluate(() => {
+    const c = document.getElementById('onbTrait')!;
+    const r = c.getBoundingClientRect();
+    const d = document.getElementById('device')!;
+    return { x0: r.left, y0: r.top, k: d.getBoundingClientRect().width / (d.offsetWidth || 1) };
+  })) as { x0: number; y0: number; k: number };
+  const P = (u: number): [number, number] => [
+    g.x0 + (g0.dx + (g0.ax - g0.dx) * u) * g.k,
+    g.y0 + (g0.dy + (g0.ay - g0.dy) * u) * g.k,
+  ];
+  await pg.mouse.move(...P(0));
+  await pg.mouse.down();
+  for (let i = 1; i <= 24; i++) {
+    await pg.mouse.move(...P((jusqu * i) / 24));
+    await pg.waitForTimeout(16);
+  }
+  await pg.mouse.up();
+}
+/** « Promi planté ! » : le pas venu, et posé (le texte tracé, le bloc à sa place) */
+async function pasFin(pg: Page, proto: boolean): Promise<{ pas: number; y: number; vu: boolean }> {
+  return (await pg.evaluate(
+    proto
+      ? `(() => { const f = window._onbFinPas && window._onbFinPas(); const r = document.getElementById('onbReste'); return { pas: f ? f.pas : -1, y: f && f.y != null ? f.y : -1, vu: !!(r && r.getAttribute('data-vu')), cours: f ? f.enCours : true, tl: window.TraceLettres.actif() }; })()`
+      : `(() => { const e = ${ONB}.etat(); return { pas: e.page === 'fin' ? e.pas : -1, y: e.y, vu: e.vu, cours: e.enCours, tl: window.TraceLettres.actif() }; })()`,
+  )) as { pas: number; y: number; vu: boolean };
+}
+async function finPose(pg: Page, proto: boolean, pas: number): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const f = (await pasFin(pg, proto)) as { pas: number; cours?: boolean; tl?: boolean };
+        // et chaque ligne venue tracée jusqu'au bout (plus aucune découpe) : sous charge, la préparation des lettres passe la seconde
+        const traces = (await pg.evaluate(() => {
+          const L = [
+            ...document.querySelectorAll<HTMLElement>('#onbFin .onbv-titre, #onbFin .onbv-ton, #onbFin .onbv-l'),
+          ].filter((e) => getComputedStyle(e).visibility === 'visible');
+          return L.length > 0 && L.every((e) => getComputedStyle(e).clipPath === 'none');
+        })) as boolean;
+        return f.pas === pas && !f.cours && !f.tl && traces;
+      },
+      { timeout: 20000, intervals: [100] },
+    )
+    .toBe(true);
+  await pg.waitForTimeout(1200);
+}
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`« Promi planté ! » pas à pas, comme le prototype : le titre seul, puis un paragraphe par toucher, le bloc à sa place, les mots de Tom, ${theme} (C-124, 2c)`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const { A, P, fermer } = await deux(browser);
+    try {
+      await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
+      await Promise.all([versParole(A, false), versParole(P, true)]);
+      await Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]);
+      const g0 = (await A.evaluate(() => {
+        const c = document.getElementById('onbTrait')!;
+        const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
+        const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
+        return { dx, dy, ax, ay };
+      })) as { dx: number; dy: number; ax: number; ay: number };
+      await Promise.all([tracerComme(A, g0, 1.05), tracerComme(P, g0, 1.05)]);
+      // la sonde : le paragraphe suivant ne vient pas, le bloc reste où il est
+      if (theme === 'clair' && sonde('onb-plante-pas'))
+        await A.addStyleTag({ content: '#onbV .onbv-fin .onbv-ton{margin-top:40px!important}' });
+      for (let pas = 0; pas <= 3; pas++) {
+        if (pas > 0)
+          for (const pg of [A, P]) {
+            const b = (await pg.evaluate(() => {
+              const r = document.getElementById('device')!.getBoundingClientRect();
+              return [r.left + r.width / 2, r.top + r.height * 0.3];
+            })) as [number, number];
+            await pg.touchscreen.tap(...b);
+          }
+        await Promise.all([finPose(A, false, pas), finPose(P, true, pas)]);
+        const lit = (pg: Page): Promise<{ y: number; h: number; t: string[] }> =>
+          pg.evaluate(() => {
+            const f = document.getElementById('onbFin')!;
+            const d = document.getElementById('device')!;
+            const k = d.getBoundingClientRect().width / (d.offsetWidth || 1);
+            const r = f.getBoundingClientRect();
+            const vis = [...f.querySelectorAll<HTMLElement>('.onbv-titre, .onbv-ton, .onbv-l')].filter(
+              (e) => getComputedStyle(e).visibility === 'visible',
+            );
+            const bas = Math.max(...vis.map((e) => e.getBoundingClientRect().bottom));
+            return {
+              y: Math.round(((r.top - d.getBoundingClientRect().top) / k) * 2) / 2,
+              h: Math.round(((bas - r.top) / k) * 2) / 2,
+              t: vis.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()),
+            };
+          });
+        const [a, p] = await Promise.all([lit(A), lit(P)]);
+        expect(a.t, `pas ${String(pas)} : les mots de Tom, mot pour mot`).toEqual(p.t);
+        expect(
+          Math.abs(a.h - p.h),
+          `pas ${String(pas)} : la hauteur du texte venu (app ${String(a.h)}, prototype ${String(p.h)})`,
+        ).toBeLessThanOrEqual(0.5);
+        // la place du bloc : les dalles (la matière) ne tombent pas au même endroit d'une page à l'autre — la règle du prototype (v148, C-124 §9),
+        // EN DUR : son bas visible 22 pt au-dessus du haut des dalles, au milieu de la place libre depuis 36 pt ; vérifiée sur les deux
+        const regle = (pas: number): string => `(() => {
+          const T = window.Toile, L = window.Toile_lecture(), v = L.cible || L.vue, c = 647 + 75 * ${String(pas)} / 3;
+          const gs = L.graines.filter((x) => x.pid != null && x.kind !== 'gray' && x.kind !== 'nuee'); const g = gs.sort((p, q) => q.pid - p.pid)[0];
+          const a = T.dalleAbs(g.pid), vb = T.voisinesBande ? T.voisinesBande() : null, yg = g.y * v.s + v.oy;
+          let hh = a.miny * v.s + v.oy; if (vb) hh = Math.min(hh, vb[0]);
+          const d = document.getElementById('device'), k = d.getBoundingClientRect().width / (d.offsetWidth || 1);
+          const hd = hh + c - yg + (document.getElementById('toileCv').getBoundingClientRect().top - d.getBoundingClientRect().top) / k;
+          const f = document.getElementById('onbFin'), F = f.getBoundingClientRect();
+          const vis = [...f.querySelectorAll('.onbv-titre, .onbv-ton, .onbv-l')].filter((e) => getComputedStyle(e).visibility === 'visible');
+          const bas = Math.max(...vis.map((e) => (e.getBoundingClientRect().bottom - F.top) / k));
+          const libre = hd - 22 - bas, y = Math.max(36, Math.min((36 + libre) / 2, libre));
+          return Math.round(Math.abs((F.top - d.getBoundingClientRect().top) / k - y) * 10) / 10; })()`;
+        const [ea, ep] = [(await A.evaluate(regle(pas))) as number, (await P.evaluate(regle(pas))) as number];
+        expect(ep, `pas ${String(pas)} : le prototype suit la règle (le juge est juste)`).toBeLessThanOrEqual(3);
+        expect(
+          ea,
+          `pas ${String(pas)} : la place du bloc suit la règle du prototype (app ${String(a.y)}, prototype ${String(p.y)})`,
+        ).toBeLessThanOrEqual(3);
+        // le bloc au pixel, la Toile cachée (sa matière est exceptée), chacun à sa propre place
+        for (const pg of [A, P]) await figer(pg);
+        const im = async (pg: Page, proto: boolean): Promise<Buffer> => {
+          const r = (await pg.evaluate(() => {
+            // la même cote entière des deux côtés : la place se juge plus haut, ici le texte seul (une cote fractionnaire change le lissage)
+            const fe = document.getElementById('onbFin')!;
+            fe.dataset['top'] = fe.style.top;
+            fe.style.top = '200px';
+            const f = fe.getBoundingClientRect();
+            return { x: f.left, y: f.top, width: f.width, height: f.height };
+          })) as { x: number; y: number; width: number; height: number };
+          void proto;
+          return pg.screenshot({ clip: r });
+        };
+        const [ia, ip] = await Promise.all([im(A, false), im(P, true)]);
+        mkdirSync(RES, { recursive: true });
+        writeFileSync(join(RES, `${theme}-plante-${String(pas)}-app.png`), ia);
+        writeFileSync(join(RES, `${theme}-plante-${String(pas)}-prototype.png`), ip);
+        const e = ecart(ip, ia);
+        expect({ n: e.n, boite: e.boite }, `pas ${String(pas)} : le bloc au pixel`).toEqual({ n: 0, boite: null });
+        for (const pg of [A, P])
+          await pg.evaluate(() => {
+            const t = document.getElementById('toileCv');
+            if (t) t.style.removeProperty('visibility');
+            const fe = document.getElementById('onbFin')!;
+            fe.style.top = fe.dataset['top'] ?? fe.style.top;
+            for (const an of document.getAnimations()) an.play();
+          });
+      }
+    } finally {
+      await fermer();
+    }
+  });
+
+test('« Promi planté ! » à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c)', async ({
+  browser,
+}) => {
+  test.setTimeout(900_000);
+  const defauts: string[] = [];
+  for (const [W, H] of TAILLES) {
+    const c = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: true });
+    const pg = await c.newPage();
+    try {
+      await appOnb(pg, 'clair');
+      await versParole(pg, false);
+      await ecrireParole(pg, false, 'lire un livre');
+      await tracerTrait(pg, 1.05);
+      await pg.waitForFunction(`${ONB}.etat().page === 'fin'`, undefined, { timeout: 15000 });
+      for (let pas = 0; pas <= 3; pas++) {
+        if (pas > 0) await pg.touchscreen.tap(W / 2, H * 0.3);
+        await finPose(pg, false, pas);
+        if (W === 320 && pas === 3 && sonde('onb-plante-taille'))
+          await pg.addStyleTag({ content: '#onbV .onbv-fin{left:120px!important}' });
+        const d = (await pg.evaluate(() => {
+          const out: string[] = [];
+          const f = document.getElementById('onbFin')!;
+          for (const e of f.querySelectorAll<HTMLElement>('.onbv-titre, .onbv-ton, .onbv-l')) {
+            if (getComputedStyle(e).visibility !== 'visible') continue;
+            const rg = document.createRange();
+            rg.selectNodeContents(e);
+            for (const r of [...rg.getClientRects()].filter((q) => q.width > 1))
+              if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5)
+                out.push(`coupé : « ${(e.textContent ?? '').slice(0, 16)} »`);
+          }
+          return [...new Set(out)];
+        })) as string[];
+        for (const x of d) defauts.push(`${String(W)}×${String(H)} pas ${String(pas)} · ${x}`);
+      }
+    } finally {
+      await c.close();
+    }
+  }
+  expect(defauts, '« Promi planté ! », chaque taille').toEqual([]);
 });

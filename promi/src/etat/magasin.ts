@@ -87,6 +87,8 @@ export interface Actions {
       photo?: string | null;
       /** son cadrage au doigt (C-085 : « il suit la photo à la plantation ») */
       photoCadre?: unknown;
+      /** la place donnée d'avance (l'onboarding, v146 : la première parole à [0,42 ; 0,74]) — sinon le moteur la choisit et la note */
+      place?: Place;
     },
     maintenant: number,
   ): number;
@@ -459,6 +461,7 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
         suite,
       };
       if (p.chiche) neuve.chiche = true;
+      if (p.place) neuve.place = p.place;
       const texte = `Tu as planté « ${p.titre} »${p.who && p.who !== 'moi' ? ` pour ${p.who}` : ''}`;
       valider('planter', {
         ...e,

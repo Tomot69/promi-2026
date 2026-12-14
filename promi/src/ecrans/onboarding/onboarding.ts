@@ -36,7 +36,7 @@ import { ruban, chevron, ORANGE_DEPART } from '../page-plus/trait.ts';
 import { champSansEmoji, sansEmoji } from '../../metier/emoji.ts';
 import { elision } from '../../metier/elision.ts';
 import { palette } from '../../design/jetons.ts';
-import { REF_L } from '../../design/taille.ts';
+import { REF_L, REF_H } from '../../design/taille.ts';
 import { ajuste } from '../../metier/pelote-couleurs.ts';
 import type { Magasin } from '../../etat/magasin.ts';
 import type { Facade } from '../../moteur/facade.ts';
@@ -47,9 +47,21 @@ export interface Onboarding {
   /** l'onboarding est à l'écran */
   actif(): boolean;
   /** pour les tests : la page, le prénom, la parole, la page posée (naissance et tracés finis), l'invite à tracer */
-  etat(): { page: Page; prenom: string; parole: string; pose: boolean; invite: boolean; plantee: boolean };
+  etat(): {
+    page: Page;
+    prenom: string;
+    parole: string;
+    pose: boolean;
+    invite: boolean;
+    plantee: boolean;
+    /** « Promi planté ! » : le pas venu (0 à 3), un pas en cours, tout vu, la cote du bloc */
+    pas: number;
+    enCours: boolean;
+    vu: boolean;
+    y: number;
+  };
 }
-type Page = 'prenom' | 'parole' | 'fini';
+type Page = 'prenom' | 'parole' | 'fin' | 'fini';
 
 /** l'arrivée : la Toile se découvre en 1,1 s (C-141) ; la sortie sur l'accueil : 0,9 s (C-141 ⑤) */
 const NAISSANCE = 1100;
@@ -487,6 +499,10 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   }
   // un toucher sur la phrase ouvre le clavier, dans le geste du doigt ; ailleurs, la parole écrite, il le referme
   surToucher(v, (ev) => {
+    if (page === 'fin') {
+      reste();
+      return;
+    }
     if (!pose || page === 'fini' || plantee) return;
     const t = ev.target as Element | null;
     if (t?.closest('#onbSuite, #onbTrait')) return;
@@ -827,6 +843,72 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   cvT.addEventListener('pointerup', lache);
   cvT.addEventListener('pointercancel', lache);
 
+  // ── « Promi planté ! » : le bloc (le prototype, #onbFin) ──
+  const FIN_C0 = 647;
+  const FIN_CF = 722;
+  const FIN_AIRV = 22;
+  const FIN_HAUT = 90;
+  let finId: number | null = null;
+  let voisines = false;
+  let finY = FIN_HAUT;
+  let fPas = 0;
+  let finT0 = 0;
+  let finArme = false;
+  let finVu = false;
+  let pasEnCours = false;
+  let pasAttend = false;
+  const natCouleur = (n: 'promi' | 'chiche' | 'cercle'): string => {
+    const c0: [number, number, number] =
+      n === 'promi' ? [130, 174, 248] : n === 'chiche' ? [255, 184, 210] : [201, 168, 245];
+    const c = clair() ? ajuste(c0, [223, 202, 164], 3) : c0;
+    return `rgb(${String(c[0])}, ${String(c[1])}, ${String(c[2])})`;
+  };
+  const mk = (tag: string, cls: string, txt?: string): HTMLElement => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
+  const natEl = (mot: string, n: 'promi' | 'chiche' | 'cercle'): HTMLElement => {
+    const e = mk('i', 'onbv-nat', mot);
+    e.dataset.n = n;
+    const c = natCouleur(n);
+    e.style.color = c;
+    e.style.webkitTextFillColor = c;
+    return e;
+  };
+  const ligne = (cle: string, k: string, mot: string, n: 'promi' | 'chiche' | 'cercle', suite: string): HTMLElement => {
+    const l = mk('div', 'onbv-l');
+    l.append(mk('b', cle, k), T.un, natEl(mot, n), suite);
+    return l;
+  };
+  const fin = mk('div', 'onbv-a onbv-fin');
+  fin.id = 'onbFin';
+  fin.style.display = 'none';
+  const fTitre = mk('div', 'onbv-titre');
+  fTitre.append(mk('i', 'onbv-pmot', T.planteMot), T.plante);
+  const fTon = mk('div', 'onbv-ton');
+  fTon.append(T.tonAvant, natEl(T.promi, 'promi'), T.tonApres);
+  const fReste = mk('div', 'onbv-reste');
+  fReste.id = 'onbReste';
+  const fL1 = ligne('onbv-k', T.primo, T.promi, 'promi', T.primoSuite);
+  const fL2 = ligne('onbv-k onbv-deux', T.deuxio, T.chiche, 'chiche', T.deuxioSuite);
+  const fL3 = ligne('onbv-k', T.tertio, T.cercle, 'cercle', T.tertioSuite);
+  const fLFin = mk('div', 'onbv-l onbv-l-fin', T.promet);
+  const fLDer = mk('div', 'onbv-l onbv-l-der');
+  const kDer = mk('b', 'onbv-k', T.laSuite);
+  const app = mk('i', 'onbv-app');
+  // v163 (C-165) : une couleur par lettre, dans l'ordre de la palette de base ; la ponctuation garde le ton de la lettre d'avant
+  const TONS = [0, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 2];
+  // (des lettres du plan de base : `charAt` suffit)
+  for (let i = 0; i < T.appartient.length; i++)
+    app.append(mk('i', `onbv-al onbv-a${String(TONS[i] ?? 0)}`, T.appartient.charAt(i)));
+  kDer.append(app);
+  fLDer.append(kDer);
+  fReste.append(fL1, fL2, fL3, fLFin, fLDer);
+  fin.append(fTitre, fTon, fReste);
+  v.append(fin);
+
   // ── planter : le code de la page + (la dalle d'avance du moteur, la naissance et le vol, mêmes temps) ──
   function planter(): void {
     if (plantee) return;
@@ -851,10 +933,35 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
         dueISO: null,
         cercle: null,
         fichiers: [],
+        // v146 (C-124, 11.5) : la première parole prend la cellule la plus proche du bas de la Toile (42 % de la largeur, 74 % de la hauteur) ;
+        // v160 (C-177) : seulement si aucune dalle n'y est déjà
+        ...(magasin
+          .etat()
+          .paroles.some(
+            (q) =>
+              q.place &&
+              (q.place[2] ?? 0) === 0 &&
+              Math.abs(q.place[0] - 0.42) < 0.06 &&
+              Math.abs(q.place[1] - 0.74) < 0.06,
+          )
+          ? {}
+          : { place: [0.42, 0.74] as [number, number] }),
       },
       Date.now(),
     );
     facade.planterUne(id);
+    finId = id;
+    // v141, v148 (C-124 §9.3) : la vue amène la dalle à 647 pt (sur 844) ; v127 : sept voisines, des cellules vides teintes (rien n'est écrit dans les données)
+    facade.vueVers(id, FIN_C0 / REF_H);
+    if (!reduit())
+      voisines = !!facade.voisines(7, {
+        natures: [1, 2, 2, 1, 2, 1, 2],
+        haut: Math.max(0.5, FIN_C0 / REF_H - 0.115),
+        marge: -0.2,
+        taille: 0.62,
+        depart: 2125,
+        pas: 140,
+      });
     const by = zoneY + yOnde()(TR.mid);
     const cacher = (): void => {
       for (const e of [dit, quid, ph, sous, tt, cvT, cvD, mm]) e.style.visibility = 'hidden';
@@ -875,8 +982,156 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
       w: w0,
       fermer: cacher,
       fin: () => {
-        terminer();
+        allerFin();
       },
+    });
+  }
+
+  // ── « Promi planté ! » (2c, v146–v151, C-124) : le titre seul, puis un paragraphe par toucher ; le texte remonte, les dalles descendent ──
+  function allerFin(): void {
+    if (finId == null) {
+      terminer();
+      return;
+    }
+    page = 'fin';
+    finPlace();
+    finT0 = h.maintenant();
+    finArme = false;
+    h.minuteur(() => {
+      finArme = true;
+    }, 340);
+    tracer([fTitre], () => undefined);
+  }
+  function k_(): number {
+    return dv.getBoundingClientRect().width / (dv.offsetWidth || 1) || 1;
+  }
+  function groupes(): HTMLElement[][] {
+    return [[fTitre], [fTon], [fL1, fL2, fL3], [fLFin, fLDer]];
+  }
+  function basVisible(k: number): number {
+    const s = k_();
+    const F = fin.getBoundingClientRect();
+    let b = 0;
+    for (const e of groupes()[k] ?? []) b = Math.max(b, (e.getBoundingClientRect().bottom - F.top) / s);
+    return b;
+  }
+  /** le haut des dalles à l'écran, la graine de la parole posée à `c` (pt) : sa cellule et les voisines (le prototype : `hautDalles`) */
+  function hautDalles(c: number): number | null {
+    if (finId == null) return null;
+    try {
+      const L = facade.lecture();
+      const vu = L.cible ?? L.vue;
+      const g = L.graines.find((x) => x.pid === finId && x.kind !== 'gray');
+      const a = facade.dalleAbs(finId);
+      const yg = g ? g.y * vu.s + vu.oy : c;
+      const d = c - yg;
+      let hh = a ? a.miny * vu.s + vu.oy : yg - 60;
+      const vb = facade.voisinesBande();
+      if (vb) hh = Math.min(hh, vb[0]);
+      const cv = facade.toileCanevas();
+      if (!cv) return null;
+      const s = k_();
+      return hh + d + (cv.getBoundingClientRect().top - dv.getBoundingClientRect().top) / s;
+    } catch {
+      return null;
+    }
+  }
+  function finCible(pas: number): { y: number; c: number } {
+    const Hd = dv.offsetHeight || REF_H;
+    const c = ((FIN_C0 + ((FIN_CF - FIN_C0) * pas) / 3) * Hd) / REF_H;
+    const hd = hautDalles(c);
+    const bandeHaut = hd ?? Hd - 28;
+    const libre = bandeHaut - FIN_AIRV - basVisible(pas);
+    const min = finMin();
+    const y = Math.max(min, Math.min((min + libre) / 2, libre));
+    return { y, c };
+  }
+  function finMin(): number {
+    // rien au-dessus du bloc sur cette page : il monte jusqu'à 36 pt (v147, C-124 §5.2) — 4 pt au-dessus de l'ancre du haut
+    const a = parseFloat(getComputedStyle(dv).getPropertyValue('--ancre-haut')) || 40;
+    return a - 4;
+  }
+  /** T0 : sur un écran étroit, le texte se resserre (le prototype, v146 : `--onbe`) jusqu'à tenir, titre insécable compris ; à 390 pt, 1 */
+  function finEchelle(): void {
+    fin.style.setProperty('--onbe', '1');
+    const s = k_();
+    const F = fin.getBoundingClientRect();
+    const dispo = (dv.getBoundingClientRect().right - F.left) / s - 5;
+    let droite = 0;
+    for (const e of [fTitre, fTon, fL1, fL2, fL3, fLFin, fLDer]) {
+      const rg = document.createRange();
+      rg.selectNodeContents(e);
+      for (const r of rg.getClientRects()) droite = Math.max(droite, (r.right - F.left) / s);
+    }
+    if (droite > dispo) fin.style.setProperty('--onbe', (Math.floor((dispo / droite) * 1000) / 1000).toFixed(3));
+  }
+  function finPlace(): void {
+    fin.style.display = 'block';
+    finEchelle();
+    fin.style.top = `${String(FIN_HAUT)}px`;
+    fPas = 0;
+    fTon.style.visibility = 'hidden';
+    fReste.style.visibility = 'visible';
+    for (const l of [fL1, fL2, fL3, fLFin, fLDer]) l.style.visibility = 'hidden';
+    const t = finCible(0);
+    fin.style.top = `${t.y.toFixed(2)}px`;
+    finY = t.y;
+  }
+  function finPas(apres: (fini: boolean) => void): void {
+    const pas = fPas + 1;
+    if (pas > 3) {
+      apres(true);
+      return;
+    }
+    pasEnCours = true;
+    const t = finCible(pas);
+    const y0 = finY;
+    const kp = k_() * (window.devicePixelRatio || 1);
+    const y1 = y0 + Math.round((t.y - y0) * kp) / kp;
+    if (finId != null) facade.vueVers(finId, t.c / (dv.offsetHeight || REF_H));
+    fPas = pas;
+    fin.dataset.pas = String(pas);
+    tracer(groupes()[pas] ?? [], () => {
+      pasEnCours = false;
+      apres(pas >= 3);
+    });
+    if (reduit()) {
+      fin.style.top = `${y1.toFixed(2)}px`;
+      finY = y1;
+      return;
+    }
+    // le bloc suit la loi de la vue du moteur : une approche exponentielle (133 ms), sans rebond
+    const t0 = h.maintenant();
+    const f = (): void => {
+      const dt = h.maintenant() - t0;
+      const y = dt < 900 ? y0 + (y1 - y0) * (1 - Math.exp((-dt / 1000) * 7.5)) : y1;
+      fin.style.top = `${y.toFixed(2)}px`;
+      finY = y;
+      if (dt < 900) h.image(f);
+    };
+    h.image(f);
+  }
+  /** un toucher : le paragraphe suivant ; pendant un pas, il est gardé pour le suivant ; le tout vu, après quatre secondes (v21), la suite */
+  function reste(): void {
+    if (!finArme || page !== 'fin') return;
+    if (finVu) {
+      if (h.maintenant() - finT0 >= 4000 - 1615) terminer();
+      return;
+    }
+    if (pasEnCours) {
+      pasAttend = true;
+      return;
+    }
+    finPas((fini) => {
+      if (fini) {
+        finVu = true;
+        fin.dataset.vu = '1';
+        return;
+      }
+      if (pasAttend) {
+        pasAttend = false;
+        reste();
+      }
     });
   }
 
@@ -898,7 +1153,40 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
       return;
     }
     if (plantee) {
-      // la dalle est posée sur la Toile : le chrome de l'accueil paraît en flaques sur elle, la page vide part
+      // v148 (C-141 §10.2) : l'image de la Toile de l'onboarding couvre l'écran ; dessous, les voisines partent et la vue reprend son cadrage ;
+      // puis l'image s'ouvre en flaques sur l'accueil, et le chrome de l'accueil paraît en flaques
+      const cv = facade.toileCanevas();
+      if (voisines && cv) {
+        const W = dv.offsetWidth || REF_L;
+        const Hd = dv.offsetHeight || REF_H;
+        const s = k_();
+        const dens = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * s));
+        const im = document.createElement('canvas');
+        im.width = Math.round(W * dens);
+        im.height = Math.round(Hd * dens);
+        const D = dv.getBoundingClientRect();
+        const R = cv.getBoundingClientRect();
+        im.getContext('2d')!.drawImage(
+          cv,
+          ((R.left - D.left) / s) * dens,
+          ((R.top - D.top) / s) * dens,
+          (R.width / s) * dens,
+          (R.height / s) * dens,
+        );
+        const c = passageFlaques(dv, {
+          mode: 'ouvre',
+          rect: [0, 0, W, Hd],
+          image: im,
+          duree: SORTIE,
+          z: 2147482100,
+          attend: true,
+        });
+        voisines = false;
+        facade.voisines(0);
+        facade.recadrer();
+        v.remove();
+        c.lance?.();
+      }
       dv.classList.remove('onb-actif');
       v.remove();
       for (const id of ['accPlat', 'accBarre']) {
@@ -957,6 +1245,6 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
 
   return {
     actif: () => v.isConnected,
-    etat: () => ({ page, prenom, parole, pose, invite, plantee }),
+    etat: () => ({ page, prenom, parole, pose, invite, plantee, pas: fPas, enCours: pasEnCours, vu: finVu, y: finY }),
   };
 }

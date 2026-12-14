@@ -792,3 +792,13 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 - redteam_moitie, redteam_naissance_onb (C-237) → « le premier Promi : lâché avant la moitié rien n’est planté ; tracé jusqu’au milieu, la parole est
   plantée … l’accueil reparaît en flaques » ; sonde `onb-sortie-seche`.
 - redteam_parole_longue (C-180), T0, A3 → « la page de la parole à toutes les tailles et à 0,79 » ; sonde `onb-parole-taille`.
+
+### Lot 9, étape 2c (14 déc. 2026) — « Promi planté ! » pas à pas
+
+`tests/rendu/onboarding.spec.ts` :
+
+- redteam_onboarding_texte, redteam_onb_mots (C-124 §9, v149–v151) → « “Promi planté !” pas à pas, comme le prototype » (clair et sombre, les quatre pas :
+  les mots de Tom mot pour mot, le texte venu au pixel, la place du bloc par la règle du prototype — son bas visible 22 pt au-dessus des dalles, au milieu
+  de la place libre depuis 36 pt, en dur et vérifiée sur le prototype : la matière ne tombe pas au même endroit) ; sonde `onb-plante-pas`.
+- T0, A3 → « “Promi planté !” à toutes les tailles et à 0,79 » (le texte se resserre, `--onbe`, sur un écran étroit) ; sonde `onb-plante-taille`.
+- le premier Promi : quatre touchers mènent à l'accueil (trois paragraphes, puis la suite après les quatre secondes du message, v21).

@@ -218,3 +218,123 @@
     animation: promiBlink 1.15s steps(1, end) infinite;
   }
 }
+
+/* ── « Promi planté ! » (2c) : la cascade finale du prototype (v146 → v163 : 38614–38766), une seule règle par propriété ── */
+#onbV .onbv-fin {
+  left: calc(var(--marge-g) - 5px);
+  width: calc(var(--l-contenu) + 10px);
+  --onbe: 1;
+}
+#onbV .onbv-fin,
+#onbV .onbv-fin * {
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#onbV .onbv-fin .onbv-titre {
+  white-space: nowrap;
+  font-family: var(--f-libelle);
+  font-weight: 700;
+  font-size: calc(42px * var(--onbe));
+  line-height: calc(50px * var(--onbe));
+  letter-spacing: -1px;
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+}
+#onbV .onbv-fin .onbv-pmot {
+  font-family: var(--f-marque);
+  font-style: normal;
+  font-weight: 400;
+  font-size: calc(52px * var(--onbe));
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--c-bleu45-txt);
+  -webkit-text-fill-color: var(--c-bleu45-txt);
+}
+#onbV .onbv-fin .onbv-ton,
+#onbV .onbv-fin .onbv-l {
+  font-family: var(--f-texte);
+  font-weight: 500;
+  font-size: calc(22.3px * var(--onbe));
+  line-height: calc(26px * var(--onbe));
+  letter-spacing: 0;
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+}
+#onbV .onbv-fin .onbv-ton {
+  margin-top: calc(14px * var(--onbe));
+}
+#onbV .onbv-fin .onbv-reste {
+  visibility: hidden;
+  margin-top: calc(18px * var(--onbe));
+}
+#onbV .onbv-fin .onbv-l {
+  margin: 0 0 calc(8px * var(--onbe));
+}
+#onbV .onbv-fin .onbv-l-fin {
+  margin-top: calc(12px * var(--onbe));
+  text-align: right;
+  text-wrap: balance;
+}
+#onbV .onbv-fin .onbv-l-der {
+  margin-top: calc(18px * var(--onbe));
+  text-align: center;
+}
+#onbV .onbv-fin .onbv-k {
+  display: inline;
+  line-height: inherit;
+  font-family: var(--f-marque);
+  font-weight: 400;
+  font-size: calc(25px * var(--onbe));
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-style: normal;
+  color: var(--c-cobalt50);
+  -webkit-text-fill-color: var(--c-cobalt50);
+}
+#onbV .onbv-fin .onbv-l-der .onbv-k {
+  font-size: calc(32px * var(--onbe));
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+}
+#onbV .onbv-fin .onbv-deux {
+  display: inline-block;
+  font-weight: inherit;
+  transform: skewX(-3deg);
+}
+#onbV .onbv-fin .onbv-nat {
+  font-family: var(--f-texte);
+  font-weight: 700;
+  font-style: normal;
+  font-size: inherit;
+}
+#onbV .onbv-fin .onbv-app,
+#onbV .onbv-fin .onbv-al {
+  font-style: normal;
+}
+#onbV .onbv-fin .onbv-a0 {
+  color: var(--c-bleu45);
+  -webkit-text-fill-color: var(--c-bleu45);
+}
+#onbV .onbv-fin .onbv-a1 {
+  color: var(--c-framboise54);
+  -webkit-text-fill-color: var(--c-framboise54);
+}
+#onbV .onbv-fin .onbv-a2 {
+  color: var(--c-mauve77);
+  -webkit-text-fill-color: var(--c-mauve77);
+}
+#onbV .onbv-fin .onbv-a3 {
+  color: var(--c-creme92-2);
+  -webkit-text-fill-color: var(--c-creme92-2);
+}
+.device.light #onbV .onbv-fin .onbv-titre,
+.device.light #onbV .onbv-fin .onbv-ton,
+.device.light #onbV .onbv-fin .onbv-l {
+  color: var(--c-mauve12);
+  -webkit-text-fill-color: var(--c-mauve12);
+}
+.device.light #onbV .onbv-fin .onbv-pmot,
+.device.light #onbV .onbv-fin .onbv-l-der .onbv-k {
+  color: var(--c-cobalt50);
+  -webkit-text-fill-color: var(--c-cobalt50);
+}

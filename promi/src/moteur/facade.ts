@@ -167,6 +167,14 @@ export interface Facade {
   ): number | null;
   /** la cellule de la dalle `id` ne touche pas le bord de la Toile (sa dalle est entière) — `Toile.dalleAbs`, `Toile.taille` */
   dalleEntiere(id: number): boolean;
+  /** la boîte de la cellule de la dalle `id`, en coordonnées de la Toile (`Toile.dalleAbs`) */
+  dalleAbs(id: number): { minx: number; miny: number; w: number; h: number } | null;
+  /** l'onboarding, « Promi planté ! » : des cellules vides prennent une teinte (`Toile.voisines`, rien n'est écrit dans les données) ; 0 les retire */
+  voisines(n: number, o?: Record<string, unknown>): unknown;
+  /** la bande verticale des voisines, en coordonnées de la Toile vue (`Toile.voisinesBande`) */
+  voisinesBande(): [number, number] | null;
+  /** la vue amène la dalle `pid` à la fraction `fy` de la hauteur (`Toile.vueVers`) */
+  vueVers(pid: number, fy: number): boolean;
   /** pose un canevas 1:1, centré sur (cx, cy) des coordonnées courantes du contexte (`_poseUn` du moteur) */
   poserUn(g: CanvasRenderingContext2D, cv: HTMLCanvasElement, cx: number, cy: number): void;
   /** C-237 : la parole plantée donnée au moteur (`Toile.addPromi`) — sa cellule grandit sous la page qui s'en va */
@@ -831,6 +839,21 @@ export function creerFacade(magasin: Magasin): Facade {
       if (!st || (st.style.display === 'none') === couverte) return;
       st.style.display = couverte ? 'none' : '';
       if (!couverte) toile().redraw();
+    },
+    dalleAbs(id) {
+      return (toile().dalleAbs(id) as { minx: number; miny: number; w: number; h: number } | null) ?? null;
+    },
+    voisines(n, o) {
+      const f = toile().voisines as ((n: number, o?: Record<string, unknown>) => unknown) | undefined;
+      return f ? f(n, o) : null;
+    },
+    voisinesBande() {
+      const f = toile().voisinesBande as (() => [number, number] | null) | undefined;
+      return f ? f() : null;
+    },
+    vueVers(pid, fy) {
+      const f = toile().vueVers as ((pid: number, fy: number) => boolean) | undefined;
+      return f ? f(pid, fy) : false;
     },
     dalleEntiere(id) {
       const T = toile();

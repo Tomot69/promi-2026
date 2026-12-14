@@ -134,6 +134,7 @@ export interface MoteurFonctions {
     W: number;
     H: number;
     vue: { s: number; ox: number; oy: number };
+    cible: { s: number; ox: number; oy: number } | null;
     graines: Array<{ pid: number | null; x: number; y: number; w: number; kind: string }>;
   };
   Toile_graines(): Array<[number | null, number, number, string]>;

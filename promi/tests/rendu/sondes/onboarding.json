@@ -33,5 +33,15 @@
     "nom": "onb-parole-taille",
     "test": "la page de la parole à toutes les tailles (T0) et à 0,79 (A3) : rien de coupé, rien qui se chevauche, parole courte et longue, l’invite visible (C-180)",
     "defaut": "« Petite ou grande promesse » poussée hors de l'écran à 320 × 568"
+  },
+  {
+    "nom": "onb-plante-pas",
+    "test": "« Promi planté ! » pas à pas, comme le prototype : le titre seul, puis un paragraphe par toucher, le bloc à sa place, les mots de Tom, clair (C-124, 2c)",
+    "defaut": "le premier paragraphe 26 pt plus bas que celui du prototype"
+  },
+  {
+    "nom": "onb-plante-taille",
+    "test": "« Promi planté ! » à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c)",
+    "defaut": "le bloc poussé de 100 pt vers la droite : il sort de l'écran à 320 pt"
   }
 ]

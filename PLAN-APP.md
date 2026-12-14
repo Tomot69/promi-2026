@@ -341,8 +341,10 @@ composée ligne par ligne, C-180) ; l'invite à tracer seulement la promesse com
 plantée par le code de la page + (`magasin.planter`, `facade.planterUne`, `planteNait` : la naissance et le vol, mêmes temps) ; lâché avant, le trait
 revient. **Identique au prototype au pixel** (l'arrivée et l'invite, clair et sombre). **T0** : sur un écran court, le bloc remonte puis l'air se
 resserre ; sur un écran étroit, la tête de la phrase réduit sa taille et le libellé se cale à droite (à 390 × 844, rien ne change). **Fin provisoire
-de 2b** : la dalle posée, l'accueil reparaît en flaques. **Pas encore** : la place de la première parole (le prototype la pose à 42 % × 74 % de la
-Toile, pour le message qui suit) ; 2c (« Promi planté ! » pas à pas) ; 2d (le compte). Juges : `promi/JUGES-TESTS.md`,
+de 2b** : la dalle posée, l'accueil reparaît en flaques. **2c (14 déc., soir)** : la première parole à 42 % × 74 % de la Toile (v146, sauf si une dalle y est déjà, v160) ; « Promi planté ! » pas à pas
+(le titre seul, puis Primo… Tertio, puis la fin ; le texte remonte, les dalles et sept voisines descendent, C-124 §9) ; la Toile de l'onboarding couvre
+l'écran, les voisines partent dessous, puis l'accueil s'ouvre en flaques (C-141 ⑤). **Pas encore** : 2d (le compte, « Garder ta Toile ») — le quatrième
+toucher mène à l'accueil ; le texte du rejeu (C-159, sans objet : l'onboarding ne paraît qu'au premier lancement). Juges : `promi/JUGES-TESTS.md`,
 « Lot 9, étape 2a ». Écart du prototype rapporté : C-382.
 
 ---

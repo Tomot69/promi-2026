@@ -234,17 +234,29 @@
     "à quelqu’un, ou à toi"
   ],
   "src/textes/onboarding.ts": [
+    " planté !",
+    ", c’est ta parole donnée.",
+    ", c’est tout cela à la fois, mais à plusieurs.",
+    ", c’est un coup de culot.",
     ", donc.",
+    ", ta première dalle sur ta Toile. Plus qu’à le tenir.",
+    "Deuxio,",
     "Je me promets",
+    "La suite ",
     "Petite ou grande promesse, elle compte.",
+    "Primo,",
     "Quid d’un ",
+    "Tertio,",
     "Toi, c’est ",
+    "Ton premier ",
     "Ton prénom",
+    "Tout le monde promet. Toi, tu tiens parole.",
     "Trace pour planter",
     "d’",
     "ne plus dire “je commence lundi”",
     "toi-même ?",
-    "ton prénom"
+    "ton prénom",
+    "t’appartient."
   ],
   "src/textes/page-plus.ts": [
     "(sans titre)",
