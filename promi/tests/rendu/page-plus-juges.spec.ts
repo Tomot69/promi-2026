@@ -810,19 +810,27 @@ for (const nat of ['promi', 'chiche', 'nuee'] as const)
       'la page reste, le trait revenu',
     ).toBe(true);
     // 2 · arrivé au milieu (un Cercle : au bout, puis le lever) : écrite tout de suite
+    // C-378 : la dalle qui naît est guettée dès avant le trait — sous la CI, sa naissance et son vol (0,765 s) tiennent en deux ou trois images : lue
+    // après coup, elle pouvait avoir déjà paru et disparu (deux passes du 14 déc.)
+    await page.evaluate(() => {
+      const w = window as unknown as { __nait: boolean };
+      w.__nait = false;
+      new MutationObserver(() => {
+        if (document.querySelector('#ppNait canvas')) w.__nait = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
     await trace(nat === 'nuee' ? 340 : 200);
     if (nat === 'nuee') await page.mouse.up();
     const n1 = await compte();
     if (nat === 'nuee') expect(n1.c, 'le Cercle est créé au lever, dans la tâche du trait (C-226)').toBe(n0.c + 1);
     else expect(n1.n, 'la parole est écrite au milieu, avant le lever (C-237, C-226)').toBe(n0.n + 1);
     if (nat !== 'nuee') {
-      // C-241 : une seule dalle à la fois — la page + ne peint plus la sienne, celle qui naît est là (C-378 : attendue, 3 s au plus — elle paraît à
-      // l'image qui suit le trait, et sous la CI une image dure jusqu'à 0,7 s : lue dans la même tâche, elle manquait une fois sur dix passes)
+      // C-241 : une seule dalle à la fois — la page + ne peint plus la sienne, celle qui naît est là (C-378 : guettée depuis le trait, 3 s au plus)
       await page
-        .waitForFunction(() => !!document.querySelector('#ppNait canvas:last-child'), undefined, { timeout: 3000 })
+        .waitForFunction(() => (window as unknown as { __nait: boolean }).__nait, undefined, { timeout: 3000 })
         .catch(() => undefined);
       const r = await page.evaluate(() => ({
-        nait: !!document.querySelector('#ppNait canvas:last-child'),
+        nait: (window as unknown as { __nait: boolean }).__nait,
         haut: document.getElementById('csTrameCv')!.hasAttribute('data-matiere'),
       }));
       expect(r.nait, 'la dalle naît au trait').toBe(true);
