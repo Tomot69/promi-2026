@@ -1,0 +1,144 @@
+/* L'ONBOARDING (lot 9, C-380) — le prototype v214b : `lot-ONB-V20-css`, `lot-V146-ONB-css`, `lot-V147-ECHELLE-css` ; les cotes relevées sur le
+   prototype vivant, aux deux thèmes (tests/rendu/onboarding.spec), posées sur les ancrages de l'écran (T0 : la marge, le haut, la largeur du contenu :
+   à 390 × 844, 24 · 40 · 342 pt). L'accueil dessous ne se voit pas et ne prend pas le doigt. */
+#device.onb-actif #accPlat,
+#device.onb-actif #accBarre,
+#device.onb-actif #accChoix,
+#device.onb-actif #accRappel {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#onbV {
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  touch-action: none;
+  font-family: var(--f-texte);
+  --onb-ink: var(--c-creme95);
+  /* en sombre, le brun du prototype est la seiche (v116, C-131 : `--c-brun09 → --c-seiche10` en sombre) */
+  --onb-inv: var(--c-seiche10);
+}
+.device.light #onbV {
+  --onb-ink: var(--c-brun09);
+  --onb-inv: var(--c-creme95);
+}
+#onbV .onbv-a {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+}
+/* le mot-marque, et son I qui clignote (le code de l'accueil : promiBlink, C-153) */
+#onbV .onbv-mm {
+  left: var(--marge-g);
+  top: calc(var(--ancre-haut) + 14px);
+  font-family: var(--f-marque);
+  font-size: 29px;
+  font-weight: 400;
+  line-height: 30.74px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+}
+#onbV .onbv-mm i {
+  font-style: normal;
+  color: var(--c-bleu45);
+  -webkit-text-fill-color: var(--c-bleu45);
+  animation: promiBlink 1.15s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #onbV .onbv-mm i {
+    animation: none;
+  }
+}
+/* la phrase (la phrase de la page + : Gilbert 700, 35 / 66) */
+#onbV .onbv-ph {
+  left: var(--marge-g);
+  top: calc(var(--ancre-haut) + 188px);
+  width: var(--l-contenu);
+  font-family: var(--f-libelle);
+  font-weight: 700;
+  font-size: 35px;
+  letter-spacing: -1.05px;
+  line-height: 66px;
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+}
+#onbV .onbv-pm {
+  display: inline;
+  border-radius: 16px;
+  padding: 0 12px 3px;
+  line-height: normal;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: text;
+  background: var(--onb-ink);
+  color: var(--onb-inv);
+  -webkit-text-fill-color: var(--onb-inv);
+}
+#onbV .onbv-pm.ph-vide {
+  background: transparent;
+  color: var(--onb-ink);
+  -webkit-text-fill-color: var(--onb-ink);
+  outline: none;
+  border: 3px dashed var(--onb-ink);
+  padding: 0 9px 0;
+}
+/* l'enveloppe du texte d'une place, le temps de son détracé ou de son tracé (la douceur de la page +, C-282 : le même code) */
+#onbV .onbv-pm > .ph-mt,
+#onbV .onbv-pm > .ph-mt-pose {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+#onbV .onbv-car {
+  display: inline-block;
+  width: 3px;
+  height: 0.86em;
+  margin-left: 2px;
+  vertical-align: -0.06em;
+  background: currentColor;
+  animation: onbCar 1.1s steps(1, end) infinite;
+}
+@keyframes onbCar {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #onbV .onbv-car {
+    animation: none;
+  }
+}
+/* la suite : → */
+#onbV .onbv-suite {
+  right: var(--marge-d);
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  border-radius: 26px;
+  border: 2px solid var(--onb-ink);
+  background: var(--onb-ink);
+  color: var(--onb-inv);
+  -webkit-text-fill-color: var(--onb-inv);
+  font-family: var(--f-libelle);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 48px;
+  text-align: center;
+  cursor: pointer;
+}
+/* le champ : invisible, il porte le clavier ; la phrase montre ce qu'on tape */
+#onbV .onbv-in {
+  left: var(--marge-g);
+  top: calc(var(--ancre-haut) + 200px);
+  width: 2px;
+  height: 30px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  font-size: 16px;
+  background: transparent;
+  caret-color: transparent;
+  outline: none;
+}

@@ -233,6 +233,7 @@
     "un groupe, un projet",
     "à quelqu’un, ou à toi"
   ],
+  "src/textes/onboarding.ts": ["Toi, c’est ", "Ton prénom", "ton prénom"],
   "src/textes/page-plus.ts": [
     "(sans titre)",
     "+ ajouter quelqu’un",

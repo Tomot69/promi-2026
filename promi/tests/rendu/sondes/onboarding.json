@@ -1,0 +1,22 @@
+[
+  {
+    "nom": "onb-prenom-place",
+    "test": "la première page de l'onboarding, comme le prototype — « Toi, c’est … ? », clair (C-380, 2a)",
+    "defaut": "la phrase du prénom 6 pt plus bas que celle du prototype"
+  },
+  {
+    "nom": "onb-focus-differe",
+    "test": "le clavier du prénom s’ouvre dans le geste du doigt et reste ouvert, 30 fois de suite (risque 3 du lot 9)",
+    "defaut": "le focus du champ donné 400 ms après le geste (iOS n'ouvre pas le clavier)"
+  },
+  {
+    "nom": "onb-sortie-seche",
+    "test": "validé, l’écran s’ouvre en flaques sur l’accueil (C-271, C-141 ⑤) ; le prénom et le verrou sont écrits ; rien de la Pelote ne se prépare pendant l’onboarding (R1)",
+    "defaut": "la page de l'onboarding retirée d'un coup à la validation"
+  },
+  {
+    "nom": "onb-taille-coupe",
+    "test": "la première page à toutes les tailles (T0) et à 0,79 (A3) : rien de coupé, rien qui se chevauche, prénom court et long",
+    "defaut": "la phrase du prénom poussée hors de l'écran à 320 × 568"
+  }
+]

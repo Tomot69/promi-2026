@@ -12,6 +12,7 @@ import { creerMagasin } from './etat/magasin.ts';
 import { minuit } from './metier/relecture.ts';
 import { CLE_BAC, CLE_ETAT, stockageLocal } from './donnees/stockage.ts';
 import { premierLancement } from './metier/premier-lancement.ts';
+import { monterOnboarding, type Onboarding } from './ecrans/onboarding/onboarding.ts';
 import { creerFacade } from './moteur/facade.ts';
 import { synchroLocale } from './synchro/synchro.ts';
 import { monterToile } from './ecrans/toile.ts';
@@ -50,6 +51,14 @@ const h = installer(pilote != null ? 'pilote' : 'reel', pilote != null ? +pilote
 // C-160 : `?jour=+N` avance aujourd'hui de N jours pour la page (jamais mémorisé) — une échéance se juge sans attendre
 const decalJour = Number(q.get('jour') ?? 0) || 0;
 // le bac à sable (`npm run ios:bac`) : son état vit sous sa propre clé — celui de Tom n'est ni lu ni écrit
+// lot 9 (Tom, 14 déc. 2026 : « prépare le bac à sable pour qu'il voie l'onboarding ») — le bac est une app à part (« Promi bac », son propre identifiant :
+// ses propres données) ; il repart de zéro à chaque lancement, l'onboarding s'y joue chaque fois. L'app de Tom n'est ni lue ni écrite.
+if (__PROMI_BAC__)
+  try {
+    localStorage.removeItem(CLE_BAC);
+  } catch {
+    /* stockage refusé : rien */
+  }
 const stockage = stockageLocal(__PROMI_BAC__ ? CLE_BAC : CLE_ETAT);
 // le stockage était vierge à l'ouverture : le seul lancement où le thème n'a jamais été choisi (le prototype : `promi_theme` absent)
 const vierge = stockage.lire() == null;
@@ -75,6 +84,7 @@ let aura: Aura | null = null;
 let aideAura: AideAura | null = null;
 let partager: Partager | null = null;
 let studio: Studio | null = null;
+let onboarding: Onboarding | null = null;
 
 /**
  * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
@@ -103,6 +113,7 @@ function repos(): boolean {
   const t = h.maintenant();
   const seul =
     !document.hidden &&
+    !onboarding?.actif() &&
     ![index, fil, personne, aura, aideAura, partager, studio].some((e) => e?.ouvert()) &&
     ['detailPoster', 'createSheet'].every((i) => document.getElementById(i)?.hidden !== false);
   const anime =
@@ -135,6 +146,8 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
   // v118 (Tom, le Zzz) : le tout premier lancement est en CLAIR (le prototype : `promi_theme` absent → light) — une seule fois, stockage vierge :
   // un thème choisi ensuite n'est jamais repris ; jamais sur un état qui porte quelque chose (le verrou, C-073)
   if (q.get('banc') == null && vierge && premierLancement(magasin.etat())) magasin.choisirTheme('clair');
+  // lot 9 (C-380) : l'onboarding, au tout premier lancement seulement (le verrou, C-073) — au banc, seulement quand un test le demande (`&onb=1`)
+  const onb = q.get('banc') == null ? vierge && premierLancement(magasin.etat()) : q.get('onb') === '1';
   await chargerPolices();
   const app = document.getElementById('app');
   if (!app) throw new Error('#app manquant');
@@ -176,6 +189,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       () => ramage && repos() && (q.get('banc') != null || !!aura?.pelote().avance().prete),
     );
     fiche = monterFiche(facade, magasin, nav);
+    if (onb) onboarding = monterOnboarding(facade.appareil(), magasin, () => undefined);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
   }
@@ -198,6 +212,7 @@ if (q.get('banc') != null) {
     accueil: () => accueil,
     pagePlus: () => pagePlus,
     fiche: () => fiche,
+    onboarding: () => onboarding,
     index: () => index,
     fil: () => fil,
     personne: () => personne,
