@@ -529,6 +529,7 @@
   "palette_app": {
     "--c-folio-nuit": "#201502",
     "--c-folio-jour": "#E8D3B0",
-    "--c-qr-encre": "#1C1402"
+    "--c-qr-encre": "#1C1402",
+    "--c-toile-fond-clair": "#DFCAA4"
   }
 }

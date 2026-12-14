@@ -56,7 +56,8 @@ test('les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, b
     await pg.mouse.move(X, Y);
     await pg.mouse.down();
     await pg.waitForTimeout(750);
-    expect(await placement(pg), 'A l’appui maintenu attrape l’île').toBe(true);
+    // C-378 (CI du 14 déc. : rouge puis vert) : sous la charge, l'appui long est reconnu plus tard que 750 ms — on attend l'état, 2,5 s au plus
+    await expect.poll(() => placement(pg), { message: 'A l’appui maintenu attrape l’île', timeout: 2500 }).toBe(true);
     expect(await pg.evaluate(`${AURA}.pelote().acces.emp`), 'A aucun creux sous l’île').toBeNull();
     const l1 = await lac(pg);
     await pg.waitForTimeout(500);
@@ -128,8 +129,11 @@ test('les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, b
     // F · un appui maintenu hors d'une île creuse, sans placement
     const B2 = await boule(pg);
     const L2 = (await iles(pg)).filter((i) => i.z > 0);
+    // C-378 (14 déc.) : le point le PLUS LOIN de toutes les îles parmi les candidats — la Pelote tourne entre la lecture et l'appui : sous charge, le
+    // premier point « à plus de 0,42 » laissait parfois une île passer dessous
     let hx = 0;
     let hy = 0.55;
+    let loin = -1;
     for (const [x, y] of [
       [0, 0.55],
       [0.55, 0],
@@ -137,12 +141,16 @@ test('les îles de la Pelote se déplacent au doigt : appui maintenu, glissé, b
       [0, -0.55],
       [0.4, 0.4],
       [-0.4, 0.4],
-    ] as const)
-      if (L2.every((i) => Math.hypot(i.x - x, i.y - y) > 0.42)) {
+      [0.4, -0.4],
+      [-0.4, -0.4],
+    ] as const) {
+      const d = Math.min(...L2.map((i) => Math.hypot(i.x - x, i.y - y)));
+      if (d > loin) {
+        loin = d;
         hx = x;
         hy = y;
-        break;
       }
+    }
     await pg.mouse.move(B2.cx + hx * B2.R, B2.cy + hy * B2.R);
     await pg.mouse.down();
     await pg.waitForTimeout(750);

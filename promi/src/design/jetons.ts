@@ -285,7 +285,8 @@ export const palette = {
   "graineCercle5": "#FAE6C7",
   "folioNuit": "#201502",
   "folioJour": "#E8D3B0",
-  "qrEncre": "#1C1402"
+  "qrEncre": "#1C1402",
+  "toileFondClair": "#DFCAA4"
 } as const;
 export type CouleurFixe = keyof typeof palette;
 export const familles = {

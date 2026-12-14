@@ -51,8 +51,6 @@ export interface Onboarding {
 }
 type Page = 'prenom' | 'parole' | 'fini';
 
-/** le fond de la Toile vide sous l'onboarding (le prototype : `#DFCAA4` en clair, la seiche en sombre) */
-const FOND = { clair: '#DFCAA4', sombre: palette.seiche10 } as const;
 /** l'arrivée : la Toile se découvre en 1,1 s (C-141) ; la sortie sur l'accueil : 0,9 s (C-141 ⑤) */
 const NAISSANCE = 1100;
 const SORTIE = 900;
@@ -932,7 +930,8 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   else {
     const voile: ControlePassage = passageFlaques(v, {
       mode: 'ouvre',
-      couleur: clair() ? FOND.clair : FOND.sombre,
+      // le fond de la Toile vide, tel que le moteur le peint (`_fondVifDesc`, v118 : #DFCAA4 en clair, à plat ; la seiche en sombre)
+      couleur: clair() ? palette.toileFondClair : palette.seiche10,
       duree: NAISSANCE,
       attend: true,
       fin: () => {
