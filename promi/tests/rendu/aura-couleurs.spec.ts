@@ -118,6 +118,25 @@ for (const theme of ['sombre', 'clair'] as const)
         timeout: 120000,
         polling: 100,
       });
+      // C-378 : l'écran posé (plus aucune animation, à la place de l'appareil) avant la capture — capturée pendant qu'elle montait, l'Aura ne portait
+      // aucun aplat exact (CI du 14 déc.)
+      await pg.waitForFunction(
+        () => {
+          const s = document.getElementById('auraScreen');
+          const d = document.getElementById('device');
+          if (!s || !d) return false;
+          const a = s.getBoundingClientRect();
+          const b = d.getBoundingClientRect();
+          return (
+            !s
+              .getAnimations({ subtree: true })
+              .some((x) => x.playState === 'running' && x.effect?.getTiming().iterations !== Infinity) &&
+            Math.abs(a.top - b.top) < 0.5
+          );
+        },
+        undefined,
+        { timeout: 60000 },
+      );
       await pg.evaluate(`${AURA}.pelote().fige(true)`);
       await pg.waitForTimeout(400);
       const b = await pg.locator('#auBoule').boundingBox();
