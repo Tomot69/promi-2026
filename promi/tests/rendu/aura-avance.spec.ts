@@ -391,12 +391,12 @@ test('C-350 suite : l’Aura ouverte pendant la préparation, la Toile frémit �
     expect(o, 'l’Aura s’est ouverte').toBeLessThan(Infinity);
     // la Toile frémit à la plus tardive de ses deux heures — 1,5 s après le démarrage, ou l'Aura ouverte — et au plus tard au plafond de 4 s
     // (sur une machine lente, la préparation dépasse 4 s : la Toile frémit au plafond, l'Aura s'ouvre ensuite — c'est voulu)
-    // à son heure : 200 ms au plus, ou deux images au plus après elle (une machine lente) — le défaut (le plafond) en fait des secondes et des
-    // dizaines d'images
+    // à son heure : 600 ms au plus, ou quatre images au plus après elle — le défaut (le plafond) en fait des secondes et des dizaines d'images ;
+    // C-378 (CI du 14 déc. : 253 ms et 4 images sous la charge de macOS) : 200 ms ou deux images mesuraient la machine, pas le défaut
     const heure = Math.min(Math.max(t0 + 1500, o), t0 + 4000);
     const apres = I.filter((x) => x > heure && x < t).length;
     expect(
-      t - heure <= 200 || apres <= 2,
+      t - heure <= 600 || apres <= 4,
       `le premier mouvement : ${String(Math.round(t - heure))} ms et ${String(apres)} images après son heure`,
     ).toBe(true);
   } finally {

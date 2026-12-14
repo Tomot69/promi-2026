@@ -782,3 +782,13 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 - redteam_onb_exemple (C-282, C-274) → « la place du prénom ne change jamais d’un coup » ; sonde `onb-place-seche`.
 - C-141 ⑤, R1 → « validé, l’écran s’ouvre en flaques sur l’accueil … rien de la Pelote ne se prépare pendant l’onboarding » ; sonde `onb-sortie-seche`.
 - T0, A3 → « la première page à toutes les tailles et à 0,79 » (écart nommé : C-382) ; sonde `onb-taille-coupe`.
+
+### Lot 9, étape 2b (14 déc. 2026) — la page de la parole et le premier trait
+
+`tests/rendu/onboarding.spec.ts` :
+
+- redteam_onb_ordre, redteam_onboarding (la page de la parole) → « la page de la parole, comme le prototype — à l’arrivée, puis la parole écrite et l’invite
+  à tracer » (au pixel, clair et sombre ; aucune invite pendant la frappe, C-211) ; sonde `onb-parole-place`.
+- redteam_moitie, redteam_naissance_onb (C-237) → « le premier Promi : lâché avant la moitié rien n’est planté ; tracé jusqu’au milieu, la parole est
+  plantée … l’accueil reparaît en flaques » ; sonde `onb-sortie-seche`.
+- redteam_parole_longue (C-180), T0, A3 → « la page de la parole à toutes les tailles et à 0,79 » ; sonde `onb-parole-taille`.

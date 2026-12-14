@@ -4,9 +4,24 @@ export const TEXTES_ONBOARDING = {
   marqueI: 'i',
   /** la phrase du prénom : « Toi, c’est [ton prénom] ? » (l'espace avant « ? » est insécable) */
   toi: 'Toi, c’est ',
-  fin: ' ?',
+  fin: '\u00a0?',
   exemplePrenom: 'ton prénom',
   suite: '→',
   suiteAria: 'Suite',
   champAria: 'Ton prénom',
+  /** la page de la parole (C-124 ; v152 : « Enchanté. » supprimé) */
+  donc: ', donc.',
+  quidAvant: 'Quid d’un ',
+  promi: 'Promi',
+  quidApres: ' à ',
+  toiMeme: 'toi-même\u00a0?',
+  jeMePromets: 'Je me promets',
+  /** la liaison (« de » ou « d’ », selon le premier mot : `elision`) */
+  de: 'de ',
+  dApostrophe: 'd’',
+  /** l'exemple, au caractère près (des espaces insécables : « ne plus dire » et « “je commence lundi” » ne se coupent pas) */
+  exempleParole: 'ne\u00a0plus\u00a0dire “je\u00a0commence\u00a0lundi”',
+  sous: 'Petite ou grande promesse, elle compte.',
+  trace: 'trace pour planter',
+  traceAria: 'Trace pour planter',
 } as const;

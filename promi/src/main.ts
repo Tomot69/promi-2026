@@ -189,7 +189,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       () => ramage && repos() && (q.get('banc') != null || !!aura?.pelote().avance().prete),
     );
     fiche = monterFiche(facade, magasin, nav);
-    if (onb) onboarding = monterOnboarding(facade.appareil(), magasin, () => undefined);
+    if (onb) onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => undefined);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
   }

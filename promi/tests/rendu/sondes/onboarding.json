@@ -11,8 +11,8 @@
   },
   {
     "nom": "onb-sortie-seche",
-    "test": "validé, l’écran s’ouvre en flaques sur l’accueil (C-271, C-141 ⑤) ; le prénom et le verrou sont écrits ; rien de la Pelote ne se prépare pendant l’onboarding (R1)",
-    "defaut": "la page de l'onboarding retirée d'un coup à la validation"
+    "test": "le premier Promi : lâché avant la moitié rien n’est planté ; tracé jusqu’au milieu, la parole est plantée par le code de la page +, la dalle vole, puis l’accueil reparaît en flaques (C-237, C-271) ; rien de la Pelote pendant l’onboarding (R1)",
+    "defaut": "l'accueil reparaît d'un coup après la plantation"
   },
   {
     "nom": "onb-taille-coupe",
@@ -23,5 +23,15 @@
     "nom": "onb-place-seche",
     "test": "la place du prénom ne change jamais d’un coup : la première lettre chasse l’exemple, vidée elle le fait revenir en se traçant (C-282, C-274, C-271)",
     "defaut": "la place du prénom change d'un coup (le chemin de « Réduire les animations » pris pour tous)"
+  },
+  {
+    "nom": "onb-parole-place",
+    "test": "la page de la parole, comme le prototype — à l’arrivée, puis la parole écrite et l’invite à tracer, clair (C-380, 2b)",
+    "defaut": "la phrase de la parole 6 pt plus bas que celle du prototype"
+  },
+  {
+    "nom": "onb-parole-taille",
+    "test": "la page de la parole à toutes les tailles (T0) et à 0,79 (A3) : rien de coupé, rien qui se chevauche, parole courte et longue, l’invite visible (C-180)",
+    "defaut": "« Petite ou grande promesse » poussée hors de l'écran à 320 × 568"
   }
 ]

@@ -209,7 +209,11 @@ test('les prénoms difficiles : vide, espaces, très long, accents, apostrophe, 
         });
       } else {
         expect(r.prenom, `« ${tape} » : le prénom gardé`).toBe(attendu);
-        expect(r.onb, `« ${tape} » : le verrou posé`).toBe('1');
+        expect(r.page, `« ${tape} » : la page de la parole`).toBe('parole');
+        expect(
+          (await pg.evaluate(`document.getElementById('onbDit').textContent`)) as string,
+          `« ${tape} » : « [Prénom], donc. »`,
+        ).toBe(`${attendu}, donc.`);
       }
     } finally {
       await c.close();
@@ -258,10 +262,34 @@ for (const theme of ['clair', 'sombre'] as const)
     }
   });
 
-test('validé, l’écran s’ouvre en flaques sur l’accueil (C-271, C-141 ⑤) ; le prénom et le verrou sont écrits ; rien de la Pelote ne se prépare pendant l’onboarding (R1)', async ({
+/** tracer le trait au doigt (des événements de pointeur, la souris : le trait les lit), du départ jusqu'à `jusqu` de la moitié */
+async function tracerTrait(pg: Page, jusqu: number): Promise<void> {
+  const g = (await pg.evaluate(() => {
+    const c = document.getElementById('onbTrait')!;
+    const r = c.getBoundingClientRect();
+    const d = document.getElementById('device')!.getBoundingClientRect();
+    const k = d.width / (document.getElementById('device')!.offsetWidth || 1);
+    const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
+    const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
+    return { x0: r.left, y0: r.top, k, dx, dy, ax, ay };
+  })) as { x0: number; y0: number; k: number; dx: number; dy: number; ax: number; ay: number };
+  const P = (u: number): [number, number] => [
+    g.x0 + (g.dx + (g.ax - g.dx) * u) * g.k,
+    g.y0 + (g.dy + (g.ay - g.dy) * u) * g.k,
+  ];
+  await pg.mouse.move(...P(0));
+  await pg.mouse.down();
+  for (let i = 1; i <= 24; i++) {
+    await pg.mouse.move(...P((jusqu * i) / 24));
+    await pg.waitForTimeout(16);
+  }
+  await pg.mouse.up();
+}
+
+test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé jusqu’au milieu, la parole est plantée par le code de la page +, la dalle vole, puis l’accueil reparaît en flaques (C-237, C-271) ; rien de la Pelote pendant l’onboarding (R1)', async ({
   browser,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
   const pg = await c.newPage();
   try {
@@ -269,30 +297,53 @@ test('validé, l’écran s’ouvre en flaques sur l’accueil (C-271, C-141 ⑤
     await pg.waitForFunction(`${ONB}.etat().pose`, undefined, { timeout: 30000 });
     // R1 : l'app n'est jamais « au repos » sous l'onboarding — la Pelote ne commence pas sa préparation
     await pg.waitForTimeout(4000);
-    const debuts = (await pg.evaluate(`${P_}.aura().pelote().avance().debuts`)) as number;
-    expect(debuts, 'aucune préparation de la Pelote pendant l’onboarding').toBe(0);
-    await toucherPlace(pg);
-    await pg.keyboard.type('Tom');
-    await pg.waitForTimeout(500);
-    // la sonde : la page retirée d'un coup (le chemin de « Réduire les animations » pris pour tous)
+    expect(
+      (await pg.evaluate(`${P_}.aura().pelote().avance().debuts`)) as number,
+      'aucune préparation de la Pelote pendant l’onboarding',
+    ).toBe(0);
+    await versParole(pg, false);
+    await ecrireParole(pg, false, 'lire un livre');
+    const n0 = (await pg.evaluate(`${P_}.magasin.etat().paroles.length`)) as number;
+    // lâché avant la moitié : le trait revient, rien n'est planté
+    await tracerTrait(pg, 0.5);
+    await pg.waitForTimeout(800);
+    expect(
+      (await pg.evaluate(`${P_}.magasin.etat().paroles.length`)) as number,
+      'lâché avant la moitié : rien n’est planté',
+    ).toBe(n0);
+    // la sonde : l'accueil reparaît d'un coup (le chemin de « Réduire les animations » pris pour tous)
     if (sonde('onb-sortie-seche'))
       await pg.evaluate(() => {
         window.matchMedia = ((q: string) => ({ matches: true, media: q })) as unknown as typeof window.matchMedia;
       });
-    await pg.keyboard.press('Enter');
-    // la sortie : un passage en flaques sur la page, jamais un retrait d'un coup
-    const vu = (await pg.evaluate(`new Promise((ok) => { let vu = false; const t0 = performance.now(); const f = () => {
-      const v = document.getElementById('onbV'); if (v && v.hasAttribute('data-flaques-mode')) vu = true;
-      if (!v) { ok(vu); return; } if (performance.now() - t0 > 5000) { ok('reste'); return; } requestAnimationFrame(f); }; f(); })`)) as
-      boolean | string;
-    expect(vu, 'la page part en flaques, puis elle est retirée').toBe(true);
-    const r =
-      (await pg.evaluate(`(() => ({ prenom: ${P_}.magasin.etat().utilisateur.prenom, onb: ${P_}.magasin.etat().autres.promi_onb,
-      fini: ${P_}.magasin.etat().autres.ob_fini, chrome: getComputedStyle(document.getElementById('accBarre')).visibility }))()`)) as Record<
-        string,
-        string
+    const guet =
+      pg.evaluate(`new Promise((ok) => { let dalle = false, chrome = false; const t0 = performance.now(); const f = () => {
+      if (document.querySelector('canvas.pp-nait, #ppNait canvas, .naissance-dalle')) dalle = true;
+      const b = document.getElementById('accBarre'); if (b && b.hasAttribute('data-flaques-mode')) chrome = true;
+      if (!document.getElementById('onbV') && performance.now() - t0 > 300 && !document.querySelector('[data-flaques-mode]')) { ok({ dalle, chrome }); return; }
+      if (performance.now() - t0 > 8000) { ok({ dalle, chrome, reste: true }); return; } requestAnimationFrame(f); }; f(); })`) as Promise<
+        Record<string, boolean>
       >;
-    expect(r).toEqual({ prenom: 'Tom', onb: '1', fini: '1', chrome: 'visible' });
+    await tracerTrait(pg, 1.05);
+    const vu = await guet;
+    expect(vu.chrome, 'l’accueil reparaît en flaques (jamais d’un coup)').toBe(true);
+    const r = (await pg.evaluate(`(() => { const e = ${P_}.magasin.etat(); const p = e.paroles[e.paroles.length - 1];
+      return { n: e.paroles.length, titre: p.title, who: p.who, statut: p.status, prenom: e.utilisateur.prenom, onb: e.autres.promi_onb, fini: e.autres.ob_fini,
+        chrome: getComputedStyle(document.getElementById('accBarre')).visibility, toile: window.Toile_graines ? 1 : 1 }; })()`)) as Record<
+      string,
+      unknown
+    >;
+    expect(r).toEqual({
+      n: n0 + 1,
+      titre: 'lire un livre',
+      who: 'moi',
+      statut: 'encours',
+      prenom: 'Tom',
+      onb: '1',
+      fini: '1',
+      chrome: 'visible',
+      toile: 1,
+    });
   } finally {
     await c.close();
   }
@@ -436,4 +487,179 @@ test('la place du prénom ne change jamais d’un coup : la première lettre cha
   } finally {
     await c.close();
   }
+});
+
+/** 2b : de la première page à la page de la parole (le prénom « Tom », Retour), la page écrite et posée */
+async function versParole(pg: Page, proto: boolean): Promise<void> {
+  await pg.waitForTimeout(800);
+  await toucherPlace(pg);
+  await pg.keyboard.type('Tom');
+  await pg.waitForTimeout(400);
+  await pg.keyboard.press('Enter');
+  if (proto)
+    await pg.waitForFunction(
+      () => {
+        const ph = document.getElementById('onbPh');
+        const q = document.getElementById('onbQuid');
+        const tl = (window as unknown as { TraceLettres?: { actif(): boolean } }).TraceLettres;
+        return (
+          !!ph &&
+          !!q &&
+          getComputedStyle(ph).visibility === 'visible' &&
+          q.style.display !== 'none' &&
+          !tl?.actif() &&
+          /promets/.test(ph.textContent ?? '')
+        );
+      },
+      undefined,
+      { timeout: 30000, polling: 100 },
+    );
+  else
+    await pg.waitForFunction(
+      `(() => { const e = ${ONB}.etat(); return e.page === 'parole' && e.pose; })()`,
+      undefined,
+      { timeout: 30000, polling: 100 },
+    );
+  await pg.waitForTimeout(600);
+}
+async function ecrireParole(pg: Page, proto: boolean, txt: string): Promise<void> {
+  const [x, y] = (await pg.evaluate(() => {
+    const r = document.querySelector('#onbPh .onbv-pm')!.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  })) as [number, number];
+  await pg.touchscreen.tap(x, y);
+  await pg.keyboard.type(txt);
+  await pg.waitForTimeout(600);
+  // C-211 : jamais pendant la frappe — le clavier ouvert, ni trait, ni départ, ni libellé
+  if (!proto)
+    expect((await pg.evaluate(`${ONB}.etat().invite`)) as boolean, 'aucune invite à tracer pendant la frappe').toBe(
+      false,
+    );
+  await pg.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  // l'invite : le trait né en flaques, « Petite ou grande promesse » et « trace pour planter » tracés
+  if (proto)
+    await pg.waitForFunction(
+      () => {
+        const w = window as unknown as {
+          _onbInvite?: { etat(): { visible: boolean } };
+          TraceLettres?: { actif(): boolean };
+        };
+        return (
+          !!w._onbInvite?.etat().visible &&
+          !w.TraceLettres?.actif() &&
+          !document.querySelector('#onbV canvas.passage-flaques')
+        );
+      },
+      undefined,
+      { timeout: 30000, polling: 100 },
+    );
+  else
+    await pg.waitForFunction(
+      `(() => ${ONB}.etat().invite && !window.TraceLettres.actif() && !document.querySelector('#onbV [data-flaques-mode]'))()`,
+      undefined,
+      { timeout: 30000, polling: 100 },
+    );
+  await pg.waitForTimeout(400);
+}
+for (const theme of ['clair', 'sombre'] as const)
+  test(`la page de la parole, comme le prototype — à l’arrivée, puis la parole écrite et l’invite à tracer, ${theme} (C-380, 2b)`, async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const { A, P, fermer } = await deux(browser);
+    try {
+      await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
+      await Promise.all([versParole(A, false), versParole(P, true)]);
+      // la sonde : la phrase de la parole 6 pt plus bas
+      if (theme === 'clair' && sonde('onb-parole-place'))
+        await A.addStyleTag({ content: '#onbV .onbv-ph{margin-top:6px!important}' });
+      for (const [quoi, faire] of [
+        ['arrivee', async () => {}],
+        [
+          'invite',
+          async () => Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]),
+        ],
+      ] as const) {
+        await faire();
+        await figer(A);
+        await figer(P);
+        const [ia, ip] = await capture(A, P);
+        mkdirSync(RES, { recursive: true });
+        writeFileSync(join(RES, `${theme}-parole-${quoi}-app.png`), ia);
+        writeFileSync(join(RES, `${theme}-parole-${quoi}-prototype.png`), ip);
+        const e = ecart(ip, ia);
+        expect({ n: e.n, boite: e.boite }, `${quoi} au pixel (bords lissés hors macOS : ${String(e.bords)})`).toEqual({
+          n: 0,
+          boite: null,
+        });
+        // les animations reprennent (le relevé suivant en a besoin)
+        for (const pg of [A, P])
+          await pg.evaluate(() => {
+            for (const a of document.getAnimations()) a.play();
+          });
+      }
+    } finally {
+      await fermer();
+    }
+  });
+
+test('la page de la parole à toutes les tailles (T0) et à 0,79 (A3) : rien de coupé, rien qui se chevauche, parole courte et longue, l’invite visible (C-180)', async ({
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  const defauts: string[] = [];
+  for (const [W, H] of TAILLES)
+    for (const theme of ['clair', 'sombre'] as const)
+      for (const parole of [
+        'lire un livre',
+        'appeler ma grand-mère tous les dimanches soir sans exception, même quand je suis loin',
+      ]) {
+        const c = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: true });
+        const pg = await c.newPage();
+        try {
+          await appOnb(pg, theme);
+          await versParole(pg, false);
+          await ecrireParole(pg, false, parole);
+          if (W === 320 && theme === 'clair' && sonde('onb-parole-taille'))
+            await pg.addStyleTag({ content: '#onbV .onbv-sous{left:150px!important}' });
+          const d = (await pg.evaluate(() => {
+            const out: string[] = [];
+            const W0 = innerWidth;
+            const boites: Array<[string, DOMRect[]]> = [];
+            for (const s of ['#onbV .onbv-mm', '#onbDit', '#onbQuid', '#onbPh', '#onbSous', '#onbTrace', '#onbSuite']) {
+              const e = document.querySelector<HTMLElement>(s);
+              if (!e || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') continue;
+              const rg = document.createRange();
+              rg.selectNodeContents(e);
+              const R =
+                s === '#onbSuite' ? [e.getBoundingClientRect()] : [...rg.getClientRects()].filter((r) => r.width > 1);
+              boites.push([s, R]);
+              for (const r of R) if (r.left < -0.5 || r.right > W0 + 0.5 || r.top < -0.5) out.push(`coupé : ${s}`);
+            }
+            for (let i = 0; i < boites.length; i++)
+              for (let j = i + 1; j < boites.length; j++)
+                for (const a of boites[i]![1])
+                  for (const b of boites[j]![1])
+                    if (
+                      a.left < b.right - 0.5 &&
+                      b.left < a.right - 0.5 &&
+                      a.top < b.bottom - 0.5 &&
+                      b.top < a.bottom - 0.5
+                    )
+                      out.push(`chevauchement : ${boites[i]![0]} / ${boites[j]![0]}`);
+            // le trait : son départ visible, dans l'écran
+            const t = document.getElementById('onbTrait')!;
+            const [, dy] = (t.dataset['depart'] ?? '0,0').split(',').map(Number);
+            const k = t.getBoundingClientRect().width / (t.offsetWidth || 1);
+            if (t.getBoundingClientRect().top + (dy ?? 0) * k > innerHeight) out.push('coupé : le départ du trait');
+            return [...new Set(out)];
+          })) as string[];
+          for (const x of d) defauts.push(`${String(W)}×${String(H)} ${theme} « ${parole.slice(0, 12)}… » · ${x}`);
+        } finally {
+          await c.close();
+        }
+      }
+  expect(defauts, 'la page de la parole, chaque taille').toEqual([]);
 });

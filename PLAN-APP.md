@@ -334,8 +334,15 @@ bloquerait une installation neuve sur une page sans suite. Ce qu'il faut porter,
 `creerDouceur`, la place marquée `data-ph`), le clavier dans le geste (`ouvrirClavier`), « → » dérivé du bas de la phrase, aucun emoji, 24 caractères ; le
 magasin : `choisirPrenom`, `finirOnboarding`. **Identique au prototype au pixel** (vide et rempli, clair et sombre, la Toile exceptée : sa matière).
 **Fin provisoire de 2a** : l'écran s'ouvre en flaques sur l'accueil (la transition de fin du prototype, C-141 ⑤) et le verrou est posé. **Le bac à sable**
-devient l'app « Promi bac » (son identifiant `fr.autier.promi.bac`, son nom par `PROMI_NOM`) : il repart de zéro à chaque lancement. **Pas encore** : 2b (la
-page de la parole, le premier trait et la plantation par le code de la page +), 2c (« Promi planté ! » pas à pas), 2d (le compte). Juges : `promi/JUGES-TESTS.md`,
+devient l'app « Promi bac » (son identifiant `fr.autier.promi.bac`, son nom par `PROMI_NOM`) : il repart de zéro à chaque lancement. **ÉTAPE 2b (le même jour) — FAITE** : la page de la parole
+(« [Prénom], donc. », « Quid d’un Promi à toi-même ? », la phrase et son exemple au caractère près, « de » / « d’ » détracé puis tracé, la parole longue
+composée ligne par ligne, C-180) ; l'invite à tracer seulement la promesse complétée et le clavier redescendu (C-211 : le trait et le départ en flaques,
+« Petite ou grande promesse » et le libellé tracés, le départ qui clignote avec le I) ; le trait × 2 (C-174) ; le doigt trace sa moitié, la parole est
+plantée par le code de la page + (`magasin.planter`, `facade.planterUne`, `planteNait` : la naissance et le vol, mêmes temps) ; lâché avant, le trait
+revient. **Identique au prototype au pixel** (l'arrivée et l'invite, clair et sombre). **T0** : sur un écran court, le bloc remonte puis l'air se
+resserre ; sur un écran étroit, la tête de la phrase réduit sa taille et le libellé se cale à droite (à 390 × 844, rien ne change). **Fin provisoire
+de 2b** : la dalle posée, l'accueil reparaît en flaques. **Pas encore** : la place de la première parole (le prototype la pose à 42 % × 74 % de la
+Toile, pour le message qui suit) ; 2c (« Promi planté ! » pas à pas) ; 2d (le compte). Juges : `promi/JUGES-TESTS.md`,
 « Lot 9, étape 2a ». Écart du prototype rapporté : C-382.
 
 ---

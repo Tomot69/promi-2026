@@ -233,7 +233,19 @@
     "un groupe, un projet",
     "à quelqu’un, ou à toi"
   ],
-  "src/textes/onboarding.ts": ["Toi, c’est ", "Ton prénom", "ton prénom"],
+  "src/textes/onboarding.ts": [
+    ", donc.",
+    "Je me promets",
+    "Petite ou grande promesse, elle compte.",
+    "Quid d’un ",
+    "Toi, c’est ",
+    "Ton prénom",
+    "Trace pour planter",
+    "d’",
+    "ne plus dire “je commence lundi”",
+    "toi-même ?",
+    "ton prénom"
+  ],
   "src/textes/page-plus.ts": [
     "(sans titre)",
     "+ ajouter quelqu’un",
