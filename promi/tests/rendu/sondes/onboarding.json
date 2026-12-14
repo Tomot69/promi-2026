@@ -18,5 +18,10 @@
     "nom": "onb-taille-coupe",
     "test": "la première page à toutes les tailles (T0) et à 0,79 (A3) : rien de coupé, rien qui se chevauche, prénom court et long",
     "defaut": "la phrase du prénom poussée hors de l'écran à 320 × 568"
+  },
+  {
+    "nom": "onb-place-seche",
+    "test": "la place du prénom ne change jamais d’un coup : la première lettre chasse l’exemple, vidée elle le fait revenir en se traçant (C-282, C-274, C-271)",
+    "defaut": "la place du prénom change d'un coup (le chemin de « Réduire les animations » pris pour tous)"
   }
 ]

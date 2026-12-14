@@ -376,3 +376,64 @@ test('la première page à toutes les tailles (T0) et à 0,79 (A3) : rien de cou
     'la première page de l’onboarding, chaque taille (hors C-382)',
   ).toEqual([]);
 });
+
+test('la place du prénom ne change jamais d’un coup : la première lettre chasse l’exemple, vidée elle le fait revenir en se traçant (C-282, C-274, C-271)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const pg = await c.newPage();
+  try {
+    await appOnb(pg, 'clair');
+    // la sonde : le chemin de « Réduire les animations » pris pour tous (le mot change d'un coup)
+    if (sonde('onb-place-seche'))
+      await pg.evaluate(() => {
+        window.matchMedia = ((q: string) => ({ matches: true, media: q })) as unknown as typeof window.matchMedia;
+      });
+    // la page posée depuis 600 ms (la douceur de la page + ne s'arme pas avant : la page se pose) — une personne lit d'abord la phrase
+    await pg.waitForTimeout(800);
+    await toucherPlace(pg);
+    await pg.waitForTimeout(300);
+    /** chaque image, ce que montre la place : son texte, et si un tracé, un détracé ou la sortie de l'exemple est en cours */
+    const guette = (): Promise<Array<[string, boolean]>> =>
+      pg.evaluate(
+        () =>
+          new Promise<Array<[string, boolean]>>((ok) => {
+            const L: Array<[string, boolean]> = [];
+            const t0 = performance.now();
+            const f = (): void => {
+              const pm = document.querySelector('#onbPh .onbv-pm');
+              const tl = (window as unknown as { TraceLettres?: { actif(): boolean } }).TraceLettres;
+              const en =
+                !!tl?.actif() ||
+                !!document.querySelector('#onbV .pp-ex-part, #onbPh .ph-mt, #onbPh canvas.passage-flaques');
+              L.push([(pm?.textContent ?? '').trim(), en]);
+              if (performance.now() - t0 < 2500) requestAnimationFrame(f);
+              else ok(L);
+            };
+            requestAnimationFrame(f);
+          }),
+      );
+    // la première lettre : l'exemple part (la copie qui s'efface), la lettre paraît tout de suite
+    const p1 = guette();
+    await pg.keyboard.type('T');
+    const L1 = await p1;
+    expect(
+      L1.some(([, en]) => en),
+      'à la première lettre, l’exemple part en s’effaçant (jamais retiré d’un coup)',
+    ).toBe(true);
+    // vidée : le T se détrace, l'exemple revient en se traçant
+    const p2 = guette();
+    await pg.keyboard.press('Backspace');
+    const L2 = await p2;
+    const i = L2.findIndex(([t]) => t === 'ton prénom');
+    expect(i, 'l’exemple est revenu').toBeGreaterThanOrEqual(0);
+    expect(L2[i]![1], 'il revient en se traçant (pas d’un coup)').toBe(true);
+    expect(
+      L2.slice(0, i).some(([, en]) => en),
+      'le T est parti en se détraçant',
+    ).toBe(true);
+  } finally {
+    await c.close();
+  }
+});

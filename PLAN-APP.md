@@ -327,8 +327,16 @@ bloquerait une installation neuve sur une page sans suite. Ce qu'il faut porter,
    juges : redteam_guide, _calme, _cloture, _conditions, _fleche, _fond, _phrase, _rafale, _retour, _studio, ordre_guide, cloture_delai, passages,
    couleurs_exactes.
 4. **« Revoir la présentation »** arrive avec les Réglages (lot 8) : le rejeu sur une Toile pleine (C-159) se juge alors.
-⚠ **À trancher par Tom avant l'étape 2** (C-380) : l'app de L0 réimporte encore l'export embarqué quand une construction en embarque un autre
-(`main.ts`, `etatEmbarque`) ; tant qu'il reste, une installation neuve construite avec un état embarqué ne verra jamais l'onboarding.
+~~À trancher par Tom avant l'étape 2 : le réimport de L0~~ — **TRANCHÉ (Tom, 13 déc.) : retiré** ; l'import est un geste d'outil (`npm run ios:importer`).
+
+**(e) État au 14 déc. 2026 — L'ÉTAPE 2a (LA PREMIÈRE PAGE) EST FAITE.** Porté : `src/ecrans/onboarding/` — l'arrivée (la Toile se découvre en flaques,
+1,1 s, au calme du démarrage ; puis le mot-marque et « Toi, c’est … ? » se tracent), la place du prénom par la douceur de la page + (C-282, le même code :
+`creerDouceur`, la place marquée `data-ph`), le clavier dans le geste (`ouvrirClavier`), « → » dérivé du bas de la phrase, aucun emoji, 24 caractères ; le
+magasin : `choisirPrenom`, `finirOnboarding`. **Identique au prototype au pixel** (vide et rempli, clair et sombre, la Toile exceptée : sa matière).
+**Fin provisoire de 2a** : l'écran s'ouvre en flaques sur l'accueil (la transition de fin du prototype, C-141 ⑤) et le verrou est posé. **Le bac à sable**
+devient l'app « Promi bac » (son identifiant `fr.autier.promi.bac`, son nom par `PROMI_NOM`) : il repart de zéro à chaque lancement. **Pas encore** : 2b (la
+page de la parole, le premier trait et la plantation par le code de la page +), 2c (« Promi planté ! » pas à pas), 2d (le compte). Juges : `promi/JUGES-TESTS.md`,
+« Lot 9, étape 2a ». Écart du prototype rapporté : C-382.
 
 ---
 

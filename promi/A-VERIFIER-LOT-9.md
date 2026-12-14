@@ -1,12 +1,16 @@
-# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9, étapes A, B et C, à vérifier sur l'iPhone, dans l'app « Promi »
+# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9, étape 2a (la première page de l'onboarding), sur l'iPhone
 
-**Version `0852fe9`** (le code de l’app de `0125b9c` : depuis `0852fe9`, seuls des tests ont changé) (la version installée se lit sur le téléphone : `sh outils/version-iphone.sh`). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
-Ces étapes ne montrent encore ni onboarding ni guide (lot 9, étapes 2 et 3). Ton état a été exporté avant l'installation :
-`etats/app-iphone-2026-12-13-avant-etape-abc/` (6 paroles, 2 Cercles, sombre, `promi_onb` = 1).
+**Deux apps sur ton téléphone** : « Promi » (la tienne, tes données intactes) et « Promi bac » (le bac à sable : il repart de zéro à chaque lancement,
+l'onboarding s'y joue chaque fois). La version se lit sur le téléphone (`sh outils/version-iphone.sh`). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
+⚠ Étape 2a seulement : après le prénom, l'écran s'ouvre sur l'accueil — la page de la parole, le premier trait, « Promi planté ! » et le compte viennent
+aux étapes suivantes.
 
-1. **Ton app est intacte** — tes 6 paroles, tes 2 Cercles, ton monde et ton thème (sombre) sont là ; ni onboarding ni guide ne paraissent.
-2. **Tes deux Cercles restent à leur place** — ferme l'app (balaie-la), rouvre-la deux fois : leurs dalles ne changent pas de place (C-379).
-3. **Une dalle déplacée reste où tu l'as posée** — appuie 0,8 s sur une dalle, pose-la ailleurs, rouvre l'app : elle n'a pas sauté de plusieurs millimètres.
-   ⚠ Au premier rechargement après un changement, les dalles peuvent encore bouger de 1 à 3 pt (C-377, dans le moteur : le diff t'attend). Sous Esquille, appuie au cœur de l'éclat (C-381).
-4. **La Pelote a ses couleurs exactes** — dans l'Aura, en sombre : rien ne doit avoir changé à l'œil (la correction est d'un niveau sur 255, C-376).
-5. **Le R de PARTAGER clignote avec le I de PROMI** — ouvre Partager : le R et le I s'allument et s'éteignent ensemble.
+1. **La Toile naît en flaques** — ouvre « Promi bac » : le fond plein, puis la Toile se découvre en flaques (1,1 s) ; puis « PROMI » (le I clignote en bleu),
+   puis « Toi, c'est [ton prénom] ? » s'écrivent lettre à lettre. Rien ne paraît d'un coup.
+2. **Le clavier s'ouvre au premier toucher** — touche la phrase : le clavier s'ouvre et reste ouvert ; recommence plusieurs fois (fermer, toucher).
+3. **La première lettre** — tape une lettre : « ton prénom » part en s'effaçant (150 ms), ta lettre paraît tout de suite, la pastille se remplit ; efface tout :
+   ta lettre se détrace et « ton prénom » revient en se traçant.
+4. **Les prénoms difficiles** — essaie un accent (Élodie), une apostrophe (N’Golo), un emoji (il n'entre pas) ; un prénom très long s'arrête à 24 lettres et
+   sort de l'écran par la droite, comme dans le prototype (C-382, à trancher).
+5. **La suite, puis ton app intacte** — touche → (ou Retour) : l'écran s'ouvre en flaques sur l'accueil. Ferme « Promi bac », ouvre « Promi » : tes 6 paroles et
+   tes 2 Cercles sont là, ni onboarding ni guide.

@@ -770,3 +770,15 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 ### Lot 6c (30 nov. 2026) — Partager
 
 **C-344** : `partager.spec` (chaque sujet, clair et sombre : dimensions, quatre coins, aucun pixel transparent, le bord au fond exact, l'image non vide ; l'aperçu à trois tailles d'écran ; le R de PARTAGER ; la feuille dans le geste réel ; l'image bornée et dix partages de suite ; la préparation au repos ; le partage d'une fiche ; les gestes ; les fichiers temporaires et le texte des Photos ; treize sondes), `partager-identite.spec` (au pixel contre le prototype, l'image exceptée ; sonde `partage-decale`), `partage.test` (formats, cadrage, composition). Le contrôle qui touche compte l'ouverture de la feuille comme un effet et n'a plus d'exception pour « PARTAGER MA PELOTE » ni pour le bouton de l'accueil.
+
+### Lot 9, étape 2a (14 déc. 2026) — la première page de l'onboarding
+
+`tests/rendu/onboarding.spec.ts` (sondes : `sondes/onboarding.json`) :
+
+- redteam_onboarding (la première page) → « la première page de l'onboarding, comme le prototype » (vide, clair et sombre) et « la première page remplie, comme
+  le prototype » (« Tom » et →) — au pixel, la Toile exceptée (sa matière) ; sonde `onb-prenom-place`.
+- redteam_clavier_onb, C-336 (le focus dans le geste) → « le clavier du prénom s’ouvre dans le geste du doigt et reste ouvert, 30 fois de suite » ; sonde `onb-focus-differe`.
+- risque 4 (prénoms difficiles) → « les prénoms difficiles » (vide, espaces, accents, apostrophe, emoji, très long).
+- redteam_onb_exemple (C-282, C-274) → « la place du prénom ne change jamais d’un coup » ; sonde `onb-place-seche`.
+- C-141 ⑤, R1 → « validé, l’écran s’ouvre en flaques sur l’accueil … rien de la Pelote ne se prépare pendant l’onboarding » ; sonde `onb-sortie-seche`.
+- T0, A3 → « la première page à toutes les tailles et à 0,79 » (écart nommé : C-382) ; sonde `onb-taille-coupe`.
