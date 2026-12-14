@@ -118,6 +118,12 @@ for (const theme of ['sombre', 'clair'] as const)
         writeFileSync(join(RES, `${theme}-${quoi}-prototype.png`), ip);
         writeFileSync(join(RES, `${theme}-${quoi}-app.png`), ia);
         const e = ecart(ip, ia);
+        // C-378 : l'image d'un échec est gardée sous un nom à part (le rejeu vert écrasait la sienne)
+        if (e.n) {
+          const u = String(Date.now());
+          writeFileSync(join(RES, `${theme}-${quoi}-ECHEC-${u}-prototype.png`), ip);
+          writeFileSync(join(RES, `${theme}-${quoi}-ECHEC-${u}-app.png`), ia);
+        }
         expect(
           { n: e.n, boite: e.boite },
           `${quoi} : pixels écartés de plus de 2 niveaux (zones exceptées ${JSON.stringify(Z)} ; bords lissés hors macOS : ${String(e.bords)})`,
@@ -150,7 +156,13 @@ for (const theme of ['sombre', 'clair'] as const)
           const X = (x: number): number => r.x + x * r.k;
           const Y = (y: number): number => r.y + y * r.k;
           const cible = document.elementFromPoint(X(80), Y(115)) ?? document.body;
+          // C-378 : les horodatages fixés, 16 ms d'un événement au suivant, les mêmes des deux côtés — lancés d'un bloc, ils dépendaient de la charge
+          // de la machine, et le début du trait (effilé selon la vitesse du geste) sortait plus large d'un côté (CI du 14 déc.)
+          const d = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp')!;
+          let ts = performance.now();
+          Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => ts });
           const ev = (type: string, [x, y]: [number, number]): void => {
+            ts += 16;
             cible.dispatchEvent(
               new PointerEvent(type, {
                 bubbles: true,
@@ -168,6 +180,7 @@ for (const theme of ['sombre', 'clair'] as const)
           ev('pointerdown', [80, 115]);
           for (const q of pts) ev('pointermove', q);
           ev('pointerup', pts[pts.length - 1]!);
+          Object.defineProperty(Event.prototype, 'timeStamp', d);
         }, r);
         await images(pg, 20);
         const [x2, y2] = await centre(pg, '#dessinMode [data-outil="poser"], #dessinMode .dz-poser');

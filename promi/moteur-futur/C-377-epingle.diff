@@ -1,0 +1,53 @@
+diff --git a/promi/src/moteur/repris/promi-moteur.js b/promi/src/moteur/repris/promi-moteur.js
+index a02b780..03fad8d 100644
+--- a/promi/src/moteur/repris/promi-moteur.js
++++ b/promi/src/moteur/repris/promi-moteur.js
+@@ -6341,7 +6341,7 @@ function _relaxLocal(){ if(!_rg('relaxLocal')||!_trans||_trans.x==null) return n
+    titre) reste désormais dans la zone utile : 13 % de la largeur sur les côtés (la demi-largeur d'un titre), 17 % de la hauteur en haut
+    (sous le plateau), 15 % en bas (la barre). Les cellules vont toujours jusqu'au bord. Les huit anciens (semis constant) gardent le cran d'origine. */
+ function _bornes(){ if(!_semisNeuf()||(window._apImage&&!(window._apercuClair||{})[theme])) return [6,W-6,6,H-6];   /* v92 : un aperçu en grille (Madrure) couvre tout le canevas, comme les anciens mondes — pas de marges */ var mx=W*0.13, mt=H*0.17, mb=(theme==='ritournelle')?H*0.21:H*0.15; return [mx,W-mx,mt,H-mb]; }   /* v146 (C-088, Q449) : sous Ritournelle aucune graine sous la barre (y ≤ 667) — une graine à 717 n'avait qu'une lisière de cellule au-dessus d'elle : sa coulée, 0 % à l'écran */
+-function relax(){var ac=avg(),_dx=!!(RD[theme]&&RD[theme].douce),_lc=_relaxLocal();if(_lc){var _fm=_semisFinal();for(var _fi=0;_fi<seeds.length;_fi++){var _fs=seeds[_fi],_fp=_fm.get(_fs);if(_fp){_fs.tx=_fp[0];_fs.ty=_fp[1];}else{_fs.tx=_fs.x;_fs.ty=_fs.y;}}return;}/* ⚑ v54 (Halin) : une dalle qui part ne pousse plus personne — ses voisines visent tout de suite leur place finale, en même temps qu'elle se retire */for(var i=0;i<seeds.length;i++){var s=seeds[i],fx=0,fy=0;if(_dx&&s.part!=null){s.tx=s.x;s.ty=s.y;continue;}if(_lc&&Math.hypot(s.x-_lc.x,s.y-_lc.y)>_lc.r){s.tx=s.x;s.ty=s.y;continue;}for(var j=0;j<seeds.length;j++){if(j===i)continue;var o=seeds[j];if(_dx&&o.part!=null)continue;var dx=s.x-o.x,dy=s.y-o.y,d=Math.sqrt(dx*dx+dy*dy);var w=ac*(0.92+s.w*0.026+o.w*0.026);if(d<w&&d>0.01){var f=(w-d)/d*0.16;fx+=dx*f;fy+=dy*f;}else if(d<=0.01){/* v146 (C-088) : deux graines CONFONDUES (repoussées dans le même coin par les bornes) ne se séparaient jamais — une seule coulée, deux titres l'un sur l'autre. Elles partent en sens opposés, dans une direction tirée de leurs numéros */var _an=((((s.pid!=null?s.pid:i)*7919)^((o.pid!=null?o.pid:j)*104729))%628)/100,_sg=(i<j?1:-1);fx+=Math.cos(_an)*w*0.08*_sg;fy+=Math.sin(_an)*w*0.08*_sg;}}var _B=_bornes();s.tx=Math.max(_B[0],Math.min(_B[1],s.x+fx));s.ty=Math.max(_B[2],Math.min(_B[3],s.y+fy));}
++function relax(){var ac=avg(),_dx=!!(RD[theme]&&RD[theme].douce),_lc=_relaxLocal();if(_lc){var _fm=_semisFinal();for(var _fi=0;_fi<seeds.length;_fi++){var _fs=seeds[_fi],_fp=_fm.get(_fs);if(_fp){_fs.tx=_fp[0];_fs.ty=_fp[1];}else{_fs.tx=_fs.x;_fs.ty=_fs.y;}}return;}/* ⚑ v54 (Halin) : une dalle qui part ne pousse plus personne — ses voisines visent tout de suite leur place finale, en même temps qu'elle se retire */for(var i=0;i<seeds.length;i++){var s=seeds[i],fx=0,fy=0;if(s.epingle){s.tx=s.x;s.ty=s.y;continue;}if(_dx&&s.part!=null){s.tx=s.x;s.ty=s.y;continue;}if(_lc&&Math.hypot(s.x-_lc.x,s.y-_lc.y)>_lc.r){s.tx=s.x;s.ty=s.y;continue;}for(var j=0;j<seeds.length;j++){if(j===i)continue;var o=seeds[j];if(_dx&&o.part!=null)continue;var dx=s.x-o.x,dy=s.y-o.y,d=Math.sqrt(dx*dx+dy*dy);var w=ac*(0.92+s.w*0.026+o.w*0.026);if(d<w&&d>0.01){var f=(w-d)/d*0.16;fx+=dx*f;fy+=dy*f;}else if(d<=0.01){/* v146 (C-088) : deux graines CONFONDUES (repoussées dans le même coin par les bornes) ne se séparaient jamais — une seule coulée, deux titres l'un sur l'autre. Elles partent en sens opposés, dans une direction tirée de leurs numéros */var _an=((((s.pid!=null?s.pid:i)*7919)^((o.pid!=null?o.pid:j)*104729))%628)/100,_sg=(i<j?1:-1);fx+=Math.cos(_an)*w*0.08*_sg;fy+=Math.sin(_an)*w*0.08*_sg;}}var _B=_bornes();s.tx=Math.max(_B[0],Math.min(_B[1],s.x+fx));s.ty=Math.max(_B[2],Math.min(_B[3],s.y+fy));}
+ if(theme==='ritournelle'){ var _P=seeds.filter(function(q){ return q.part==null; }).map(function(q,k){ return {x:q.tx,y:q.ty,k:(q.pid!=null?q.pid:k)+1,s:q}; }); _ecarte(_P); _P.forEach(function(q){ q.s.tx=q.x; q.s.ty=q.y; }); }   /* v146 (C-088) : deux graines ne se confondent plus (voir _ecarte) */
+ }
+ /* ⚑ v53 (Tom, 25 sept. 2026) — LE VERT DE CÉLÉBRATION EST ABANDONNÉ, PARTOUT. « Une dalle qui naît est déjà un événement : la
+@@ -6966,7 +6966,7 @@ function _auVide(i){ var cle=0; try{ cle=(window.Toile&&window.Toile.cle)?window
+     for(var k=0;k<seeds.length;k++){ var dx=x-seeds[k].x, dy=y-seeds[k].y, dd=dx*dx+dy*dy; if(dd<d) d=dd; }
+     if(d>bd){ bd=d; best={x:x,y:y}; } }
+   return best||{x:W/2,y:H/2}; }
+-var nueeCells={};window.Toile={vivant:{journal:function(){ return _vivJ.slice(); }, force:function(){ _vivDer=-1e9; _vivTouche=-1e9; window._tMouv=0; _vivTire(); }, attend:function(){ return !!_vivT; }, boucle:function(){ return running; }},addPromi:function(id){_aleaRepart('plante|'+id+'|'+seeds.length);/* ⚑ v34/v35 — dans un monde neuf une plantation AJOUTE sa cellule ; dans un ancien elle colore une cellule du semis */var s=null;if(_semisNeuf()){_sansGris();s=addP('promi');}else{_plantePid=id;_planteNuee=null;try{s=window.Toile.plantOne();}finally{_plantePid=null;}if(!s)s=addP('promi');}if(s&&id!=null){s.pid=id;_dalleFigee(true);}if(s&&_semisNeuf()){_amplifie();relax();}return s;},
++var nueeCells={};window.Toile={vivant:{journal:function(){ return _vivJ.slice(); }, force:function(){ _vivDer=-1e9; _vivTouche=-1e9; window._tMouv=0; _vivTire(); }, attend:function(){ return !!_vivT; }, boucle:function(){ return running; }},addPromi:function(id){for(var _ei=0;_ei<seeds.length;_ei++) seeds[_ei].epingle=0;_aleaRepart('plante|'+id+'|'+seeds.length);/* ⚑ v34/v35 — dans un monde neuf une plantation AJOUTE sa cellule ; dans un ancien elle colore une cellule du semis */var s=null;if(_semisNeuf()){_sansGris();s=addP('promi');}else{_plantePid=id;_planteNuee=null;try{s=window.Toile.plantOne();}finally{_plantePid=null;}if(!s)s=addP('promi');}if(s&&id!=null){s.pid=id;_dalleFigee(true);}if(s&&_semisNeuf()){_amplifie();relax();}return s;},
+   /* la dalle sous le doigt : même métrique que le rendu, au pixel près */
+   hit:function(cx,cy){
+     if(!seeds.length)return null;
+@@ -7066,10 +7066,10 @@ var nueeCells={};window.Toile={vivant:{journal:function(){ return _vivJ.slice();
+       if(s0.pid!=null) avant['p'+s0.pid]=s0; else if(s0.kind==='nuee'&&s0.nuee) avant['n'+s0.nuee]=s0; }
+     var now=performance.now(); seeds=[]; nueeCells={};
+     for(var j=0;j<list.length;j++){ var s=avant['p'+list[j]];
+-      if(!s){ _plantePid=list[j]; _planteNuee=null; var _pn=_placeLue(); _plantePid=null; var p=_pn?{x:_pn[0]*W,y:_pn[1]*H}:_auVide(j); s=mk(p.x,p.y,'promi'); s.ci=cc(s); s.c=PAL[s.ci]; s.t0=now-900; s.w=3.4; s.wt=3.4; s.wFin=3.4; s.wAt=0; }
++      if(!s){ _plantePid=list[j]; _planteNuee=null; var _pn=_placeLue(); _plantePid=null; var p=_pn?{x:_pn[0]*W,y:_pn[1]*H}:_auVide(j); s=mk(p.x,p.y,'promi'); if(_pn) s.epingle=1; s.ci=cc(s); s.c=PAL[s.ci]; s.t0=now-900; s.w=3.4; s.wt=3.4; s.wFin=3.4; s.wAt=0; }
+       s.pid=list[j]; seeds.push(s); }
+     for(var q=0;q<nk.length;q++){ var t=avant['n'+nk[q]];
+-      if(!t){ _planteNuee=nk[q]; _plantePid=null; var _pn2=_placeLue(); _planteNuee=null; var p2=_pn2?{x:_pn2[0]*W,y:_pn2[1]*H}:_auVide(list.length+q); t=mk(p2.x,p2.y,'nuee'); t.ci=cc(t); t.c=PAL[t.ci]; t.t0=now-900; }
++      if(!t){ _planteNuee=nk[q]; _plantePid=null; var _pn2=_placeLue(); _planteNuee=null; var p2=_pn2?{x:_pn2[0]*W,y:_pn2[1]*H}:_auVide(list.length+q); t=mk(p2.x,p2.y,'nuee'); if(_pn2) t.epingle=1; t.ci=cc(t); t.c=PAL[t.ci]; t.t0=now-900; }
+       t.kind='nuee'; t.nuee=nk[q]; t.w=14; t.wt=14; t.wFin=14; t.wAt=0; seeds.push(t); nueeCells[nk[q]]=t; lastNuee=t; }
+     /* ⚑ v43 — LE DÉPART D'UNE DALLE. Dans un monde qui anime ses transitions (`transDur`), la dalle qui part ne disparaît
+        pas d'une image à l'autre : elle reste le temps de se retirer (`part` = l'heure du départ, sans pid — plus rien ne la
+@@ -7185,7 +7185,7 @@ var nueeCells={};window.Toile={vivant:{journal:function(){ return _vivJ.slice();
+     /* v142 : une parole qui a SA place reprend la cellule vide la plus proche d'elle, sans décalage */
+     var _pl=_placeLue(), _plx=null, _ply=null; if(_pl){ var _px=_pl[0]*W, _py=_pl[1]*H, _pd=1e18; for(var _pj=0;_pj<gris.length;_pj++){ var _pg=gris[_pj], _pe=(_pg.x-_px)*(_pg.x-_px)+(_pg.y-_py)*(_pg.y-_py); if(_pe<_pd){ _pd=_pe; cible=_pg; } } jx=0; jy=0; _plx=_px; _ply=_py; }
+     else _placeNote(cible.x+jx, cible.y+jy);
+-    var s=mk(Math.max(8,Math.min(W-8,(_plx!=null?_plx:cible.x+jx))), Math.max(8,Math.min(H-8,(_ply!=null?_ply:cible.y+jy))), 'promi');   /* v142 : la cellule vide la plus proche lui cède la place, et la dalle revient là où on l'a laissée */
++    var s=mk(Math.max(8,Math.min(W-8,(_plx!=null?_plx:cible.x+jx))), Math.max(8,Math.min(H-8,(_ply!=null?_ply:cible.y+jy))), 'promi'); if(_plx!=null) s.epingle=1;   /* v142 : la cellule vide la plus proche lui cède la place, et la dalle revient là où on l'a laissée */
+     s.ci=cc(s);s.c=PAL[s.ci];
+     s.t0=performance.now();      /* la dalle se REMPLIT (gris -> couleur) en prenant sa place */
+     if(dejaPosee){ s.w=3.4; s.wt=3.4; s.wFin=3.4; s.wAt=0; s.t0=performance.now()-900; }
+@@ -8216,7 +8216,7 @@ window.Toile_tireNon=_TIRE_NON;
+ function _tireBouge(L){ if(!_tire) return; var t=_toileXY(L), B=_tireBornes();
+   _tire.x=Math.max(B[0], Math.min(B[1], t.x+_tire.dx)); _tire.y=Math.max(B[2], Math.min(B[3], t.y+_tire.dy));
+   _tirePince(); relax(); _tirePince(); window._tMouv=performance.now(); lastChange=performance.now(); kick(); }
+-function _tireFin(garde){ clearTimeout(_tireT); _tireT=0; _tireP=null; if(!_tire) return; var s=_tire.s, T=_tire; _tire=null;
++function _tireFin(garde){ clearTimeout(_tireT); _tireT=0; _tireP=null; if(!_tire) return; var s=_tire.s, T=_tire; _tire=null; for(var _ei=0;_ei<seeds.length;_ei++) seeds[_ei].epingle=0;
+   s.wt=T.wt0; if(T.wFin0!=null) s.wFin=T.wFin0; s.tx=T.x; s.ty=T.y;
+   /* v142 : LA CELLULE VIDE LA PLUS PROCHE LUI CÈDE LA PLACE, ET PREND CELLE QU'ELLE QUITTE — c'est ce que fait `plantOne` à la réouverture
+      (mesuré sans cela : la dalle posée restait serrée entre les cellules vides, à 28 pt de sa graine, et « sautait » d'autant à la réouverture). */

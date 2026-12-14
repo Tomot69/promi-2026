@@ -626,6 +626,18 @@ for (const theme of ['clair', 'sombre'] as const)
         writeFileSync(join(d, `${f}-prototype.png`), PNG.sync.write(y));
       }
       console.log(`${nom}, ${theme} : haut ${part(a.haut, p.haut).toFixed(4)}, bas ${part(a.bas, p.bas).toFixed(4)}`);
+      // C-378 : l'image d'un échec est gardée sous un nom à part (le rejeu vert écrasait la sienne)
+      if (part(a.haut, p.haut) > 0.005 || part(a.bas, p.bas) > 0.005) {
+        const u = Date.now();
+        const f = `${nom}-${theme}-ECHEC-${String(u)}`.replace(/[^\wÀ-ÿ]+/g, '-');
+        for (const [k, x, y] of [
+          ['haut', a.haut, p.haut],
+          ['bas', a.bas, p.bas],
+        ] as const) {
+          writeFileSync(join(d, `${f}-${k}-app.png`), PNG.sync.write(x));
+          writeFileSync(join(d, `${f}-${k}-prototype.png`), PNG.sync.write(y));
+        }
+      }
       expect(part(a.haut, p.haut), 'le plateau du haut au pixel').toBeGreaterThanOrEqual(0);
       expect(part(a.haut, p.haut), 'le plateau du haut au pixel').toBeLessThanOrEqual(0.005);
       expect(part(a.bas, p.bas), 'le panneau du bas au pixel').toBeGreaterThanOrEqual(0);
@@ -667,6 +679,44 @@ test('Ramage depuis Buvard, après 5 s : la première plume part vite (C-375)', 
   test.setTimeout(120_000);
   const { pg, fermer } = await ouvrirApp(browser, { invite: false });
   try {
+    if (sonde('studio-ramage-latence'))
+      await pg.evaluate(() =>
+        Object.defineProperty(document.getElementById('stBg'), '__ramPret', {
+          configurable: true,
+          get: () => true,
+          set: () => undefined,
+        }),
+      );
+    // C-378 : LE BUDGET, PAS LA VITESSE DE LA MACHINE — la préparation de Ramage appelée comme si l'image avait déjà pris 8 ms (il ne reste que 2 ms du
+    // budget du prototype) : tant qu'elle n'a pas abouti, elle reçoit quand même ses 5 ms (le minimum de C-375) ; sans lui, rien. Sur une machine
+    // rapide, l'image de Buvard laissait assez de budget pour que la sonde ne se voie pas.
+    const B = await ouvrirApp(browser, { invite: false });
+    await B.pg.evaluate(`${P_}.magasin.choisirMonde('pixel')`);
+    await ouvrirStudio(B.pg);
+    if (sonde('studio-ramage-latence'))
+      await B.pg.evaluate(() =>
+        Object.defineProperty(document.getElementById('stBg'), '__ramPret', {
+          configurable: true,
+          get: () => true,
+          set: () => undefined,
+        }),
+      );
+    const budgets = (await B.pg.evaluate(`new Promise((ok) => {
+      const T = window.Toile, bg = document.getElementById('stBg'), f = ${P_}.facade, vus = [];
+      const p = T.apercuPrepare; let moi = false;
+      T.apercuPrepare = function (cv, th, b) { if (moi && th === 'ramage') vus.push(b); return p.apply(this, arguments); };
+      let n = 0;
+      const pas = () => { if (bg.__c && !bg.__ramPret) { moi = true; try { f.apercuPreparer(bg, performance.now() - 8); } finally { moi = false; } }
+        if (++n < 60 && vus.length < 5) requestAnimationFrame(pas); else { T.apercuPrepare = p; ok(vus); } };
+      requestAnimationFrame(pas);
+    })`)) as number[];
+    await B.fermer();
+    console.log('C-375 budgets de la préparation de Ramage (8 ms déjà pris)', JSON.stringify(budgets));
+    expect(
+      budgets.length,
+      'la préparation de Ramage avance même quand l’image a pris presque tout son budget',
+    ).toBeGreaterThan(0);
+    expect(Math.min(...budgets), 'elle reçoit au moins 5 ms par image (le minimum de C-375)').toBeGreaterThanOrEqual(5);
     if (sonde('studio-ramage-latence'))
       await pg.evaluate(() =>
         Object.defineProperty(document.getElementById('stBg'), '__ramPret', {

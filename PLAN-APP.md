@@ -403,6 +403,9 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 | releve-moodboard | compare au moodboard d'août (archive) ; la référence est désormais le prototype (`reference-v205`) |
 | releve-moodboard-H | idem (juge du portage d'août, LOT 0) |
 
+## La dette (écarts du prototype acceptés, rien à coder)
+- **Tom, 14 déc. 2026 — C-379** : dans le prototype, un Cercle neuf ne reçoit sa place gardée qu'au lancement suivant (`promi_nueplace` n'est écrit qu'à la relecture) ; la vraie app fait de même. Rien à coder.
+
 ## Décisions à prendre (Tom)
 
 1. ~~Les écrans d'une autre taille que 390 × 844~~ — **TRANCHÉ (Tom, 20 nov. 2026) : l'app S'ADAPTE à chaque écran**, elle n'est ni réduite ni centrée. 390 × 844 reste la référence (identique au pixel au prototype ; les tests d'identité y tournent). Ailleurs : largeur fluide, marges et cotes du prototype, ancrées aux bords et aux zones sûres (C-299, C-300) ; la Toile et les fonds remplissent tout l'écran, aucune bande vide. Posé dans le socle : `mise_en_page` de PROMI-TOKENS.json (`--marge-g`, `--marge-d`, `--ancre-haut`, `--ancre-bas`) ; chaque écran porté est jugé sur l'iPhone SE, le 16e, le 16 Pro Max et une taille Android (`tests/rendu/ecrans.spec.ts`, captures dans `resultats/ecrans/`).
@@ -411,6 +414,7 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 4. **La re-signature hebdomadaire** — le compte développeur : reporté à son lot : avec le profil gratuit, l'app cesse de s'ouvrir au bout de 7 jours ; la reconstruire et la réinstaller (une commande, PREUVE-CAPACITOR.md) — ou ouvrir le compte développeur.
 
 ## Le lot moteur futur (moteur de la Pelote et de la Toile : on n'y touche pas d'ici là)
+- **Tom, 14 déc. 2026 — inscrits au lot moteur, on n'y touche pas d'ici là** : C-377 (au rechargement, le moteur déplace encore une dalle de 0,8 à 3,5 pt ; le diff mesuré à 0 pt, une « épingle » dans `sync`, `plantOne`, `relax`, `_tireFin`, est gardé : `promi/moteur-futur/C-377-epingle.diff`) ; C-381 (sous Esquille, l'appui long attrape la dalle par sa cellule, pas par l'éclat qu'on voit) ; C-241 ; C-262 ; C-338 ; C-366.
 - C-338 : le secours au processeur de la Pelote garde la composition d'avant v202a (exception acceptée par le chef de chantier, 29 nov. 2026, bornée :
   seulement si WebGL 2 est absent ; le relevé dit lequel peint).
 - Déjà reportés : C-175, C-241, C-272 (Q573, Q575, Q577, Q580).

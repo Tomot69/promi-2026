@@ -141,7 +141,26 @@ export function centrerTitre(b: HTMLElement, t: HTMLElement): void {
   if (t.style.getPropertyValue('translate') !== v) t.style.setProperty('translate', v);
 }
 
+/** les croix dont la pose attend la fin du mouvement de leur écran */
+const REPORTEE = new WeakSet<HTMLElement>();
+
 function poser1(croix: HTMLElement, glyphe: HTMLElement, titre: HTMLElement | null): void {
+  // C-378 : pas pendant que l'écran glisse — WebKit y rend la boîte du texte (`Range`) et celle de l'écran à deux instants différents du mouvement :
+  // posée à la première image de l'entrée du Studio, la croix sortait 5 pt trop haut, et le restait. Elle attend la fin du mouvement.
+  const ecran = croix.closest<HTMLElement>('.ecran-liste, [role="dialog"]');
+  const enMouvement = ecran
+    ?.getAnimations()
+    .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+  if (enMouvement?.length) {
+    if (!REPORTEE.has(croix)) {
+      REPORTEE.add(croix);
+      void Promise.allSettled(enMouvement.map((a) => a.finished)).then(() => {
+        REPORTEE.delete(croix);
+        if (croix.isConnected) poser1(croix, glyphe, titre);
+      });
+    }
+    return;
+  }
   // le titre d'un plateau d'abord centré (la croix se pose sur lui)
   const enc = croix.closest<HTMLElement>('.enh');
   if (titre && enc?.contains(titre)) centrerTitre(enc, titre);
