@@ -61,11 +61,14 @@ export interface Onboarding {
     y: number;
   };
 }
-type Page = 'prenom' | 'parole' | 'fin' | 'fini';
+type Page = 'prenom' | 'parole' | 'fin' | 'compte' | 'fini';
 
 /** l'arrivée : la Toile se découvre en 1,1 s (C-141) ; la sortie sur l'accueil : 0,9 s (C-141 ⑤) */
 const NAISSANCE = 1100;
 const SORTIE = 900;
+/** le logo d'Apple du bouton « Continuer avec Apple » (le prototype, `compte`) */
+const POMME =
+  'M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.68 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.4 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.87.69 1.18-.02 1.93-1.08 2.66-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.49zM14.2 6.4c.6-.73 1.01-1.75.9-2.76-.87.03-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.07 1.96-.49 2.56-1.21z';
 
 /**
  * LE TRAIT DE L'ONBOARDING (v157, C-174 ; v163 : l'onde à 0,5, figée) — celui d'une fiche par défaut, × 2 vers le bas : épaisseur, chevron, points (rayon
@@ -1115,7 +1118,7 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   function reste(): void {
     if (!finArme || page !== 'fin') return;
     if (finVu) {
-      if (h.maintenant() - finT0 >= 4000 - 1615) terminer();
+      if (h.maintenant() - finT0 >= 4000 - 1615) compte();
       return;
     }
     if (pasEnCours) {
@@ -1135,7 +1138,155 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
     });
   }
 
-  /** la fin provisoire (2a, 2b) : l'accueil reparaît en flaques (C-141 ⑤), le verrou est posé */
+  let sortant = false;
+  /** l'image de la Toile telle qu'elle est (le canevas du moteur, aux cotes de l'appareil) : la couverture d'un passage en flaques (v148, C-141) */
+  function imageToile(): HTMLCanvasElement | null {
+    const cv = facade.toileCanevas();
+    if (!cv) return null;
+    const W = dv.offsetWidth || REF_L;
+    const Hd = dv.offsetHeight || REF_H;
+    const s = k_();
+    const dens = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * s));
+    const im = document.createElement('canvas');
+    im.width = Math.round(W * dens);
+    im.height = Math.round(Hd * dens);
+    const D = dv.getBoundingClientRect();
+    const R = cv.getBoundingClientRect();
+    im.getContext('2d')!.drawImage(
+      cv,
+      ((R.left - D.left) / s) * dens,
+      ((R.top - D.top) / s) * dens,
+      (R.width / s) * dens,
+      (R.height / s) * dens,
+    );
+    return im;
+  }
+  /** la boîte d'un élément en pt de l'appareil, agrandie de `m` */
+  function rectDe(e: HTMLElement, m: number): [number, number, number, number] {
+    const s = k_();
+    const D = dv.getBoundingClientRect();
+    const r = e.getBoundingClientRect();
+    return [(r.left - D.left) / s - m, (r.top - D.top) / s - m, r.width / s + 2 * m, r.height / s + 2 * m];
+  }
+
+  // ── « Garder ta Toile » (2d, le prototype : `compte`, v148 C-141 §10.1) : le bloc final recouvert en flaques par la Toile, le panneau naît en
+  // flaques à sa place ; un choix (Apple, Google, « Plus tard ») et il repart en flaques ──
+  function compte(): void {
+    if (page !== 'fin') return;
+    page = 'compte';
+    const im = imageToile();
+    if (im && !reduit())
+      passageFlaques(v, {
+        mode: 'couvre',
+        devant: true,
+        rect: rectDe(fin, 10),
+        image: im,
+        duree: 650,
+        fin: (c) => {
+          fin.style.display = 'none';
+          c.canevas.remove();
+        },
+      });
+    else fin.style.display = 'none';
+    const p = mk('div', 'onbv-compte');
+    p.dataset['onb'] = 'compte';
+    const pil = (k: 'apple' | 'google', txt: string, pleine: boolean): HTMLElement => {
+      const b = mk('div', pleine ? 'pil pleine' : 'pil');
+      b.dataset['k'] = k;
+      b.setAttribute('role', 'button');
+      if (k === 'apple') {
+        const ns = 'http://www.w3.org/2000/svg';
+        const sv = document.createElementNS(ns, 'svg');
+        sv.setAttribute('viewBox', '0 0 24 24');
+        sv.setAttribute('fill', 'currentColor');
+        sv.setAttribute('aria-hidden', 'true');
+        const pa = document.createElementNS(ns, 'path');
+        pa.setAttribute('d', POMME);
+        sv.append(pa);
+        b.append(sv);
+      }
+      b.append(txt);
+      return b;
+    };
+    const tard = mk('div', 'tard', T.tard);
+    tard.dataset['onb'] = 'plus-tard';
+    tard.setAttribute('role', 'button');
+    const legal = mk('div', 'legal');
+    legal.append(T.legalAvant, mk('u', '', T.conditions), T.legalEt, mk('u', '', T.politique), T.legalFin);
+    p.append(
+      mk('div', 'lab', T.compteLab),
+      mk('div', 'tx', T.compteTx),
+      pil('apple', T.apple, true),
+      pil('google', T.google, false),
+      tard,
+      legal,
+    );
+    v.append(p);
+    if (im && !reduit())
+      passageFlaques(v, { mode: 'ouvre', devant: true, z: 30, rect: rectDe(p, 4), image: im, duree: 800 });
+    let clos = false;
+    const ferme = (k: 'apple' | 'google' | null): void => {
+      if (clos) return;
+      clos = true;
+      magasin.noterCompte(k);
+      const imP = imageToile();
+      if (imP && !reduit())
+        passageFlaques(v, {
+          mode: 'couvre',
+          devant: true,
+          z: 30,
+          rect: rectDe(p, 4),
+          image: imP,
+          duree: 500,
+          fin: (c) => {
+            p.remove();
+            c.canevas.remove();
+            terminer();
+          },
+        });
+      else {
+        p.remove();
+        terminer();
+      }
+    };
+    surToucher(tard, () => {
+      ferme(null);
+    });
+    for (const b of p.querySelectorAll<HTMLElement>('.pil'))
+      surToucher(b, () => {
+        ferme(b.dataset['k'] === 'google' ? 'google' : 'apple');
+      });
+  }
+  /** v147 (C-141, transitions 2 à 4) : le plateau descend du haut, la barre monte du bas (0,8 s, doux aux deux bouts) */
+  function arrivee(): void {
+    dv.classList.remove('onb-actif');
+    const pl = document.getElementById('accPlat');
+    const br = document.getElementById('accBarre');
+    const fin2 = (): void => {
+      if (pl) pl.style.transform = '';
+      if (br) br.style.transform = '';
+      sortant = false;
+      fini();
+    };
+    if (!pl || !br || reduit()) {
+      fin2();
+      return;
+    }
+    pl.style.transform = 'translateY(-150px)';
+    br.style.transform = 'translateY(150px)';
+    const t0 = h.maintenant();
+    const f = (): void => {
+      const u = Math.min(1, (h.maintenant() - t0) / 800);
+      const r = 1 - u * u * (3 - 2 * u);
+      pl.style.transform = r > 0 ? `translateY(${(-150 * r).toFixed(2)}px)` : '';
+      br.style.transform = r > 0 ? `translateY(${(150 * r).toFixed(2)}px)` : '';
+      if (u < 1) h.image(f);
+      else fin2();
+    };
+    h.image(f);
+  }
+
+  /** la fin de l'onboarding : le verrou est posé ; la parole plantée, l'accueil arrive (`arrivee`) ; sinon la page part en flaques */
   function terminer(): void {
     if (page === 'fini') return;
     page = 'fini';
@@ -1153,47 +1304,33 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
       return;
     }
     if (plantee) {
-      // v148 (C-141 §10.2) : l'image de la Toile de l'onboarding couvre l'écran ; dessous, les voisines partent et la vue reprend son cadrage ;
-      // puis l'image s'ouvre en flaques sur l'accueil, et le chrome de l'accueil paraît en flaques
-      const cv = facade.toileCanevas();
-      if (voisines && cv) {
-        const W = dv.offsetWidth || REF_L;
-        const Hd = dv.offsetHeight || REF_H;
-        const s = k_();
-        const dens = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * s));
-        const im = document.createElement('canvas');
-        im.width = Math.round(W * dens);
-        im.height = Math.round(Hd * dens);
-        const D = dv.getBoundingClientRect();
-        const R = cv.getBoundingClientRect();
-        im.getContext('2d')!.drawImage(
-          cv,
-          ((R.left - D.left) / s) * dens,
-          ((R.top - D.top) / s) * dens,
-          (R.width / s) * dens,
-          (R.height / s) * dens,
-        );
-        const c = passageFlaques(dv, {
-          mode: 'ouvre',
-          rect: [0, 0, W, Hd],
-          image: im,
-          duree: SORTIE,
-          z: 2147482100,
-          attend: true,
-        });
+      // v148 (C-141 §10.2) : l'image de la Toile de l'onboarding couvre l'écran ; dessous, les voisines partent et la vue reprend son cadrage ; puis
+      // l'image s'ouvre en flaques (900 ms) — le chrome de l'accueil encore caché —, et enfin l'arrivée douce du plateau et de la barre (v147, validée)
+      sortant = true;
+      const im = imageToile();
+      const W = dv.offsetWidth || REF_L;
+      const Hd = dv.offsetHeight || REF_H;
+      const c = im
+        ? passageFlaques(dv, {
+            mode: 'ouvre',
+            rect: [0, 0, W, Hd],
+            image: im,
+            duree: SORTIE,
+            z: 2147482100,
+            attend: true,
+            fin: () => {
+              arrivee();
+            },
+          })
+        : null;
+      if (voisines) {
         voisines = false;
         facade.voisines(0);
-        facade.recadrer();
-        v.remove();
-        c.lance?.();
       }
-      dv.classList.remove('onb-actif');
+      facade.recadrer();
       v.remove();
-      for (const id of ['accPlat', 'accBarre']) {
-        const e = document.getElementById(id);
-        if (e) masqueFlaques(e, { mode: 'ouvre', duree: SORTIE });
-      }
-      fini();
+      if (c?.lance) c.lance();
+      else arrivee();
       return;
     }
     dv.classList.remove('onb-actif');
@@ -1244,7 +1381,7 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   }
 
   return {
-    actif: () => v.isConnected,
+    actif: () => v.isConnected || sortant,
     etat: () => ({ page, prenom, parole, pose, invite, plantee, pas: fPas, enCours: pasEnCours, vu: finVu, y: finY }),
   };
 }

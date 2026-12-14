@@ -41,4 +41,15 @@ export const TEXTES_ONBOARDING = {
   promet: 'Tout le monde promet. Toi, tu tiens parole.',
   laSuite: 'La suite ',
   appartient: 't’appartient.',
+  // « Garder ta Toile » (2d, mots validés par Tom)
+  compteLab: 'Garder ta Toile',
+  compteTx: 'Pour la retrouver sur un autre téléphone.',
+  apple: 'Continuer avec Apple',
+  google: 'Continuer avec Google',
+  tard: 'Plus tard',
+  legalAvant: 'En continuant, tu acceptes les ',
+  conditions: 'Conditions',
+  legalEt: ' et la ',
+  politique: 'Politique de confidentialité',
+  legalFin: '.',
 } as const;

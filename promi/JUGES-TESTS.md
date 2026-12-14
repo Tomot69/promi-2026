@@ -802,3 +802,11 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
   de la place libre depuis 36 pt, en dur et vérifiée sur le prototype : la matière ne tombe pas au même endroit) ; sonde `onb-plante-pas`.
 - T0, A3 → « “Promi planté !” à toutes les tailles et à 0,79 » (le texte se resserre, `--onbe`, sur un écran étroit) ; sonde `onb-plante-taille`.
 - le premier Promi : quatre touchers mènent à l'accueil (trois paragraphes, puis la suite après les quatre secondes du message, v21).
+
+### Lot 9, étape 2d (15 déc. 2026) — « Garder ta Toile »
+
+`tests/rendu/onboarding.spec.ts` :
+
+- redteam_onboarding (le compte), redteam_transitions_onb (C-141 ⑤) → « “Garder ta Toile”, comme le prototype » (le panneau au pixel, clair et sombre, ses mots) ;
+  sonde `onb-compte-place`. Le premier Promi va jusqu'à « Plus tard » : le choix noté (`promi_compte`), puis le plateau et la barre arrivent en glissant
+  (v147) ; sonde `onb-sortie-seche`. La matrice des tailles porte le panneau (`onb-plante-taille`).

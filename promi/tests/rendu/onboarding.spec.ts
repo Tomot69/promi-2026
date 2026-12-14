@@ -319,9 +319,9 @@ test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé 
     const guet =
       pg.evaluate(`new Promise((ok) => { let dalle = false, chrome = false; const t0 = performance.now(); const f = () => {
       if (document.querySelector('canvas.pp-nait, #ppNait canvas, .naissance-dalle')) dalle = true;
-      const b = document.getElementById('accBarre'); if (b && b.hasAttribute('data-flaques-mode')) chrome = true;
-      if (!document.getElementById('onbV') && performance.now() - t0 > 300 && !document.querySelector('[data-flaques-mode]')) { ok({ dalle, chrome }); return; }
-      if (performance.now() - t0 > 30000) { ok({ dalle, chrome, reste: true }); return; } requestAnimationFrame(f); }; f(); })`) as Promise<
+      const b = document.getElementById('accBarre'); if (b && b.style.transform.includes('translateY') && b.style.transform !== 'translateY(0px)') chrome = true;
+      if (!document.getElementById('onbV') && performance.now() - t0 > 300 && !document.querySelector('[data-flaques-mode], canvas.passage-flaques') && b && !b.style.transform) { ok({ dalle, chrome }); return; }
+      if (performance.now() - t0 > 60000) { ok({ dalle, chrome, reste: true }); return; } requestAnimationFrame(f); }; f(); })`) as Promise<
         Record<string, boolean>
       >;
     await tracerTrait(pg, 1.05);
@@ -332,10 +332,23 @@ test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé 
       await pg.waitForTimeout(i === 3 ? 2600 : 700);
       await pg.touchscreen.tap(195, 260);
     }
+    // 2d : « Garder ta Toile » — « Plus tard »
+    await pg.waitForFunction(
+      `${ONB}.etat().page === 'compte' && !document.querySelector('#onbV canvas.passage-flaques')`,
+      undefined,
+      {
+        timeout: 15000,
+      },
+    );
+    const t = (await pg.evaluate(() => {
+      const r = document.querySelector('#onbV .onbv-compte .tard')!.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })) as [number, number];
+    await pg.touchscreen.tap(...t);
     const vu = await guet;
-    expect(vu.chrome, 'l’accueil reparaît en flaques (jamais d’un coup)').toBe(true);
+    expect(vu.chrome, 'le plateau et la barre arrivent en glissant (jamais d’un coup)').toBe(true);
     const r = (await pg.evaluate(`(() => { const e = ${P_}.magasin.etat(); const p = e.paroles[e.paroles.length - 1];
-      return { n: e.paroles.length, titre: p.title, who: p.who, statut: p.status, prenom: e.utilisateur.prenom, onb: e.autres.promi_onb, fini: e.autres.ob_fini,
+      return { n: e.paroles.length, titre: p.title, who: p.who, statut: p.status, prenom: e.utilisateur.prenom, onb: e.autres.promi_onb, fini: e.autres.ob_fini, compte: e.autres.promi_compte,
         chrome: getComputedStyle(document.getElementById('accBarre')).visibility, toile: window.Toile_graines ? 1 : 1 }; })()`)) as Record<
       string,
       unknown
@@ -348,6 +361,7 @@ test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé 
       prenom: 'Tom',
       onb: '1',
       fini: '1',
+      compte: 'plus-tard',
       chrome: 'visible',
       toile: 1,
     });
@@ -829,7 +843,7 @@ for (const theme of ['clair', 'sombre'] as const)
     }
   });
 
-test('« Promi planté ! » à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c)', async ({
+test('« Promi planté ! » et le compte à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c, 2d)', async ({
   browser,
 }) => {
   test.setTimeout(900_000);
@@ -863,9 +877,105 @@ test('« Promi planté ! » à toutes les tailles (T0) et à 0,79 (A3) : après 
         })) as string[];
         for (const x of d) defauts.push(`${String(W)}×${String(H)} pas ${String(pas)} · ${x}`);
       }
+      // 2d : le panneau du compte, entier dans l'écran
+      await pg.waitForTimeout(2600);
+      await pg.touchscreen.tap(W / 2, H * 0.3);
+      await pg.waitForFunction(
+        `!!document.querySelector('#onbV .onbv-compte') && !document.querySelector('#onbV canvas.passage-flaques')`,
+        undefined,
+        { timeout: 15000 },
+      );
+      const cp = (await pg.evaluate(() => {
+        const r = document.querySelector('#onbV .onbv-compte')!.getBoundingClientRect();
+        return r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
+      })) as boolean;
+      if (!cp) defauts.push(`${String(W)}×${String(H)} · coupé : le panneau du compte`);
     } finally {
       await c.close();
     }
   }
   expect(defauts, '« Promi planté ! », chaque taille').toEqual([]);
 });
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`« Garder ta Toile », comme le prototype : le panneau du compte au pixel, ses mots, son « Plus tard », ${theme} (2d)`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const { A, P, fermer } = await deux(browser);
+    try {
+      await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
+      await Promise.all([versParole(A, false), versParole(P, true)]);
+      await Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]);
+      const g0 = (await A.evaluate(() => {
+        const c = document.getElementById('onbTrait')!;
+        const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
+        const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
+        return { dx, dy, ax, ay };
+      })) as { dx: number; dy: number; ax: number; ay: number };
+      await Promise.all([tracerComme(A, g0, 1.05), tracerComme(P, g0, 1.05)]);
+      for (let pas = 0; pas <= 3; pas++) {
+        if (pas > 0)
+          for (const pg of [A, P]) {
+            const b = (await pg.evaluate(() => {
+              const r = document.getElementById('device')!.getBoundingClientRect();
+              return [r.left + r.width / 2, r.top + r.height * 0.3];
+            })) as [number, number];
+            await pg.touchscreen.tap(...b);
+          }
+        await Promise.all([finPose(A, false, pas), finPose(P, true, pas)]);
+      }
+      // le message reste au moins quatre secondes (v21), puis un toucher : le compte
+      await A.waitForTimeout(2600);
+      for (const pg of [A, P]) {
+        const b = (await pg.evaluate(() => {
+          const r = document.getElementById('device')!.getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height * 0.3];
+        })) as [number, number];
+        await pg.touchscreen.tap(...b);
+      }
+      for (const pg of [A, P])
+        await pg.waitForFunction(
+          () =>
+            !!document.querySelector('#onbV .onbv-compte') &&
+            !document.querySelector('#onbV canvas.passage-flaques') &&
+            getComputedStyle(document.getElementById('onbFin')!).display === 'none',
+          undefined,
+          { timeout: 15000, polling: 100 },
+        );
+      // la sonde : le panneau 6 pt plus haut
+      if (theme === 'clair' && sonde('onb-compte-place'))
+        await A.addStyleTag({ content: '#onbV .onbv-compte{bottom:30px!important}' });
+      for (const pg of [A, P]) await figer(pg);
+      // la boîte du panneau seule : autour de lui, le prototype montre sa copie figée de la Toile (la matière, exceptée)
+      const box = async (pg: Page): Promise<{ x: number; y: number; width: number; height: number }> =>
+        (await pg.evaluate(() => {
+          const r = document.querySelector('#onbV .onbv-compte')!.getBoundingClientRect();
+          return {
+            x: Math.floor(r.left),
+            y: Math.floor(r.top),
+            width: Math.ceil(r.width),
+            height: Math.ceil(r.height),
+          };
+        })) as { x: number; y: number; width: number; height: number };
+      const [ia, ip] = await Promise.all([A.screenshot({ clip: await box(A) }), P.screenshot({ clip: await box(P) })]);
+      mkdirSync(RES, { recursive: true });
+      writeFileSync(join(RES, `${theme}-compte-app.png`), ia);
+      writeFileSync(join(RES, `${theme}-compte-prototype.png`), ip);
+      const e = ecart(ip, ia);
+      expect(
+        { n: e.n, boite: e.boite },
+        `le panneau du compte au pixel (bords lissés hors macOS : ${String(e.bords)})`,
+      ).toEqual({
+        n: 0,
+        boite: null,
+      });
+      const mots = (pg: Page): Promise<string> =>
+        pg.evaluate(() =>
+          (document.querySelector('#onbV .onbv-compte')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        );
+      expect(await mots(A), 'les mots du panneau, mot pour mot').toBe(await mots(P));
+    } finally {
+      await fermer();
+    }
+  });

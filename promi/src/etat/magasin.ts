@@ -33,6 +33,8 @@ export interface Actions {
   choisirPrenom(prenom: string): void;
   /** l'onboarding est fini : il ne reparaîtra plus (le prototype : `promi_onb`, `ob_fini` — le verrou, C-073) */
   finirOnboarding(): void;
+  /** « Garder ta Toile » (la fin de l'onboarding) : le choix noté — Apple, Google (demandés : la connexion vient avec la Synchro, 1.1) ou « Plus tard » */
+  noterCompte(k: 'apple' | 'google' | null): void;
   /** le moteur a choisi la place d'une dalle (il la note lui-même, _placeNote) : elle est gardée */
   noterPlaces(
     places: Array<{ id: number; place: Place | undefined; dalle?: CouleurDalle | undefined }>,
@@ -270,6 +272,11 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     finirOnboarding() {
       if (e.autres['promi_onb'] === '1' && e.autres['ob_fini'] === '1') return;
       valider('finirOnboarding', { ...e, autres: { ...e.autres, promi_onb: '1', ob_fini: '1' } });
+    },
+    noterCompte(k) {
+      const v = k ? `demande-${k}` : (e.autres['promi_compte'] ?? 'plus-tard');
+      if (e.autres['promi_compte'] === v) return;
+      valider('noterCompte', { ...e, autres: { ...e.autres, promi_compte: v } });
     },
     studioInviteFaite() {
       if (e.autres['promi_studio_glisse'] === '1') return;

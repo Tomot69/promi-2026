@@ -41,7 +41,12 @@
   },
   {
     "nom": "onb-plante-taille",
-    "test": "« Promi planté ! » à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c)",
+    "test": "« Promi planté ! » et le compte à toutes les tailles (T0) et à 0,79 (A3) : après chaque pas, rien de coupé, le texte au-dessus des dalles (2c, 2d)",
     "defaut": "le bloc poussé de 100 pt vers la droite : il sort de l'écran à 320 pt"
+  },
+  {
+    "nom": "onb-compte-place",
+    "test": "« Garder ta Toile », comme le prototype : le panneau du compte au pixel, ses mots, son « Plus tard », clair (2d)",
+    "defaut": "le panneau du compte 6 pt plus haut que celui du prototype"
   }
 ]
