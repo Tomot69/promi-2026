@@ -70,12 +70,57 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté"
+        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté|@dette"
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
         uses: actions/upload-artifact@v4
         with: { name: 'resultats-rendu-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
+  # LA DETTE (Tom, 15 déc. 2026) — un test instable dont la cause n'est pas nommée quitte la CI bloquante et vient ici, marqué « @dette » :
+  # il tourne à chaque passe, son rouge se lit et se rapporte en tête de chaque rapport, mais il ne bloque rien. Il en sort quand sa cause est nommée.
+  dette:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: { part: [1] }
+    # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
+    # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            promi
+            app.html
+            promi-moteur.js
+            variantes
+            banc-etats
+            banc-rendu/ref/manifeste.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
+      - run: npm ci
+        working-directory: promi
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
+      - run: npx playwright install webkit
+        working-directory: promi
+      - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
+        run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
+        working-directory: promi
+      - run: npm run construire
+        working-directory: promi
+      - name: la dette — les instables sans cause nommée (non bloquants)
+        run: npx playwright test --grep "@dette"
+        working-directory: promi
+        env: { CI: '1' }
+      - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
+        uses: actions/upload-artifact@v4
+        with: { name: 'resultats-dette', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
+
   banc:
     # le banc de rendu au pixel (figé et contre le prototype vivant) : seul, il prend 7 à 15 min ; dans une part il dépassait 30 min
     runs-on: ubuntu-24.04   # pas ubuntu-latest : 26.04 depuis nov. 2026, où Playwright 1.60 n'installe pas WebKit

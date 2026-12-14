@@ -2499,7 +2499,11 @@ for (const cote of ['prototype', 'app'] as const)
       [e.retire, e.actif, e.ouv],
       'la date du jour posée par iOS : le champ jamais retiré de la page, le calendrier ouvert, AVANT dépliée',
     ).toEqual([0, true, true]);
-    expect(e.val, 'la rangée AVANT dit déjà la date du jour').toContain(String(jAuj));
+    // C-378 (CI du 14 déc., côté prototype : « un jour ») : sous la charge, le détracé de la valeur n'a pas encore commencé quand `pose` a fini
+    // d'attendre (400 ms puis « aucun tracé actif ») — on attend la valeur elle-même, 15 s au plus
+    await expect
+      .poll(async () => (await lit()).val, { message: 'la rangée AVANT dit déjà la date du jour', timeout: 15000 })
+      .toContain(String(jAuj));
     // 3 · le jour choisi (dans 10 jours) : il se lit dans AVANT, « une date… » cochée, toujours ouvert
     const [iso, j10] = await jour(10);
     await pose(iso);

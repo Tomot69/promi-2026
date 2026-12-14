@@ -103,5 +103,10 @@
     "nom": "partager-places",
     "test": "Ma Pelote dans Partager : un appui maintenu sur une île l’attrape, elle suit le doigt, un toucher hors de la boule rend la main (C-370)",
     "defaut": "l’appui maintenu n’attrape plus l’île"
+  },
+  {
+    "nom": "partage-apercu-perime",
+    "test": "l’image partagée est l’aperçu au moment du partage — toile, ouvert pendant que la Toile frémit (Tom, 15 déc. 2026)",
+    "defaut": "l'app ne voit plus la Toile bouger : l'aperçu peint pendant le frémissement n'est pas refait, l'image partagée ne l'est plus"
   }
 ]

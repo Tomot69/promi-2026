@@ -167,6 +167,8 @@ export interface Facade {
   ): number | null;
   /** la cellule de la dalle `id` ne touche pas le bord de la Toile (sa dalle est entière) — `Toile.dalleAbs`, `Toile.taille` */
   dalleEntiere(id: number): boolean;
+  /** la Toile bouge (sa boucle d'images tourne : un frémissement, une dalle qui arrive) — `Toile_state().running` */
+  bouge(): boolean;
   /** la boîte de la cellule de la dalle `id`, en coordonnées de la Toile (`Toile.dalleAbs`) */
   dalleAbs(id: number): { minx: number; miny: number; w: number; h: number } | null;
   /** l'onboarding, « Promi planté ! » : des cellules vides prennent une teinte (`Toile.voisines`, rien n'est écrit dans les données) ; 0 les retire */
@@ -839,6 +841,9 @@ export function creerFacade(magasin: Magasin): Facade {
       if (!st || (st.style.display === 'none') === couverte) return;
       st.style.display = couverte ? 'none' : '';
       if (!couverte) toile().redraw();
+    },
+    bouge() {
+      return !!w.Toile_state?.().running;
     },
     dalleAbs(id) {
       return (toile().dalleAbs(id) as { minx: number; miny: number; w: number; h: number } | null) ?? null;

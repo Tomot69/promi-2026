@@ -420,6 +420,12 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 | releve-moodboard | compare au moodboard d'août (archive) ; la référence est désormais le prototype (`reference-v205`) |
 | releve-moodboard-H | idem (juge du portage d'août, LOT 0) |
 
+## La tâche « dette » de la CI (Tom, 15 déc. 2026)
+
+Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
+en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. Aujourd'hui : **le risque 7 du partage** (l'image par
+l'ouvrier et par le repli : deux empreintes sur la CI du 14 déc. ; non reproduit en local, 15 déc.).
+
 ## La dette (écarts du prototype acceptés, rien à coder)
 - **Tom, 14 déc. 2026 — C-379** : dans le prototype, un Cercle neuf ne reçoit sa place gardée qu'au lancement suivant (`promi_nueplace` n'est écrit qu'à la relecture) ; la vraie app fait de même. Rien à coder.
 

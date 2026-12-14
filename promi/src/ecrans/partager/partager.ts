@@ -269,7 +269,23 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     return c;
   }
   const dpr = (): number => Math.min(3, window.devicePixelRatio || 1);
+  /**
+   * ce que l'image de « Ma Toile » montre : les graines et la vue du moteur (14 déc. 2026, Tom : « l'image partagée est l'aperçu au moment du
+   * partage ») — l'aperçu peint pendant que la Toile frémit (ouvert juste après un retour sur l'accueil) n'était plus l'image préparée au repos
+   */
+  const sigToile = (): string => {
+    // Ma Pelote : l'aperçu peint avant que sa source soit prête la montrait absente (le fichier, préparé plus tard, l'avait — 15 déc. 2026)
+    if (sujet() === 'pelote') return sourcePelote() ? 'pelote' : 'pelote absente';
+    if (sujet() !== 'toile') return '';
+    // la Toile qui frémit ne déplace pas ses graines (c'est son peintre qui bouge) : un aperçu peint pendant ce temps n'est jamais l'image du repos
+    if (facade.bouge()) return 'bouge';
+    const L = facade.lecture();
+    const r = (x: number): string => (Math.round(x * 2) / 2).toString();
+    return `${r(L.vue.s * 100)}|${r(L.vue.ox)}|${r(L.vue.oy)}|${L.graines.map((g) => `${r(g.x)},${r(g.y)},${r(g.w * 100)}`).join(';')}`;
+  };
+  let sigApercu = '';
   function apercu(c: HTMLCanvasElement = cv): void {
+    if (c === cv) sigApercu = sigToile();
     const k = dpr();
     folio = peindreImage(c, demande(Math.round(boite.w * k), Math.round(boite.h * k), k, 'apercu'), facade, dessinDe);
     perimer();
@@ -313,6 +329,12 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       if (j !== jeton || sh.hidden) return;
       if (bouge()) {
         h.minuteur(essai, 250);
+        return;
+      }
+      // la Toile a bougé depuis que l'aperçu a été peint : l'aperçu se refait d'abord, en douceur (C-271 : l'ancien se replie sur le neuf),
+      // puis l'image se prépare — jamais une image partagée qui n'est pas l'aperçu
+      if (sigToile() !== sigApercu) {
+        changer();
         return;
       }
       prepares++;
@@ -882,6 +904,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   // la feuille ne s'ouvre qu'ici, dans le geste : l'image prête (au repos), sinon peinte à l'instant
   surToucher(bPartager, () => {
     relever('Partager : la feuille', 400);
+    // pas d'image prête (la Toile bouge) : l'aperçu et l'image se rendent au même instant
+    if (pret == null && sigToile() !== sigApercu) changer();
     partagerImage(pret ?? image().toDataURL('image/png').split(',')[1]!);
   });
 

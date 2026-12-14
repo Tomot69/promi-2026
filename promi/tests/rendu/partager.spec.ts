@@ -4,7 +4,7 @@
  * quatre bords, aux couleurs exactes ; et les risques du lot, un test et sa sonde chacun.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { vraieApp, images, sonde, stockageFiches, RACINE, P_ } from './aides.ts';
 
@@ -335,69 +335,73 @@ const ecartType = (pg: Page, liste: string): Promise<number[]> =>
     let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; n++; }
     return Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); }))`);
 
-test('risque 7 du lot 6c — l’image du partage s’encode hors du fil principal ; sans ouvrier, le repli rend les mêmes pixels', async ({
-  browser,
-}) => {
-  test.setTimeout(240000);
-  const lire = async (
-    sansOuvrier: boolean,
-  ): Promise<{ enc: { fil: number; ouvrier: number }; px: string; appels: number }> => {
-    const ctx = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      hasTouch: true,
-    });
-    await ctx.addInitScript(GUET);
-    // C-378 : la vie au repos de la Toile (un mouvement de 1 à 2 s, tiré entre 5 et 15 s) n'est pas ce que ce test compare — l'image partagée est la
-    // Toile de l'instant (v143) ; sans l'ouvrier, le partage partait plus tard et tombait parfois sur un mouvement (deux empreintes sur la CI)
-    await ctx.addInitScript(() => {
-      (window as unknown as { _vivantOff: boolean })._vivantOff = true;
-    });
-    // la sonde : l'ouvrier absent alors qu'on l'attend
-    if (sansOuvrier || sonde('partage-encode-fil'))
-      await ctx.addInitScript(() => {
-        delete (window as unknown as { OffscreenCanvas?: unknown }).OffscreenCanvas;
+// LA DETTE (Tom, 15 déc. 2026) : deux empreintes sur la CI du 14 déc. (ouvrier contre repli), cause non nommée — ni six passes sous charge ni des
+// polices retardées ne la reproduisent en local. Non bloquant tant que sa cause n'est pas nommée (le job « dette »).
+test(
+  'risque 7 du lot 6c — l’image du partage s’encode hors du fil principal ; sans ouvrier, le repli rend les mêmes pixels',
+  { tag: '@dette' },
+  async ({ browser }) => {
+    test.setTimeout(240000);
+    const lire = async (
+      sansOuvrier: boolean,
+    ): Promise<{ enc: { fil: number; ouvrier: number }; px: string; appels: number }> => {
+      const ctx = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 3,
+        hasTouch: true,
       });
-    // le fil principal : chaque encodage d'un canevas y est compté
-    await ctx.addInitScript(() => {
-      const w = window as unknown as { __enc: number };
-      w.__enc = 0;
-      const tb = HTMLCanvasElement.prototype.toBlob;
-      HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, ...a: Parameters<typeof tb>) {
-        if (this.width * this.height > 2e6) w.__enc++;
-        return tb.apply(this, a);
-      };
-    });
-    const pg = await ctx.newPage();
-    await vraieApp(pg, LS('clair'));
-    // C-378 : la Toile au repos depuis 0,6 s AVANT d'ouvrir Partager — l'image se prépare d'avance, à l'ouverture (`pret`) : préparée pendant le
-    // frémissement du lancement (C-350), elle donnait une autre empreinte, par l'ouvrier comme par le repli (CI du 14 déc.)
-    await pg.evaluate(`new Promise((ok) => { let d = performance.now(); const t0 = d; const pas = () => { if (window.Toile_state().running) d = performance.now();
+      await ctx.addInitScript(GUET);
+      // C-378 : la vie au repos de la Toile (un mouvement de 1 à 2 s, tiré entre 5 et 15 s) n'est pas ce que ce test compare — l'image partagée est la
+      // Toile de l'instant (v143) ; sans l'ouvrier, le partage partait plus tard et tombait parfois sur un mouvement (deux empreintes sur la CI)
+      await ctx.addInitScript(() => {
+        (window as unknown as { _vivantOff: boolean })._vivantOff = true;
+      });
+      // la sonde : l'ouvrier absent alors qu'on l'attend
+      if (sansOuvrier || sonde('partage-encode-fil'))
+        await ctx.addInitScript(() => {
+          delete (window as unknown as { OffscreenCanvas?: unknown }).OffscreenCanvas;
+        });
+      // le fil principal : chaque encodage d'un canevas y est compté
+      await ctx.addInitScript(() => {
+        const w = window as unknown as { __enc: number };
+        w.__enc = 0;
+        const tb = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, ...a: Parameters<typeof tb>) {
+          if (this.width * this.height > 2e6) w.__enc++;
+          return tb.apply(this, a);
+        };
+      });
+      const pg = await ctx.newPage();
+      await vraieApp(pg, LS('clair'));
+      // C-378 : la Toile au repos depuis 0,6 s AVANT d'ouvrir Partager — l'image se prépare d'avance, à l'ouverture (`pret`) : préparée pendant le
+      // frémissement du lancement (C-350), elle donnait une autre empreinte, par l'ouvrier comme par le repli (CI du 14 déc.)
+      await pg.evaluate(`new Promise((ok) => { let d = performance.now(); const t0 = d; const pas = () => { if (window.Toile_state().running) d = performance.now();
       if (performance.now() - d > 600 || performance.now() - t0 > 20000) ok(); else requestAnimationFrame(pas); }; requestAnimationFrame(pas); })`);
-    await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
-    await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
-    await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
-    await pg.waitForFunction('window.__fichiers.length === 1', undefined, { timeout: 20000, polling: 100 });
-    // les pixels de l'image partagée (lus en entier, résumés)
-    const px =
-      (await pg.evaluate(`(async () => { const b = await createImageBitmap(window.__fichiers[0]); const c = document.createElement('canvas');
+      await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
+      await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+      await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
+      await pg.waitForFunction('window.__fichiers.length === 1', undefined, { timeout: 20000, polling: 100 });
+      // les pixels de l'image partagée (lus en entier, résumés)
+      const px =
+        (await pg.evaluate(`(async () => { const b = await createImageBitmap(window.__fichiers[0]); const c = document.createElement('canvas');
       c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
       let h = 0; for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0; return c.width + '×' + c.height + ':' + h; })()`)) as string;
-    const r = {
-      enc: ((await pg.evaluate(`${PART}.etat()`)) as { encodages: { fil: number; ouvrier: number } }).encodages,
-      px,
-      appels: (await pg.evaluate('window.__enc')) as number,
+      const r = {
+        enc: ((await pg.evaluate(`${PART}.etat()`)) as { encodages: { fil: number; ouvrier: number } }).encodages,
+        px,
+        appels: (await pg.evaluate('window.__enc')) as number,
+      };
+      await ctx.close();
+      return r;
     };
-    await ctx.close();
-    return r;
-  };
-  const a = await lire(false);
-  expect(a.enc, 'encodée par l’ouvrier').toEqual({ fil: 0, ouvrier: 1 });
-  expect(a.appels, 'aucun encodage sur le fil principal').toBe(0);
-  const b = await lire(true);
-  expect(b.enc, 'sans ouvrier : le repli sur le fil').toEqual({ fil: 1, ouvrier: 0 });
-  expect(b.px, 'les mêmes pixels, par l’ouvrier et par le repli').toBe(a.px);
-});
+    const a = await lire(false);
+    expect(a.enc, 'encodée par l’ouvrier').toEqual({ fil: 0, ouvrier: 1 });
+    expect(a.appels, 'aucun encodage sur le fil principal').toBe(0);
+    const b = await lire(true);
+    expect(b.enc, 'sans ouvrier : le repli sur le fil').toEqual({ fil: 1, ouvrier: 0 });
+    expect(b.px, 'les mêmes pixels, par l’ouvrier et par le repli').toBe(a.px);
+  },
+);
 
 test('l’image est bornée : 3840 au plus, 12 Mo au plus ; dix partages de suite ne laissent rien derrière eux', async ({
   browser,
@@ -1389,3 +1393,105 @@ test('Ma Pelote dans Partager : un appui maintenu sur une île l’attrape, elle
   ) as Record<string, number[]> | null;
   expect(Object.keys(g ?? {}).length, 'les places gardées dans l’état').toBe((await vues()).length);
 });
+
+/** l'image qui part (le fichier donné à la feuille) contre l'aperçu tel qu'il était à l'instant du partage : la part des pixels écartés de plus de
+ * 40 (%), et l'écart moyen */
+const apercuContreFichier = (pg: Page): Promise<{ gros: number; moyen: number }> =>
+  pg.evaluate(`(async () => { const a = window.__apercuPartage; const bm = await createImageBitmap(window.__fichiers[window.__fichiers.length - 1]);
+    // la COMPOSITION, pas le grain : les deux réduites au quart — au repos, les titres des dalles et le grain, rendus à deux échelles, laissent
+    // 1,2 % (Ma Toile) et 1,7 % (Mon Folio), constants ; une Toile qui frémissait, une Pelote absente de l'aperçu : 7 à 40 % (15 déc. 2026)
+    const w = Math.round(a.width / 4), h = Math.round(a.height / 4);
+    const red = (src) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
+    const p = red(a), q = red(bm);
+    let n = 0, s = 0; for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); s += d; if (d > 40) n++; }
+    return { gros: Math.round((n / (p.length / 4)) * 10000) / 100, moyen: Math.round((s / (p.length / 4)) * 100) / 100 }; })()`);
+
+for (const [sujet, quand] of [
+  ['toile', 'au repos'],
+  ['toile', 'ouvert pendant que la Toile frémit'],
+  ['folio', 'au repos'],
+  ['pelote', 'au repos'],
+] as const)
+  test(`l’image partagée est l’aperçu au moment du partage — ${sujet}, ${quand} (Tom, 15 déc. 2026)`, async ({
+    browser,
+  }) => {
+    test.setTimeout(180000);
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      hasTouch: true,
+    });
+    await ctx.addInitScript(GUET);
+    // l'aperçu tel qu'il est À L'INSTANT où la feuille s'ouvre (après, l'image nette de la Pelote peut le repeindre)
+    await ctx.addInitScript(() => {
+      const n = navigator as unknown as { share: (d: unknown) => Promise<void> };
+      const f = n.share.bind(navigator);
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: (d: unknown) => {
+          const a = document.getElementById('shCanvas') as HTMLCanvasElement;
+          const c = document.createElement('canvas');
+          c.width = a.width;
+          c.height = a.height;
+          c.getContext('2d')!.drawImage(a, 0, 0);
+          (window as unknown as { __apercuPartage: HTMLCanvasElement }).__apercuPartage = c;
+          return f(d);
+        },
+      });
+    });
+    const pg = await ctx.newPage();
+    try {
+      await vraieApp(pg, LS('clair'));
+      await pg.waitForTimeout(3000);
+      // la sonde : l'app ne voit plus la Toile bouger (sa lecture figée) — l'aperçu peint pendant le frémissement n'est plus refait
+      if (sonde('partage-apercu-perime'))
+        await pg.evaluate(
+          `(() => { const f = ${P_}.facade, L = f.lecture(); f.lecture = () => L; f.bouge = () => false; })()`,
+        );
+      // la Toile frémit pendant toute l'ouverture (relancée toutes les 250 ms, 4 s) : l'aperçu est forcément peint pendant qu'elle bouge
+      if (quand !== 'au repos')
+        await pg.evaluate(
+          'window.Toile_liven(); (() => { let n = 0; const t = setInterval(() => { window.Toile_liven(); if (++n >= 16) clearInterval(t); }, 250); })()',
+        );
+      await pg.evaluate(`${P_}.nav.ouvrir('partager')`);
+      if (sujet !== 'toile') {
+        // le sujet choisi par Peaufiner, au toucher (l'horloge n'est pas pilotée ici : des délais)
+        await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+        await tap(pg, '#shcPeaufiner');
+        await pg.waitForTimeout(800);
+        await tap(pg, '#shcPile .sujets .sh-p', RANG[sujet]);
+        await pg.waitForTimeout(1500);
+        await tap(pg, '#shcPeaufiner');
+      }
+      await pg.waitForTimeout(1500);
+      await pg.waitForFunction(`${PART}.etat().pret`, undefined, { timeout: 60000, polling: 100 });
+      // l'aperçu au repos (une transition qui le refait est finie)
+      await pg.waitForFunction(`!document.querySelector('#shWrap .sh-avant')`, undefined, {
+        timeout: 10000,
+        polling: 100,
+      });
+      await pg.touchscreen.tap(...(await centre(pg, '#shShareBtn')));
+      await pg.waitForFunction('window.__fichiers.length === 1', undefined, { timeout: 20000, polling: 100 });
+      const e = await apercuContreFichier(pg);
+      if (e.gros > 3) {
+        // l'échec garde ses deux images (l'aperçu à l'instant du partage, à gauche ; le fichier, à droite)
+        const u =
+          (await pg.evaluate(`(async () => { const a = window.__apercuPartage; const bm = await createImageBitmap(window.__fichiers[0]);
+          const t = document.createElement('canvas'); t.width = a.width * 2; t.height = a.height; const g = t.getContext('2d'); g.drawImage(a, 0, 0);
+          g.drawImage(bm, a.width, 0, a.width, a.height); return t.toDataURL(); })()`)) as string;
+        const d = join(RACINE, 'promi', 'tests', 'rendu', 'resultats', 'partager');
+        mkdirSync(d, { recursive: true });
+        writeFileSync(
+          join(d, `apercu-${sujet}-ECHEC-${String(Date.now())}.png`),
+          Buffer.from(u.split(',')[1]!, 'base64'),
+        );
+      }
+      expect(
+        e.gros,
+        `les pixels écartés de plus de 40 : ${String(e.gros)} % (écart moyen ${String(e.moyen)})`,
+      ).toBeLessThanOrEqual(3);
+      expect(e.moyen, 'l’écart moyen').toBeLessThanOrEqual(3);
+    } finally {
+      await ctx.close();
+    }
+  });
