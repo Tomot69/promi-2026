@@ -819,6 +819,7 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
   la flèche sous le même angle ; clair et sombre) ; sonde `guide-phrase-place`.
 - redteam_guide_conditions (C-277), redteam_ordre_guide (C-146), redteam_guide_studio (C-172), redteam_guide_cloture (C-203), redteam_passages → « le parcours
   du guide » (la couverture, le rappel, le Studio par-dessus, le + au Studio sorti, le menu, la clôture, la phrase 2, la fin, le verrou) ; sonde `guide-verrou`.
+- lot-ONB-ECART (v83, C-075, C-383) → « pendant l’onboarding, la Toile s’écarte des textes » (la Toile visible, lue sur son canevas, prototype et app) ; sonde `onb-ecarte`. Page du prénom seulement (C-383).
 - redteam_guide_calme (C-268) → le premier Promi de `onboarding.spec.ts` va jusqu'au guide.
 - redteam_guide_fond (C-166) → « au retour du Studio, le fond flouté du guide est la Toile réelle » ; sonde `guide-fond`.
 - redteam_guide_rafale (C-284) → « une seule phrase du guide à la fois » ; sonde `guide-rafale`. Comme le prototype, un seul toucher est gardé pendant une transition : six touchers font deux étapes.

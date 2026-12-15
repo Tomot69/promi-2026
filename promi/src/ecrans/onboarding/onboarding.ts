@@ -175,6 +175,50 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   dv.classList.add('onb-actif');
   dv.appendChild(v);
 
+  // ── v83, C-075 (lot-ONB-ECART) : PENDANT L'ONBOARDING, LA TOILE S'ÉCARTE DES TEXTES — relevé toutes les 250 ms tant que l'onboarding est actif,
+  // transmis seulement s'il change (§8), rendu vide à la fin. À l'étape du prénom, la zone de la phrase prend toute la largeur et 40 pt de plus en haut
+  // et en bas (v141 : « sans dalle derrière le texte »). La phrase du prénom compte même cachée (elle s'écrit après la naissance de la Toile).
+  let ecartDernier = '';
+  const ecartRelever = (): void => {
+    const cv = document.getElementById('toileCv');
+    if (!cv) return;
+    const zones: { x: number; y: number; w: number; h: number }[] = [];
+    // ⚠ À LA PAGE DU PRÉNOM SEULEMENT (15 déc. 2026) — le prototype écarte aussi la Toile à la page de la parole ; étendu à elle (avec ou sans la
+    // zone du trait, figé ou non pendant « Promi planté ! »), le bloc de « Promi planté ! » sortait de la règle de C-124 §9 de 10 à 35 pt (4 à 6 fois
+    // sur 6) : les cellules repliées à la parole changent les voisines après sa pose. Cause non nommée : écart nommé, CHANTIERS C-383.
+    if (dv.classList.contains('onb-actif') && page === 'prenom') {
+      const cr = cv.getBoundingClientRect();
+      if (!cr.width) return;
+      const sx = cv.clientWidth / cr.width;
+      const sy = cv.clientHeight / cr.height;
+      for (const e of v.querySelectorAll<HTMLElement>('.onbv-a')) {
+        const cs = getComputedStyle(e);
+        if (cs.display === 'none' || (cs.visibility === 'hidden' && e !== ph) || +cs.opacity < 0.05) continue;
+        const r = e.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const q = {
+          x: Math.round((r.left - cr.left) * sx),
+          y: Math.round((r.top - cr.top) * sy),
+          w: Math.round(r.width * sx),
+          h: Math.round(r.height * sy),
+        };
+        if (e === ph && page === 'prenom') {
+          q.x = 0;
+          q.w = cv.clientWidth;
+          q.y -= 40;
+          q.h += 80;
+        }
+        zones.push(q);
+      }
+    }
+    const k = JSON.stringify(zones);
+    if (k === ecartDernier) return;
+    ecartDernier = k;
+    facade.ecarte(zones);
+    if (!zones.length && !dv.classList.contains('onb-actif')) h.annuleMinuteur(ecartMinuteur);
+  };
+  const ecartMinuteur = h.intervalle(ecartRelever, 250);
+
   const aFocus = (): boolean => document.activeElement === inp;
   const W = (): number => v.offsetWidth || TR.mid * 2;
   /** l'ancrage du haut de l'écran (T0) : le mot-marque y est posé 14 pt plus bas */

@@ -175,6 +175,9 @@ export interface Facade {
   dalleAbs(id: number): { minx: number; miny: number; w: number; h: number } | null;
   /** l'onboarding, « Promi planté ! » : des cellules vides prennent une teinte (`Toile.voisines`, rien n'est écrit dans les données) ; 0 les retire */
   voisines(n: number, o?: Record<string, unknown>): unknown;
+  /** l'onboarding : la Toile s'écarte des textes — les cellules dont la graine tombe dans ces zones (coordonnées de la Toile) se replient ; [] les rend
+   * (`Toile.ecarte`, v83, C-075) */
+  ecarte(zones: { x: number; y: number; w: number; h: number }[]): void;
   /** la bande verticale des voisines, en coordonnées de la Toile vue (`Toile.voisinesBande`) */
   voisinesBande(): [number, number] | null;
   /** la vue amène la dalle `pid` à la fraction `fy` de la hauteur (`Toile.vueVers`) */
@@ -858,6 +861,10 @@ export function creerFacade(magasin: Magasin): Facade {
     voisines(n, o) {
       const f = toile().voisines as ((n: number, o?: Record<string, unknown>) => unknown) | undefined;
       return f ? f(n, o) : null;
+    },
+    ecarte(zones) {
+      const f = toile().ecarte as ((z: unknown[]) => void) | undefined;
+      if (f) f(zones);
     },
     voisinesBande() {
       const f = toile().voisinesBande as (() => [number, number] | null) | undefined;

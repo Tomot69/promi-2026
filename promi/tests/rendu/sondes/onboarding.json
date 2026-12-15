@@ -48,5 +48,10 @@
     "nom": "onb-compte-place",
     "test": "« Garder ta Toile », comme le prototype : le panneau du compte au pixel, ses mots, son « Plus tard », clair (2d)",
     "defaut": "le panneau du compte 6 pt plus haut que celui du prototype"
+  },
+  {
+    "nom": "onb-ecarte",
+    "test": "pendant l’onboarding, la Toile s’écarte des textes : à l’étape du prénom, aucune matière derrière la phrase, comme le prototype (v83, C-075), clair",
+    "defaut": "l'app ne demande plus à la Toile de s'écarter des textes : la matière passe derrière la phrase"
   }
 ]

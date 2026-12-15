@@ -987,3 +987,51 @@ for (const theme of ['clair', 'sombre'] as const)
       await fermer();
     }
   });
+
+/** la part de la Toile (son canevas, lu tel qu'il est peint) qui n'est pas le fond, dans la bande de la phrase du prénom (40 pt au-dessus et au-dessous) */
+const BANDE_PRENOM = `(() => { const cv = document.getElementById('toileCv'), ph = document.getElementById('onbPh'); if (!cv || !ph) return -1;
+  const cr = cv.getBoundingClientRect(), r = ph.getBoundingClientRect(), k = cv.width / cr.width, ky = cv.height / cr.height, e = cr.height / cv.clientHeight;
+  const y0 = Math.max(0, Math.round((r.top - 40 * e - cr.top) * ky)), y1 = Math.min(cv.height, Math.round((r.bottom + 40 * e - cr.top) * ky));
+  const g = cv.getContext('2d'); if (!g) return -2; const d = g.getImageData(0, y0, cv.width, y1 - y0).data;
+  const f = [d[0], d[1], d[2]]; const fond = document.getElementById('device').classList.contains('light') ? [223, 202, 164] : [5, 3, 2];
+  let n = 0, t = 0; for (let i = 0; i < d.length; i += 16) { t++; if (Math.abs(d[i] - fond[0]) + Math.abs(d[i + 1] - fond[1]) + Math.abs(d[i + 2] - fond[2]) > 18) n++; }
+  void f; void k; return (100 * n) / t; })()`;
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`pendant l’onboarding, la Toile s’écarte des textes : à l’étape du prénom, aucune matière derrière la phrase, comme le prototype (v83, C-075), ${theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const lire = async (proto: boolean): Promise<number> => {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      const pg = await c.newPage();
+      try {
+        if (proto) await prototypeOnb(pg, theme);
+        else {
+          // la sonde : l'app ne demande plus à la Toile de s'écarter
+          if (sonde('onb-ecarte'))
+            await pg.addInitScript(() => {
+              const w = window as unknown as { Toile?: { ecarte?: unknown } };
+              const t0 = Date.now();
+              const id = setInterval(() => {
+                if (w.Toile?.ecarte) {
+                  w.Toile.ecarte = () => undefined;
+                  clearInterval(id);
+                } else if (Date.now() - t0 > 20000) clearInterval(id);
+              }, 5);
+            });
+          await appOnb(pg, theme);
+        }
+        // le repli des cellules est un mouvement : il est posé avant qu'on lise
+        await pg.waitForTimeout(2500);
+        return (await pg.evaluate(BANDE_PRENOM)) as number;
+      } finally {
+        await c.close();
+      }
+    };
+    const p = await lire(true);
+    const a = await lire(false);
+    expect(p, 'le prototype : la bande dégagée').toBeGreaterThanOrEqual(0);
+    expect(p, 'le prototype : la bande dégagée').toBeLessThan(2);
+    expect(a, `la vraie app : la bande dégagée (prototype ${p.toFixed(2)} %)`).toBeLessThan(2);
+  });
