@@ -217,7 +217,9 @@ test('la fiche d’un Cercle à l’échelle 0,79 (330 × 714) : chaque cote en 
 }) => {
   // C-378 (15 déc. 2026, CI de c6edadd : rouge puis vert) — Peaufiner FERMÉ, ses cartes se bâtissent d'avance, à leur heure : lues à 900 ms fixes, elles
   // étaient là dans une fenêtre et pas encore dans l'autre. Fermé, on lit la fiche ; ouvert (ses cartes posées), la fiche et Peaufiner
-  const COTES = (peauf: boolean): string => `(() => [...['dAura', 'dptQui', 'dptTitre', 'dptQuand', 'dpNueeFil', 'cm5Ligne', 'nfAdd'].map((id) => document.getElementById(id)),
+  const COTES = (
+    peauf: boolean,
+  ): string => `(() => [...['dAura', 'dptQui', 'dptTitre', 'dptQuand', 'dpNueeFil', 'cm5Ligne', 'nfAdd'].map((id) => document.getElementById(id)),
       ...document.querySelectorAll('#dpNueeFil .nf-item')${peauf ? ", ...document.querySelectorAll('#dpdCorps .np-carte, #dpdCorps .np-murs')" : ''}]
       .map((e) => (e ? (e.id || e.className) + ':' + e.offsetTop.toFixed(1) + ',' + e.offsetHeight.toFixed(1) : '—')).join(' '))()`;
   const lire = async (vue: { width: number; height: number }): Promise<string[]> => {
