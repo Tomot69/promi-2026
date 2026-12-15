@@ -631,6 +631,20 @@ test('le choix d’un Cercle : « avec moi », « Moi » en tête et choisi, au 
   ).toBe(true);
   await doigt(page, '#createSheet .gn .ph-o[data-v="Maman"] .ppo-x');
   await doigt(page, '#createSheet .gn .ph-o[data-gn-tete] .ppo-x');
+  // C-378 (15 déc. 2026, CI de 4017949) : la place change EN DOUCEUR (C-271 : le nom se détrace, puis « moi » se trace) — lue dans la tâche du
+  // toucher, une machine lente montrait encore l'ancien texte ; on attend la phrase (5 s au plus), puis on juge
+  await page
+    .waitForFunction(
+      () =>
+        /avec moi$/.test(
+          (document.querySelector('#createSheet .ph-txt')!.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        ),
+      undefined,
+      {
+        timeout: 5000,
+      },
+    )
+    .catch(() => undefined);
   const fin = await page.evaluate(() => ({
     tete: document.querySelector('#createSheet .gn .ph-o[data-gn-tete]')!.classList.contains('on'),
     avec: (document.querySelector('#createSheet .ph-txt')!.textContent ?? '').replace(/\s+/g, ' ').trim(),
