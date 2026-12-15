@@ -425,7 +425,7 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 ## La tâche « dette » de la CI (Tom, 15 déc. 2026)
 
 Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
-en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. **Aujourd'hui (15 déc., soir) : la dette est VIDE — les trois tests (page + 2c « la taille… », « les places… », socle-1 « changements secs ») ont leur cause nommée et sont revenus dans la CI bloquante (CHANTIERS, C-378).** Le risque 7 du partage en est
+en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. **Aujourd'hui (15 déc., soir) : les trois tests d'avant (page + 2c « la taille… », « les places… », socle-1 « changements secs ») ont leur cause nommée et sont revenus dans la CI bloquante ; un test y entre : toile-b « l'app ouverte en sombre montre la Toile de l'app ouverte en clair » (CI de 24df16f, deux boîtes de dalle à 25 paroles sous Encre ; jamais vu sur les 30 passes d'avant ; cause non prouvée) (CHANTIERS, C-378).** Le risque 7 du partage en est
 sorti le 15 déc. (2 h) : sa cause est nommée — le dessin de la Toile varie d'un niveau sur quelques bords d'un lancement à l'autre, sous charge, et le
 test comparait deux lancements ; il compare maintenant l'ouvrier et le repli sur le même canevas (CHANTIERS, C-378).
 

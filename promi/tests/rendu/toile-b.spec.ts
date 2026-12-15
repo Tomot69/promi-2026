@@ -687,49 +687,54 @@ for (const n of [1, 5, 25, 50])
     expect(mauvais).toEqual([]);
   });
 
-test("la même Toile en clair et en sombre (C-131) : l'app ouverte en sombre montre la Toile de l'app ouverte en clair (5 et 25 paroles, le monde sauvé et Ritournelle)", async ({
-  browser,
-}) => {
-  const ouverture = async (n: number, t: 'light' | 'dark', monde: string | null): Promise<Lecture> => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const page = await ctx.newPage();
-    await ouvrir(page, { ...etatBanc(n), promi_theme: t });
-    if (sonde('cs-ouverture') && t === 'dark')
-      // l'app ouverte en sombre plante une autre Toile (sans sa première parole)
-      await page.evaluate(
-        'Toile.sync(Toile_lecture().graines.filter((g) => g.pid != null).map((g) => g.pid).slice(1))',
-      );
-    if (monde) await page.evaluate(`window.__promi.magasin.choisirMonde(${JSON.stringify(monde)})`);
-    const l = await poseeFerme(page);
-    await ctx.close();
-    return l;
-  };
-  const mauvais: string[] = [];
-  for (const n of [5, 25])
-    for (const monde of [null, 'ritournelle']) {
-      const c = await ouverture(n, 'light', monde);
-      const s = await ouverture(n, 'dark', monde);
-      const e = ecartCs(c, s);
-      if (e) {
-        // les témoins : une seconde ouverture en clair, une seconde en sombre ; si l'une ne se répète pas, la Toile ne se répète pas sur
-        // cette machine (hors du Mac, 25 paroles ne se posent pas toujours au même point) — non jugé, nommé ; les deux se répètent et
-        // diffèrent l'une de l'autre : c'est la faute
-        const c2 = await ouverture(n, 'light', monde);
-        const t = ecartCs(c, c2);
-        const s2 = t ? null : await ouverture(n, 'dark', monde);
-        const u = s2 ? ecartCs(s, s2) : null;
-        if (t || u) {
-          test.info().annotations.push({
-            type: 'non jugé',
-            description: `${String(n)} paroles, ${monde ?? c.monde} : le témoin ${t ? 'clair/clair' : 'sombre/sombre'} varie (${String(t ?? u)})`,
-          });
-          continue;
+// LA DETTE (15 déc. 2026, CI de 24df16f) : rouge puis vert au rejeu — 25 paroles, Encre : deux boîtes de dalle différentes entre l'ouverture en clair
+// et en sombre, tout le reste égal (graines, vue, carte du toucher, gris), et les deux témoins répétés ; jamais vu sur les 30 passes d'avant (19 l'ont
+// joué). Probable, non prouvé : la boîte est lue au cache du moteur (`_MN.boite`), qui suit la dernière image peinte. Le job « dette ». CHANTIERS C-378
+test(
+  "la même Toile en clair et en sombre (C-131) : l'app ouverte en sombre montre la Toile de l'app ouverte en clair (5 et 25 paroles, le monde sauvé et Ritournelle)",
+  { tag: '@dette' },
+  async ({ browser }) => {
+    const ouverture = async (n: number, t: 'light' | 'dark', monde: string | null): Promise<Lecture> => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      await ouvrir(page, { ...etatBanc(n), promi_theme: t });
+      if (sonde('cs-ouverture') && t === 'dark')
+        // l'app ouverte en sombre plante une autre Toile (sans sa première parole)
+        await page.evaluate(
+          'Toile.sync(Toile_lecture().graines.filter((g) => g.pid != null).map((g) => g.pid).slice(1))',
+        );
+      if (monde) await page.evaluate(`window.__promi.magasin.choisirMonde(${JSON.stringify(monde)})`);
+      const l = await poseeFerme(page);
+      await ctx.close();
+      return l;
+    };
+    const mauvais: string[] = [];
+    for (const n of [5, 25])
+      for (const monde of [null, 'ritournelle']) {
+        const c = await ouverture(n, 'light', monde);
+        const s = await ouverture(n, 'dark', monde);
+        const e = ecartCs(c, s);
+        if (e) {
+          // les témoins : une seconde ouverture en clair, une seconde en sombre ; si l'une ne se répète pas, la Toile ne se répète pas sur
+          // cette machine (hors du Mac, 25 paroles ne se posent pas toujours au même point) — non jugé, nommé ; les deux se répètent et
+          // diffèrent l'une de l'autre : c'est la faute
+          const c2 = await ouverture(n, 'light', monde);
+          const t = ecartCs(c, c2);
+          const s2 = t ? null : await ouverture(n, 'dark', monde);
+          const u = s2 ? ecartCs(s, s2) : null;
+          if (t || u) {
+            test.info().annotations.push({
+              type: 'non jugé',
+              description: `${String(n)} paroles, ${monde ?? c.monde} : le témoin ${t ? 'clair/clair' : 'sombre/sombre'} varie (${String(t ?? u)})`,
+            });
+            continue;
+          }
         }
+        if (!c.clair || s.clair || e) mauvais.push(`${String(n)} paroles, ${monde ?? c.monde} : ${String(e)}`);
       }
-      if (!c.clair || s.clair || e) mauvais.push(`${String(n)} paroles, ${monde ?? c.monde} : ${String(e)}`);
-    }
-  expect(mauvais).toEqual([]);
-});
+    expect(mauvais).toEqual([]);
+  },
+);
 
 test('la même Toile en clair et en sombre (C-131) : une dalle rendue seule a la même silhouette, dans les vingt mondes (3 paroles chacun)', async ({
   page,
