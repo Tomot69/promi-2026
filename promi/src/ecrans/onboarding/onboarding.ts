@@ -179,21 +179,28 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   // transmis seulement s'il change (§8), rendu vide à la fin. À l'étape du prénom, la zone de la phrase prend toute la largeur et 40 pt de plus en haut
   // et en bas (v141 : « sans dalle derrière le texte »). La phrase du prénom compte même cachée (elle s'écrit après la naissance de la Toile).
   let ecartDernier = '';
+  // le vol (du trait à « Promi planté ! ») : le prototype y pose l'image figée de la Toile d'avant (`.onbv-fond`, une `onbv-a` de tout l'écran) — la
+  // Toile s'écarte donc de TOUT l'écran pendant le vol, invisible sous l'image ; « Promi planté ! » se pose sur une Toile déjà réorganisée (sans
+  // elle, le haut de la dalle bougeait encore de 10 pt après la pose du bloc, et le bloc sortait de C-124 §9)
+  let ecartVol = false;
   const ecartRelever = (): void => {
     const cv = document.getElementById('toileCv');
     if (!cv) return;
     const zones: { x: number; y: number; w: number; h: number }[] = [];
-    // ⚠ À LA PAGE DU PRÉNOM SEULEMENT (15 déc. 2026) — le prototype écarte aussi la Toile à la page de la parole ; étendu à elle (avec ou sans la
-    // zone du trait, figé ou non pendant « Promi planté ! »), le bloc de « Promi planté ! » sortait de la règle de C-124 §9 de 10 à 35 pt (4 à 6 fois
-    // sur 6) : les cellules repliées à la parole changent les voisines après sa pose. Cause non nommée : écart nommé, CHANTIERS C-383.
-    if (dv.classList.contains('onb-actif') && page === 'prenom') {
+    // à chaque page, comme le prototype (C-383, 15 déc. 2026 : la Toile visible, l'app laissait 50 à 99 % de matière sous les textes dès la parole)
+    if (dv.classList.contains('onb-actif')) {
       const cr = cv.getBoundingClientRect();
       if (!cr.width) return;
       const sx = cv.clientWidth / cr.width;
       const sy = cv.clientHeight / cr.height;
+      if (ecartVol) zones.push({ x: 0, y: 0, w: cv.clientWidth, h: cv.clientHeight });
       for (const e of v.querySelectorAll<HTMLElement>('.onbv-a')) {
         const cs = getComputedStyle(e);
-        if (cs.display === 'none' || (cs.visibility === 'hidden' && e !== ph) || +cs.opacity < 0.05) continue;
+        // la phrase compte même cachée (elle s'écrit après la naissance de la Toile) — sauf à « Promi planté ! » et au compte, où le prototype l'a
+        // retirée (`display:none`) : comptée, les cellules repliées sous elle déplaçaient les voisines, et le bloc sortait de C-124 §9 (17 pt)
+        const phRetiree = page === 'fin' || page === 'compte';
+        if (cs.display === 'none' || (cs.visibility === 'hidden' && (e !== ph || phRetiree)) || +cs.opacity < 0.05)
+          continue;
         const r = e.getBoundingClientRect();
         if (!r.width || !r.height) continue;
         const q = {
@@ -960,6 +967,7 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   function planter(): void {
     if (plantee) return;
     plantee = true;
+    ecartVol = true;
     su.style.display = 'none';
     const titre = parole.trim();
     const id = magasin.etat().compteurs.nid;
@@ -1041,6 +1049,7 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
       return;
     }
     page = 'fin';
+    ecartVol = false;
     finPlace();
     finT0 = h.maintenant();
     finArme = false;

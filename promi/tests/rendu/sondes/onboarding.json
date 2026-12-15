@@ -53,5 +53,10 @@
     "nom": "onb-ecarte",
     "test": "pendant l’onboarding, la Toile s’écarte des textes : à l’étape du prénom, aucune matière derrière la phrase, comme le prototype (v83, C-075), clair",
     "defaut": "l'app ne demande plus à la Toile de s'écarter des textes : la matière passe derrière la phrase"
+  },
+  {
+    "nom": "onb-toile-visible",
+    "test": "l’onboarding, la Toile visible : sous chaque texte, jamais plus de matière que dans le prototype, à chaque page (C-383), clair",
+    "defaut": "l'app ne demande plus à la Toile de s'écarter : la matière passe sous les textes de l'onboarding"
   }
 ]

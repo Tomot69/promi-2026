@@ -1035,3 +1035,97 @@ for (const theme of ['clair', 'sombre'] as const)
     expect(p, 'le prototype : la bande dégagée').toBeLessThan(2);
     expect(a, `la vraie app : la bande dégagée (prototype ${p.toFixed(2)} %)`).toBeLessThan(2);
   });
+
+/**
+ * C-383 (Tom, 15 déc. 2026 : « les tests au pixel cachent la Toile ; ils ne jugent donc pas ce que Tom voit ») — L'ONBOARDING, LA TOILE VISIBLE. Pour
+ * chaque texte visible de l'onboarding, à chaque page (le prénom, la parole à l'arrivée, la parole écrite et l'invite, « Promi planté ! » pas à pas),
+ * la part de la Toile — son canevas, lu tel qu'il est peint — qui porte de la matière sous la boîte du texte. La matière est tirée au hasard : on
+ * ne compare pas des pixels, on compare ce que la Toile LAISSE sous les textes. La règle, page par page : jamais plus de matière sous l'ensemble
+ * des textes (pondérée par leur surface) que dans le prototype, à 5 points près — l'écartement ne replie que les cellules dont la graine tombe près
+ * d'un texte : sous un petit texte (le « i » du mot-marque), le hasard du semis en laisse passer, au prototype aussi (37 % mesurés). Le relevé
+ * par texte est imprimé.
+ */
+const SOUS_TEXTES = `(() => { const cv = document.getElementById('toileCv'), v = document.getElementById('onbV'); if (!cv || !v) return [];
+  const cr = cv.getBoundingClientRect(), kx = cv.width / cr.width, ky = cv.height / cr.height, g = cv.getContext('2d'); if (!g || !cr.width) return [];
+  const fond = document.getElementById('device').classList.contains('light') ? [223, 202, 164] : [5, 3, 2], R = [];
+  const vu = (e) => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
+  const vus = new Set(); const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) { const s = (t.nodeValue || '').trim(), e = t.parentElement; if (!s || !e || vus.has(e) || !vu(e)) continue; vus.add(e);
+    const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    const x0 = Math.max(0, Math.round((r.left - cr.left) * kx)), x1 = Math.min(cv.width, Math.round((r.right - cr.left) * kx));
+    const y0 = Math.max(0, Math.round((r.top - cr.top) * ky)), y1 = Math.min(cv.height, Math.round((r.bottom - cr.top) * ky)); if (x1 - x0 < 2 || y1 - y0 < 2) continue;
+    const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data; let n = 0, m = 0;
+    for (let i = 0; i < d.length; i += 16) { m++; if (Math.abs(d[i] - fond[0]) + Math.abs(d[i + 1] - fond[1]) + Math.abs(d[i + 2] - fond[2]) > 18) n++; }
+    R.push({ t: (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 32), p: Math.round((1000 * n) / Math.max(1, m)) / 10, n, m }); }
+  return R; })()`;
+
+for (const theme of ['clair', 'sombre'] as const)
+  test(`l’onboarding, la Toile visible : sous chaque texte, jamais plus de matière que dans le prototype, à chaque page (C-383), ${theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(300_000);
+    const { A, P, fermer } = await deux(browser);
+    const fautes: string[] = [];
+    const releve: string[] = [];
+    try {
+      const lire = async (page: string): Promise<void> => {
+        // le repli des cellules est un mouvement : posé avant qu'on lise
+        await Promise.all([A.waitForTimeout(2500), P.waitForTimeout(2500)]);
+        type L = { t: string; p: number; n: number; m: number };
+        const [a, p] = (await Promise.all([A.evaluate(SOUS_TEXTES), P.evaluate(SOUS_TEXTES)])) as L[][];
+        for (const x of a!) {
+          const y = p!.find((z) => z.t === x.t);
+          releve.push(`${page} · « ${x.t} » : app ${String(x.p)} %, prototype ${y ? `${String(y.p)} %` : 'absent'}`);
+        }
+        const part = (L: L[]): number =>
+          (100 * L.reduce((s, x) => s + x.n, 0)) /
+          Math.max(
+            1,
+            L.reduce((s, x) => s + x.m, 0),
+          );
+        const [pa, pp] = [part(a!), part(p!)];
+        releve.push(`${page} · TOUS LES TEXTES : app ${pa.toFixed(1)} %, prototype ${pp.toFixed(1)} %`);
+        if (pa > pp + 5)
+          fautes.push(`${page} : ${pa.toFixed(1)} % de matière sous les textes (prototype ${pp.toFixed(1)} %)`);
+      };
+      if (sonde('onb-toile-visible'))
+        await A.addInitScript(() => {
+          const w = window as unknown as { Toile?: { ecarte?: unknown } };
+          const id = setInterval(() => {
+            if (w.Toile?.ecarte) {
+              w.Toile.ecarte = () => undefined;
+              clearInterval(id);
+            }
+          }, 5);
+        });
+      await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
+      await lire('le prénom');
+      await Promise.all([versParole(A, false), versParole(P, true)]);
+      await lire('la parole, à l’arrivée');
+      await Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]);
+      await lire('la parole écrite, l’invite');
+      const g0 = (await A.evaluate(() => {
+        const c = document.getElementById('onbTrait')!;
+        const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
+        const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
+        return { dx, dy, ax, ay };
+      })) as { dx: number; dy: number; ax: number; ay: number };
+      await Promise.all([tracerComme(A, g0, 1.05), tracerComme(P, g0, 1.05)]);
+      for (let pas = 0; pas <= 3; pas++) {
+        if (pas > 0)
+          for (const pg of [A, P]) {
+            const b = (await pg.evaluate(() => {
+              const r = document.getElementById('device')!.getBoundingClientRect();
+              return [r.left + r.width / 2, r.top + r.height * 0.3];
+            })) as [number, number];
+            await pg.touchscreen.tap(...b);
+          }
+        await Promise.all([finPose(A, false, pas), finPose(P, true, pas)]);
+        await lire(`« Promi planté ! », pas ${String(pas)}`);
+      }
+      console.log(`C-383 Toile visible, ${theme}\n${releve.join('\n')}`);
+      expect(fautes).toEqual([]);
+    } finally {
+      await fermer();
+    }
+  });
