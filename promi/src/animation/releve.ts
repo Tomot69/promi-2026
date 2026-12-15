@@ -148,3 +148,42 @@ export function relever(nom: string, ms: number, attente = 0): void {
   };
   horloge().image(im);
 }
+
+/**
+ * C-384 : relève les images TANT QUE `actif()` (10 min au plus), indépendamment des autres relevés (aucun ne le remplace) — l'onboarding du premier
+ * lancement, de sa première image à sa fin. Une image où la page était cachée (l'app en arrière-plan) n'est pas comptée.
+ */
+export function releverPendant(nom: string, actif: () => boolean, attente = 0): void {
+  const L: number[] = [];
+  let avant = -1;
+  let pireA = 0;
+  let pireD = 0;
+  const debut = horloge().maintenant();
+  const im = (t: number): void => {
+    if (avant >= 0 && !document.hidden) {
+      L.push(t - avant);
+      if (t - avant > pireD) {
+        pireD = t - avant;
+        pireA = horloge().maintenant() - debut;
+      }
+    }
+    avant = document.hidden ? -1 : t;
+    if (actif() && horloge().maintenant() - debut < 600_000) {
+      horloge().image(im);
+      return;
+    }
+    const s = L.slice().sort((a, b) => a - b);
+    const r1 = (x: number): number => Math.round(x * 10) / 10;
+    noter({
+      nom,
+      quand: new Date().toISOString(),
+      attente: r1(attente),
+      images: L.length,
+      pire: r1(s[s.length - 1] ?? 0),
+      p95: r1(s[Math.floor(s.length * 0.95)] ?? 0),
+      lentes: L.filter((d) => d > 33.4).length,
+      pireA: Math.round(pireA),
+    });
+  };
+  horloge().image(im);
+}

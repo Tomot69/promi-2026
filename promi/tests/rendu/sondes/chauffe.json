@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "chauffe-tard",
+    "test": "la chauffe de la carte graphique : au premier lancement d’une version, avant la première image ; ensuite, plus rien avant elle (C-384)",
+    "defaut": "la marque de chauffe déjà posée : la carte graphique n'est pas chauffée avant la première image"
+  }
+]

@@ -146,6 +146,12 @@ export interface VuePelote {
 }
 
 export interface Pelote {
+  /**
+   * C-384 (Tom, 15 déc. 2026) : la chauffe de la carte graphique (`chauffeGL`, la même : programmes, atlas) faite TOUT DE SUITE, au démarrage, avant la
+   * première image de l'app — au premier lancement d'une version seulement (main.ts) ; le moteur n'est pas modifié, seul le moment de l'appel change.
+   * Rend sa durée (ms), ou -1 si rien n'a été fait (déjà peinte, ou pas de carte graphique).
+   */
+  chauffer(): number;
   /** les tenues dans l'ordre des îles, et leur nombre */
   donner(T: readonly Parole[]): void;
   /** une ouverture : un ton neuf, les préparations par tranches, la première image peinte, puis `pret` (l'Aura glisse) et la boucle ; un doigt posé
@@ -1220,6 +1226,19 @@ export function monterPelote(h: HotePelote): Pelote {
   return {
     vue,
     acces: AC,
+    chauffer() {
+      if (PEL.peints) return -1;
+      const t0 = performance.now();
+      try {
+        if (!M().glDispo()) return -1;
+        applique();
+        atlas();
+        chauffeGL();
+      } catch {
+        return -1;
+      }
+      return performance.now() - t0;
+    },
     donner(L) {
       if (!raf) T = L.slice();
     },

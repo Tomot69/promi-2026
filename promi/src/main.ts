@@ -32,7 +32,7 @@ import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
 import { chargerFlaques } from './animation/flaques/flaques.ts';
 import { poserTranslucides } from './design/translucides.ts';
-import { noterLancement } from './animation/releve.ts';
+import { noterLancement, releverPendant } from './animation/releve.ts';
 
 // les teintes translucides des jetons (`--tr-…`), posées avant tout écran
 poserTranslucides();
@@ -179,6 +179,30 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     index = monterIndex(facade, magasin, nav);
     fil = monterFil(facade, magasin, nav);
     aura = monterAura(facade, magasin, nav, repos);
+    // C-384 (Tom, 15 déc. 2026) : au premier lancement d'une version (la marque de chauffe absente), la carte graphique se chauffe ICI, avant la
+    // première image de l'app — l'écran de lancement est encore là ; sinon elle gelait une image de 644 à 1 000 ms au premier lancement après une
+    // installation (relevé de l'iPhone, 14 et 15 déc.), sur l'accueil ou pendant l'onboarding. Aux lancements suivants, rien ne change.
+    if (q.get('banc') == null || q.get('chauffe') === '1') {
+      let marque: string | null = null;
+      try {
+        marque = localStorage.getItem('promi_chauffe_gl');
+      } catch {
+        /* stockage refusé : on chauffe */
+      }
+      if (marque !== __PROMI_VERSION__) {
+        const t0 = performance.now();
+        const ms = aura.pelote().chauffer();
+        try {
+          localStorage.setItem('promi_chauffe_gl', __PROMI_VERSION__);
+        } catch {
+          /* rien */
+        }
+        noterLancement(
+          `Lancement : chauffe de la carte graphique avant la première image (${ms < 0 ? 'rien à faire' : 'faite'})`,
+          performance.now() - t0,
+        );
+      }
+    }
     aideAura = monterAideAura(facade, nav, aura);
     personne = monterPersonne(facade, magasin, nav);
     partager = monterPartager(facade, magasin, nav, { pelote: () => aura?.pelote() ?? null });
@@ -223,11 +247,14 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       partagerVu: () => document.getElementById('shareScreen')?.hidden === false,
     });
     const g = guide;
-    if (onb)
+    if (onb) {
       onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => {
         g.attend();
       });
-    else if (q.get('guide') === '1')
+      // C-384 : chaque image de l'onboarding, de la première à sa fin (le relevé de l'iPhone)
+      const o2 = onboarding;
+      if (q.get('banc') == null) releverPendant('Onboarding : premier lancement', () => o2.actif());
+    } else if (q.get('guide') === '1')
       h.minuteur(() => {
         g.attend(true);
       }, 1500);
