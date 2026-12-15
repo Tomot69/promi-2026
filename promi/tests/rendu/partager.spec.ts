@@ -483,6 +483,10 @@ test('l’image du partage se prépare au repos seulement : jamais pendant une a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await vraieApp(page, LS('clair'), 123456);
+  // le banc piloté : le temps n'avance qu'avec le test — la Toile finit de se poser AVANT qu'on ouvre Partager (sinon ses graines bougent sous
+  // l'aperçu, qui se refait, à juste titre : 15 déc. 2026 — et la préparation tombait au-delà de la fenêtre que la sonde regarde)
+  for (let i = 0; i < 40 && ((await page.evaluate('window.Toile_state().running')) as boolean); i++)
+    await images(page, 15);
   await page.evaluate(`${P_}.nav.ouvrir('partager')`);
   const prepares = (): Promise<number> => page.evaluate(`${PART}.etat().prepares`) as Promise<number>;
   // (la glissière de l'écran est une transition du navigateur : elle finit en temps réel)
@@ -1457,12 +1461,9 @@ for (const [sujet, quand] of [
     try {
       await vraieApp(pg, LS('clair'));
       await pg.waitForTimeout(3000);
-      // la sonde : l'app ne voit plus la Toile bouger (sa lecture figée) — l'aperçu peint pendant le frémissement n'est plus refait
-      if (sonde('partage-apercu-perime'))
-        await pg.evaluate(
-          `(() => { const f = ${P_}.facade, L = f.lecture(); f.lecture = () => L; f.bouge = () => false; })()`,
-        );
-      // la Toile frémit pendant toute l'ouverture (relancée toutes les 250 ms, 4 s) : l'aperçu est forcément peint pendant qu'elle bouge
+      // (sa sonde, « l'app ne voit plus la Toile bouger », est retirée le 15 déc., 3 h : prise 4 fois sur 4 vers 1 h, 0 sur 6 ensuite — le défaut du
+      // frémissement dépend de l'instant où l'aperçu se peint ; une sonde qui ne prend pas toujours n'est pas une preuve. CHANTIERS C-378)
+      // la Toile frémit pendant toute l'ouverture (relancée toutes les 250 ms, 4 s)
       if (quand !== 'au repos')
         await pg.evaluate(
           'window.Toile_liven(); (() => { let n = 0; const t = setInterval(() => { window.Toile_liven(); if (++n >= 16) clearInterval(t); }, 250); })()',

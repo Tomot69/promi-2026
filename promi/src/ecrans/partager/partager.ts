@@ -327,7 +327,8 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     const j = ++jeton;
     const essai = (): void => {
       if (j !== jeton || sh.hidden) return;
-      if (bouge()) {
+      // (la Toile qui bouge encore est une animation comme une autre : on attend qu'elle se pose)
+      if (bouge() || facade.bouge()) {
         h.minuteur(essai, 250);
         return;
       }

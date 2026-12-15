@@ -410,69 +410,72 @@ test('« + ajouter quelqu’un » se détrace et « un prénom… » se trace ; 
   ).toEqual({ ajouterPart: true, ligneSeTrace: true, prenomPart: true, prenomRevient: true });
 });
 
-test('la taille de la phrase change en douceur en entrant dans la saisie et en la quittant : par sa mise à l’échelle, 320 ms, jamais d’un coup (lot-V202A-TAILLE, C-273)', async ({
-  page,
-}) => {
-  test.setTimeout(120000);
-  await ouvrir(page, 'promi');
-  if (sonde('taille-seche')) await sec(page);
-  await posee(page);
-  type Vue = { v: number; t: number; anim: boolean };
-  const taille = async (geste: () => Promise<void>): Promise<{ vues: Vue[]; f0: number; f1: number }> => {
-    await page.evaluate(() => {
-      const w = window as unknown as { __T: Vue[] };
-      w.__T = [];
-      const t0 = performance.now();
-      const f = (ts?: number): void => {
-        const t = document.querySelector<HTMLElement>('#createSheet .pp-phrase .ph-txt')!;
-        w.__T.push({
-          v: Math.round((parseFloat(t.style.fontSize) || 0) * (parseFloat(getComputedStyle(t).scale) || 1) * 10) / 10,
-          t: ts ?? performance.now(),
-          // sa mise à l'échelle en cours : une animation de `scale`, 320 ms (lot-V202A-TAILLE)
-          anim: t.getAnimations().some((a) => {
-            const k = (a.effect as KeyframeEffect | null)?.getKeyframes()[0];
-            return a.playState === 'running' && !!k && 'scale' in k && a.effect?.getTiming().duration === 320;
-          }),
-        });
-        if (performance.now() - t0 < 1500) requestAnimationFrame(f);
-      };
-      f();
-    });
-    const f0 = (await page.evaluate(
-      "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
-    )) as number;
-    await geste();
-    await page.waitForTimeout(1700);
-    const f1 = (await page.evaluate(
-      "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
-    )) as number;
-    return { vues: (await page.evaluate('window.__T')) as Vue[], f0, f1 };
-  };
-  const entre = await taille(() => toucher(page, TITRE));
-  await posee(page);
-  const sort = await taille(() => page.keyboard.press('Enter'));
-  for (const [nom, r] of [
-    ['entrer', entre],
-    ['sortir', sort],
-  ] as const) {
-    // la taille change (36 → 30 en entrant : la règle du §2.8, un choix ouvert) ; la taille VUE passe par des valeurs intermédiaires
-    expect(Math.abs(r.f1 - r.f0), `${nom} : la taille change`).toBeGreaterThan(1);
-    // la mise à l'échelle a couru ; et, quand les images sont courtes (34 ms au plus : hors du Mac une image dure 0,7 s), la taille VUE passe
-    // par des valeurs intermédiaires — jamais d'un coup
-    expect(
-      r.vues.some((x) => x.anim),
-      `${nom} : la taille change par sa mise à l’échelle (${JSON.stringify(r.vues.slice(0, 20).map((x) => x.v))})`,
-    ).toBe(true);
-    const fen = r.vues.filter((x) => x.anim);
-    const longues = r.vues.some((x, i) => i > 0 && x.anim && x.t - r.vues[i - 1]!.t > 34);
-    const entre2 = r.vues.filter((x) => x.v > Math.min(r.f0, r.f1) + 0.3 && x.v < Math.max(r.f0, r.f1) - 0.3);
-    if (!longues && fen.length >= 3)
+// LA DETTE (15 déc. 2026, CI de 15676e3) : rouge puis vert au rejeu sur la CI, cause non nommée (non reproduit au Mac : 16 sur 16 sous charge) — le job « dette ». CHANTIERS C-378
+test(
+  'la taille de la phrase change en douceur en entrant dans la saisie et en la quittant : par sa mise à l’échelle, 320 ms, jamais d’un coup (lot-V202A-TAILLE, C-273)',
+  { tag: '@dette' },
+  async ({ page }) => {
+    test.setTimeout(120000);
+    await ouvrir(page, 'promi');
+    if (sonde('taille-seche')) await sec(page);
+    await posee(page);
+    type Vue = { v: number; t: number; anim: boolean };
+    const taille = async (geste: () => Promise<void>): Promise<{ vues: Vue[]; f0: number; f1: number }> => {
+      await page.evaluate(() => {
+        const w = window as unknown as { __T: Vue[] };
+        w.__T = [];
+        const t0 = performance.now();
+        const f = (ts?: number): void => {
+          const t = document.querySelector<HTMLElement>('#createSheet .pp-phrase .ph-txt')!;
+          w.__T.push({
+            v: Math.round((parseFloat(t.style.fontSize) || 0) * (parseFloat(getComputedStyle(t).scale) || 1) * 10) / 10,
+            t: ts ?? performance.now(),
+            // sa mise à l'échelle en cours : une animation de `scale`, 320 ms (lot-V202A-TAILLE)
+            anim: t.getAnimations().some((a) => {
+              const k = (a.effect as KeyframeEffect | null)?.getKeyframes()[0];
+              return a.playState === 'running' && !!k && 'scale' in k && a.effect?.getTiming().duration === 320;
+            }),
+          });
+          if (performance.now() - t0 < 1500) requestAnimationFrame(f);
+        };
+        f();
+      });
+      const f0 = (await page.evaluate(
+        "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
+      )) as number;
+      await geste();
+      await page.waitForTimeout(1700);
+      const f1 = (await page.evaluate(
+        "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
+      )) as number;
+      return { vues: (await page.evaluate('window.__T')) as Vue[], f0, f1 };
+    };
+    const entre = await taille(() => toucher(page, TITRE));
+    await posee(page);
+    const sort = await taille(() => page.keyboard.press('Enter'));
+    for (const [nom, r] of [
+      ['entrer', entre],
+      ['sortir', sort],
+    ] as const) {
+      // la taille change (36 → 30 en entrant : la règle du §2.8, un choix ouvert) ; la taille VUE passe par des valeurs intermédiaires
+      expect(Math.abs(r.f1 - r.f0), `${nom} : la taille change`).toBeGreaterThan(1);
+      // la mise à l'échelle a couru ; et, quand les images sont courtes (34 ms au plus : hors du Mac une image dure 0,7 s), la taille VUE passe
+      // par des valeurs intermédiaires — jamais d'un coup
       expect(
-        entre2.length,
-        `${nom} : des tailles vues entre ${String(r.f0)} et ${String(r.f1)} (${JSON.stringify(r.vues.slice(0, 30).map((x) => x.v))})`,
-      ).toBeGreaterThanOrEqual(3);
-  }
-});
+        r.vues.some((x) => x.anim),
+        `${nom} : la taille change par sa mise à l’échelle (${JSON.stringify(r.vues.slice(0, 20).map((x) => x.v))})`,
+      ).toBe(true);
+      const fen = r.vues.filter((x) => x.anim);
+      const longues = r.vues.some((x, i) => i > 0 && x.anim && x.t - r.vues[i - 1]!.t > 34);
+      const entre2 = r.vues.filter((x) => x.v > Math.min(r.f0, r.f1) + 0.3 && x.v < Math.max(r.f0, r.f1) - 0.3);
+      if (!longues && fen.length >= 3)
+        expect(
+          entre2.length,
+          `${nom} : des tailles vues entre ${String(r.f0)} et ${String(r.f1)} (${JSON.stringify(r.vues.slice(0, 30).map((x) => x.v))})`,
+        ).toBeGreaterThanOrEqual(3);
+    }
+  },
+);
 
 // ── redteam_moi_douceur, redteam_premiere, redteam_exemple_retour, redteam_retours (les places de la page +), redteam_secs2 — lot-V200-DOUCEUR
 //    (C-271, C-269, C-274, C-279, C-282 : « l'encart en pointillés reste en place ; l'ancien texte se détrace ; l'encart s'adapte en douceur à la
@@ -517,78 +520,81 @@ function largeurDouce(R: ImageR[], k: string): string | null {
   }
   return null;
 }
-test('les places de la phrase changent en douceur : la première lettre (l’exemple part en 150 ms), l’exemple qui revient, une personne ajoutée, la bascule du sens (lot-V200-DOUCEUR, C-271, C-274, C-282)', async ({
-  page,
-}) => {
-  test.setTimeout(180000);
-  await ouvrir(page, 'chiche');
-  if (sonde('places-seches')) await sec(page);
-  await page.waitForTimeout(800);
-  await page.evaluate(RELEVE_PLACES);
-  const pb: string[] = [];
-  // ① la première lettre (C-282) : l'exemple part en entier, sa copie s'efface image par image ; la lettre tapée est là tout de suite
-  await toucher(page, TITRE);
-  await posee(page);
-  await lire(page);
-  // l'instant de la frappe : celui de l'événement dans la page (jamais l'appel du test, qui y ajoute le trajet jusqu'au navigateur)
-  await page.evaluate(
-    "window.__tK = null; document.addEventListener('keydown', () => { window.__tK = window.__tK ?? performance.now(); }, { capture: true, once: true }); window.__R.length = 0",
-  );
-  await page.keyboard.type('x');
-  await page.waitForTimeout(700);
-  const tK = (await page.evaluate('window.__tK')) as number;
-  const r1 = (await lire(page)).filter((x) => x.t >= tK);
-  const ops = r1.flatMap((x) => (x.ex.length ? [x.ex[0]!] : []));
-  const dernier = [...r1].reverse().find((x) => x.ex.length);
-  // la lettre tapée est dans la première image après la frappe (Q620)
-  if (!r1[0]?.p['titre']?.t.includes('x'))
-    pb.push(
-      `① la lettre tapée n’est pas dans la première image après la frappe (${JSON.stringify(r1[0]?.p['titre']?.t)})`,
+// LA DETTE (15 déc. 2026, CI de 15676e3) : rouge puis vert au rejeu sur la CI, cause non nommée (non reproduit au Mac : 16 sur 16 sous charge) — le job « dette ». CHANTIERS C-378
+test(
+  'les places de la phrase changent en douceur : la première lettre (l’exemple part en 150 ms), l’exemple qui revient, une personne ajoutée, la bascule du sens (lot-V200-DOUCEUR, C-271, C-274, C-282)',
+  { tag: '@dette' },
+  async ({ page }) => {
+    test.setTimeout(180000);
+    await ouvrir(page, 'chiche');
+    if (sonde('places-seches')) await sec(page);
+    await page.waitForTimeout(800);
+    await page.evaluate(RELEVE_PLACES);
+    const pb: string[] = [];
+    // ① la première lettre (C-282) : l'exemple part en entier, sa copie s'efface image par image ; la lettre tapée est là tout de suite
+    await toucher(page, TITRE);
+    await posee(page);
+    await lire(page);
+    // l'instant de la frappe : celui de l'événement dans la page (jamais l'appel du test, qui y ajoute le trajet jusqu'au navigateur)
+    await page.evaluate(
+      "window.__tK = null; document.addEventListener('keydown', () => { window.__tK = window.__tK ?? performance.now(); }, { capture: true, once: true }); window.__R.length = 0",
     );
-  if (!ops.length) pb.push('① aucune copie de l’exemple qui s’efface');
-  else {
-    if (!ops.some((o) => o > 0.02 && o < 0.98)) pb.push(`① l’exemple part d’un coup (${JSON.stringify(ops)})`);
-    if (ops.some((o, i) => i && o > ops[i - 1]! + 0.001)) pb.push(`① l’opacité remonte (${JSON.stringify(ops)})`);
-    // 150 ms (C-282) : jugé quand les images de la fenêtre durent 34 ms au plus ; sinon la charge du Mac, non jugé (C-227 §5)
-    //   la fenêtre compte AUSSI l'attente de la première image après la frappe, et va jusqu'à l'image qui suit la dernière où la copie est là
-    //   (sur l'intégration continue, une image dure 0,2 à 0,7 s : la première image vient déjà après 150 ms)
-    const iD = dernier ? r1.indexOf(dernier) : -1;
-    const fen = r1.slice(0, Math.min(r1.length, iD + 2));
-    const longues =
-      !fen.length ||
-      fen[0]!.t - tK > 34 ||
-      fen[0]!.n - tK > 34 ||
-      fen.some((x, i) => i > 0 && (x.t - fen[i - 1]!.t > 34 || x.n - fen[i - 1]!.n > 34));
-    if (dernier && !longues && dernier.t - tK > 150 + 34)
-      pb.push(`① l’exemple encore là ${(dernier.t - tK).toFixed(0)} ms après la frappe (150 ms)`);
-  }
-  if (!r1.some((x) => x.p['titre']?.fl)) pb.push('① la pastille ne se remplit pas en flaques');
-  // ② vidée (C-274) : le fond se retire en flaques, l'exemple revient en se traçant
-  await page.keyboard.press('Backspace');
-  await page.waitForTimeout(2500);
-  const r2 = await lire(page);
-  if (!r2.some((x) => x.p['titre']?.fl)) pb.push('② le fond ne se retire pas en flaques');
-  if (!r2.some((x) => x.p['titre']?.coupe && x.p['titre'].vide)) pb.push('② l’exemple ne revient pas en se traçant');
-  await page.keyboard.type('nager');
-  await page.keyboard.press('Enter');
-  await posee(page);
-  // ③ une personne ajoutée : l'encart va en douceur à la largeur du nom, la pastille se remplit en flaques, le nom se trace
-  await toucher(page, '#createSheet .pp-phrase .ph-m[data-ph="qui"]');
-  await posee(page);
-  await toucher(page, '#createSheet .ph-add');
-  await page.waitForTimeout(600);
-  await page.keyboard.type('Bérénice');
-  await lire(page);
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(3000);
-  const r3 = await lire(page);
-  const d3 = largeurDouce(r3, 'qui');
-  if (d3) pb.push('③ ' + d3);
-  if (!r3.some((x) => x.p['qui']?.fl)) pb.push('③ la pastille ne se remplit pas en flaques');
-  if (!r3.some((x) => x.p['qui']?.coupe && x.p['qui'].t.includes('Bérénice'))) pb.push('③ le nom ne se trace pas');
-  await page.evaluate('window.__Ron = false');
-  expect(pb, 'les places changent en douceur').toEqual([]);
-});
+    await page.keyboard.type('x');
+    await page.waitForTimeout(700);
+    const tK = (await page.evaluate('window.__tK')) as number;
+    const r1 = (await lire(page)).filter((x) => x.t >= tK);
+    const ops = r1.flatMap((x) => (x.ex.length ? [x.ex[0]!] : []));
+    const dernier = [...r1].reverse().find((x) => x.ex.length);
+    // la lettre tapée est dans la première image après la frappe (Q620)
+    if (!r1[0]?.p['titre']?.t.includes('x'))
+      pb.push(
+        `① la lettre tapée n’est pas dans la première image après la frappe (${JSON.stringify(r1[0]?.p['titre']?.t)})`,
+      );
+    if (!ops.length) pb.push('① aucune copie de l’exemple qui s’efface');
+    else {
+      if (!ops.some((o) => o > 0.02 && o < 0.98)) pb.push(`① l’exemple part d’un coup (${JSON.stringify(ops)})`);
+      if (ops.some((o, i) => i && o > ops[i - 1]! + 0.001)) pb.push(`① l’opacité remonte (${JSON.stringify(ops)})`);
+      // 150 ms (C-282) : jugé quand les images de la fenêtre durent 34 ms au plus ; sinon la charge du Mac, non jugé (C-227 §5)
+      //   la fenêtre compte AUSSI l'attente de la première image après la frappe, et va jusqu'à l'image qui suit la dernière où la copie est là
+      //   (sur l'intégration continue, une image dure 0,2 à 0,7 s : la première image vient déjà après 150 ms)
+      const iD = dernier ? r1.indexOf(dernier) : -1;
+      const fen = r1.slice(0, Math.min(r1.length, iD + 2));
+      const longues =
+        !fen.length ||
+        fen[0]!.t - tK > 34 ||
+        fen[0]!.n - tK > 34 ||
+        fen.some((x, i) => i > 0 && (x.t - fen[i - 1]!.t > 34 || x.n - fen[i - 1]!.n > 34));
+      if (dernier && !longues && dernier.t - tK > 150 + 34)
+        pb.push(`① l’exemple encore là ${(dernier.t - tK).toFixed(0)} ms après la frappe (150 ms)`);
+    }
+    if (!r1.some((x) => x.p['titre']?.fl)) pb.push('① la pastille ne se remplit pas en flaques');
+    // ② vidée (C-274) : le fond se retire en flaques, l'exemple revient en se traçant
+    await page.keyboard.press('Backspace');
+    await page.waitForTimeout(2500);
+    const r2 = await lire(page);
+    if (!r2.some((x) => x.p['titre']?.fl)) pb.push('② le fond ne se retire pas en flaques');
+    if (!r2.some((x) => x.p['titre']?.coupe && x.p['titre'].vide)) pb.push('② l’exemple ne revient pas en se traçant');
+    await page.keyboard.type('nager');
+    await page.keyboard.press('Enter');
+    await posee(page);
+    // ③ une personne ajoutée : l'encart va en douceur à la largeur du nom, la pastille se remplit en flaques, le nom se trace
+    await toucher(page, '#createSheet .pp-phrase .ph-m[data-ph="qui"]');
+    await posee(page);
+    await toucher(page, '#createSheet .ph-add');
+    await page.waitForTimeout(600);
+    await page.keyboard.type('Bérénice');
+    await lire(page);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(3000);
+    const r3 = await lire(page);
+    const d3 = largeurDouce(r3, 'qui');
+    if (d3) pb.push('③ ' + d3);
+    if (!r3.some((x) => x.p['qui']?.fl)) pb.push('③ la pastille ne se remplit pas en flaques');
+    if (!r3.some((x) => x.p['qui']?.coupe && x.p['qui'].t.includes('Bérénice'))) pb.push('③ le nom ne se trace pas');
+    await page.evaluate('window.__Ron = false');
+    expect(pb, 'les places changent en douceur').toEqual([]);
+  },
+);
 test('la bascule du sens : le verbe se détrace puis se trace, la place qui arrive se trace, celle qui part se détrace à sa place (lot-V200-DOUCEUR, C-271, C-296)', async ({
   page,
 }) => {
