@@ -410,102 +410,105 @@ test('« + ajouter quelqu’un » se détrace et « un prénom… » se trace ; 
   ).toEqual({ ajouterPart: true, ligneSeTrace: true, prenomPart: true, prenomRevient: true });
 });
 
-// C-378 (15 déc. 2026) : sorti de la dette — sa cause nommée (CHANTIERS, C-378), il est de nouveau dans la CI bloquante
-test('la taille de la phrase change en douceur en entrant dans la saisie et en la quittant : par sa mise à l’échelle, 320 ms, jamais d’un coup (lot-V202A-TAILLE, C-273)', async ({
-  page,
-}) => {
-  test.setTimeout(120000);
-  await ouvrir(page, 'promi');
-  if (sonde('taille-seche')) await sec(page);
-  await posee(page);
-  type Vue = { v: number; t: number; anim: boolean };
-  const taille = async (
-    geste: () => Promise<void>,
-  ): Promise<{ vues: Vue[]; f0: number; f1: number; lancees: number }> => {
-    await page.evaluate(() => {
-      const w = window as unknown as { __T: Vue[]; __TA?: number };
-      w.__T = [];
-      // C-378 (15 déc. 2026, CI de 15676e3 : « [36,36,24,…] », aucune image ne voit la mise à l'échelle) — sur la CI une image dure jusqu'à
-      // 0,7 s : l'animation de 320 ms commence et finit entre deux images. Les animations LANCÉES sur la phrase se comptent donc aussi (le
-      // mécanisme a couru) ; les tailles intermédiaires, elles, restent exigées quand les images sont courtes
-      w.__TA = 0;
-      const an = HTMLElement.prototype.animate;
-      if (!(an as unknown as { __espion?: boolean }).__espion) {
-        const f2 = function (
-          this: HTMLElement,
-          k: Keyframe[] | PropertyIndexedKeyframes | null,
-          t?: number | KeyframeAnimationOptions,
-        ) {
-          const d = typeof t === 'number' ? t : t?.duration;
-          if (
-            this.matches('#createSheet .pp-phrase .ph-txt') &&
-            Array.isArray(k) &&
-            k[0] &&
-            'scale' in k[0] &&
-            d === 320
-          )
-            (window as unknown as { __TA: number }).__TA++;
-          return an.call(this, k, t);
+// C-378 (15 déc. 2026) : sorti de la dette, sa cause nommée — @duree (Tom, 15 déc., nuit) : un test de DURÉE, jugé sur le Mac dans la porte
+// (`npm run porte`) ; sur la CI noté, pas jugé (le job « dette »)
+test(
+  'la taille de la phrase change en douceur en entrant dans la saisie et en la quittant : par sa mise à l’échelle, 320 ms, jamais d’un coup (lot-V202A-TAILLE, C-273)',
+  { tag: '@duree' },
+  async ({ page }) => {
+    test.setTimeout(120000);
+    await ouvrir(page, 'promi');
+    if (sonde('taille-seche')) await sec(page);
+    await posee(page);
+    type Vue = { v: number; t: number; anim: boolean };
+    const taille = async (
+      geste: () => Promise<void>,
+    ): Promise<{ vues: Vue[]; f0: number; f1: number; lancees: number }> => {
+      await page.evaluate(() => {
+        const w = window as unknown as { __T: Vue[]; __TA?: number };
+        w.__T = [];
+        // C-378 (15 déc. 2026, CI de 15676e3 : « [36,36,24,…] », aucune image ne voit la mise à l'échelle) — sur la CI une image dure jusqu'à
+        // 0,7 s : l'animation de 320 ms commence et finit entre deux images. Les animations LANCÉES sur la phrase se comptent donc aussi (le
+        // mécanisme a couru) ; les tailles intermédiaires, elles, restent exigées quand les images sont courtes
+        w.__TA = 0;
+        const an = HTMLElement.prototype.animate;
+        if (!(an as unknown as { __espion?: boolean }).__espion) {
+          const f2 = function (
+            this: HTMLElement,
+            k: Keyframe[] | PropertyIndexedKeyframes | null,
+            t?: number | KeyframeAnimationOptions,
+          ) {
+            const d = typeof t === 'number' ? t : t?.duration;
+            if (
+              this.matches('#createSheet .pp-phrase .ph-txt') &&
+              Array.isArray(k) &&
+              k[0] &&
+              'scale' in k[0] &&
+              d === 320
+            )
+              (window as unknown as { __TA: number }).__TA++;
+            return an.call(this, k, t);
+          };
+          (f2 as unknown as { __espion: boolean }).__espion = true;
+          HTMLElement.prototype.animate = f2 as typeof an;
+        }
+        const t0 = performance.now();
+        const f = (ts?: number): void => {
+          const t = document.querySelector<HTMLElement>('#createSheet .pp-phrase .ph-txt')!;
+          w.__T.push({
+            v: Math.round((parseFloat(t.style.fontSize) || 0) * (parseFloat(getComputedStyle(t).scale) || 1) * 10) / 10,
+            t: ts ?? performance.now(),
+            // sa mise à l'échelle en cours : une animation de `scale`, 320 ms (lot-V202A-TAILLE)
+            anim: t.getAnimations().some((a) => {
+              const k = (a.effect as KeyframeEffect | null)?.getKeyframes()[0];
+              return a.playState === 'running' && !!k && 'scale' in k && a.effect?.getTiming().duration === 320;
+            }),
+          });
+          if (performance.now() - t0 < 1500) requestAnimationFrame(f);
         };
-        (f2 as unknown as { __espion: boolean }).__espion = true;
-        HTMLElement.prototype.animate = f2 as typeof an;
-      }
-      const t0 = performance.now();
-      const f = (ts?: number): void => {
-        const t = document.querySelector<HTMLElement>('#createSheet .pp-phrase .ph-txt')!;
-        w.__T.push({
-          v: Math.round((parseFloat(t.style.fontSize) || 0) * (parseFloat(getComputedStyle(t).scale) || 1) * 10) / 10,
-          t: ts ?? performance.now(),
-          // sa mise à l'échelle en cours : une animation de `scale`, 320 ms (lot-V202A-TAILLE)
-          anim: t.getAnimations().some((a) => {
-            const k = (a.effect as KeyframeEffect | null)?.getKeyframes()[0];
-            return a.playState === 'running' && !!k && 'scale' in k && a.effect?.getTiming().duration === 320;
-          }),
-        });
-        if (performance.now() - t0 < 1500) requestAnimationFrame(f);
+        f();
+      });
+      const f0 = (await page.evaluate(
+        "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
+      )) as number;
+      await geste();
+      await page.waitForTimeout(1700);
+      const f1 = (await page.evaluate(
+        "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
+      )) as number;
+      return {
+        vues: (await page.evaluate('window.__T')) as Vue[],
+        f0,
+        f1,
+        lancees: (await page.evaluate('window.__TA')) as number,
       };
-      f();
-    });
-    const f0 = (await page.evaluate(
-      "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
-    )) as number;
-    await geste();
-    await page.waitForTimeout(1700);
-    const f1 = (await page.evaluate(
-      "parseFloat(document.querySelector('#createSheet .pp-phrase .ph-txt').style.fontSize)",
-    )) as number;
-    return {
-      vues: (await page.evaluate('window.__T')) as Vue[],
-      f0,
-      f1,
-      lancees: (await page.evaluate('window.__TA')) as number,
     };
-  };
-  const entre = await taille(() => toucher(page, TITRE));
-  await posee(page);
-  const sort = await taille(() => page.keyboard.press('Enter'));
-  for (const [nom, r] of [
-    ['entrer', entre],
-    ['sortir', sort],
-  ] as const) {
-    // la taille change (36 → 30 en entrant : la règle du §2.8, un choix ouvert) ; la taille VUE passe par des valeurs intermédiaires
-    expect(Math.abs(r.f1 - r.f0), `${nom} : la taille change`).toBeGreaterThan(1);
-    // la mise à l'échelle a couru ; et, quand les images sont courtes (34 ms au plus : hors du Mac une image dure 0,7 s), la taille VUE passe
-    // par des valeurs intermédiaires — jamais d'un coup
-    expect(
-      r.vues.some((x) => x.anim) || r.lancees > 0,
-      `${nom} : la taille change par sa mise à l’échelle (${JSON.stringify(r.vues.slice(0, 20).map((x) => x.v))} ; images ${JSON.stringify(r.vues.slice(0, 20).map((x, i) => (i ? Math.round(x.t - r.vues[i - 1]!.t) : 0)))} ms ; lancées ${String(r.lancees)})`,
-    ).toBe(true);
-    const fen = r.vues.filter((x) => x.anim);
-    const longues = r.vues.some((x, i) => i > 0 && x.anim && x.t - r.vues[i - 1]!.t > 34);
-    const entre2 = r.vues.filter((x) => x.v > Math.min(r.f0, r.f1) + 0.3 && x.v < Math.max(r.f0, r.f1) - 0.3);
-    if (!longues && fen.length >= 3)
+    const entre = await taille(() => toucher(page, TITRE));
+    await posee(page);
+    const sort = await taille(() => page.keyboard.press('Enter'));
+    for (const [nom, r] of [
+      ['entrer', entre],
+      ['sortir', sort],
+    ] as const) {
+      // la taille change (36 → 30 en entrant : la règle du §2.8, un choix ouvert) ; la taille VUE passe par des valeurs intermédiaires
+      expect(Math.abs(r.f1 - r.f0), `${nom} : la taille change`).toBeGreaterThan(1);
+      // la mise à l'échelle a couru ; et, quand les images sont courtes (34 ms au plus : hors du Mac une image dure 0,7 s), la taille VUE passe
+      // par des valeurs intermédiaires — jamais d'un coup
       expect(
-        entre2.length,
-        `${nom} : des tailles vues entre ${String(r.f0)} et ${String(r.f1)} (${JSON.stringify(r.vues.slice(0, 30).map((x) => x.v))})`,
-      ).toBeGreaterThanOrEqual(3);
-  }
-});
+        r.vues.some((x) => x.anim) || r.lancees > 0,
+        `${nom} : la taille change par sa mise à l’échelle (${JSON.stringify(r.vues.slice(0, 20).map((x) => x.v))} ; images ${JSON.stringify(r.vues.slice(0, 20).map((x, i) => (i ? Math.round(x.t - r.vues[i - 1]!.t) : 0)))} ms ; lancées ${String(r.lancees)})`,
+      ).toBe(true);
+      const fen = r.vues.filter((x) => x.anim);
+      const longues = r.vues.some((x, i) => i > 0 && x.anim && x.t - r.vues[i - 1]!.t > 34);
+      const entre2 = r.vues.filter((x) => x.v > Math.min(r.f0, r.f1) + 0.3 && x.v < Math.max(r.f0, r.f1) - 0.3);
+      if (!longues && fen.length >= 3)
+        expect(
+          entre2.length,
+          `${nom} : des tailles vues entre ${String(r.f0)} et ${String(r.f1)} (${JSON.stringify(r.vues.slice(0, 30).map((x) => x.v))})`,
+        ).toBeGreaterThanOrEqual(3);
+    }
+  },
+);
 
 // ── redteam_moi_douceur, redteam_premiere, redteam_exemple_retour, redteam_retours (les places de la page +), redteam_secs2 — lot-V200-DOUCEUR
 //    (C-271, C-269, C-274, C-279, C-282 : « l'encart en pointillés reste en place ; l'ancien texte se détrace ; l'encart s'adapte en douceur à la

@@ -422,6 +422,16 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 | releve-moodboard | compare au moodboard d'août (archive) ; la référence est désormais le prototype (`reference-v205`) |
 | releve-moodboard-H | idem (juge du portage d'août, LOT 0) |
 
+## La porte d'installation (Tom, 15 déc. 2026, nuit)
+
+**Rien ne s'installe sur l'iPhone sans `npm run porte` verte, sur le Mac** (`promi/outils/porte.sh`) : vérifier (jetons, types, lint, format, unitaires),
+construire (l'état du banc embarqué, comme la CI), tout le rendu au pixel à 4 ouvriers (gestes réels, `@duree` et `@dette` compris : sur le Mac ils sont
+jugés), le banc de rendu, toutes les sondes (4 parts à la fois) ; aucun rejeu ; la charge du Mac lue avant (au-delà de 8 : elle attend 10 min, puis
+s'arrête). Résultat et durée de chaque étape : `promi/porte-resultats/` ; ils figurent dans chaque rapport. Sur le Mac, une perte de contexte WebGL est
+une erreur. **La CI de GitHub tourne à côté et ne bloque plus l'installation** : lue après, ses rouges sont traités au lot suivant et listés en tête du
+rapport. Les tests de DURÉE (`@duree` : « recadrer », « l'aide touchée tôt », « l'Aura préparée d'avance », « la taille de la phrase change en douceur »)
+sont jugés sur le Mac seulement ; sur la CI, ils tournent dans le job non bloquant.
+
 ## La tâche « dette » de la CI (Tom, 15 déc. 2026)
 
 Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
@@ -441,6 +451,7 @@ test comparait deux lancements ; il compare maintenant l'ouvrier et le repli sur
 
 ## Le lot moteur futur (moteur de la Pelote et de la Toile : on n'y touche pas d'ici là)
 - **Tom, 14 déc. 2026 — inscrits au lot moteur, on n'y touche pas d'ici là** : C-377 (au rechargement, le moteur déplace encore une dalle de 0,8 à 3,5 pt ; le diff mesuré à 0 pt, une « épingle » dans `sync`, `plantOne`, `relax`, `_tireFin`, est gardé : `promi/moteur-futur/C-377-epingle.diff`) ; C-381 (sous Esquille, l'appui long attrape la dalle par sa cellule, pas par l'éclat qu'on voit) ; C-241 ; C-262 ; C-338 ; C-366.
+- **Tom, 15 déc. 2026, nuit — inscrit au lot moteur, on n'y touche pas** : C-385 (`glDispo` de pelote-moteur.js ouvre un contexte WebGL 2 d'essai, sur un canevas jeté, et ne le rend jamais : deux contextes par page dès l'Aura au lieu d'un).
 - C-338 : le secours au processeur de la Pelote garde la composition d'avant v202a (exception acceptée par le chef de chantier, 29 nov. 2026, bornée :
   seulement si WebGL 2 est absent ; le relevé dit lequel peint).
 - Déjà reportés : C-175, C-241, C-272 (Q573, Q575, Q577, Q580).

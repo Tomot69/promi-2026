@@ -25,7 +25,8 @@
     "storekit": "node outils/storekit-engendrer.ts",
     "verifier": "npm run jetons:verifie && npm run types && npm run lint && npm run format:verifie && npm test",
     "embarquer": "node outils/embarquer-etat.ts",
-    "sondes": "node outils/sondes.ts"
+    "sondes": "node outils/sondes.ts",
+    "porte": "sh outils/porte.sh"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

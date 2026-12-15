@@ -12,3 +12,4 @@ android/app/build/
 src/donnees/etat-embarque.json
 *.xcuserstate
 xcuserdata/
+porte-resultats/

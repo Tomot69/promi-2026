@@ -111,7 +111,8 @@ async function ouvrirEcran(
     // la chauffe (5d8e72d), et le 15 (1c27483) ; une perte provoquée par le script (WEBGL_lose_context) n'écrit rien dans la console. L'app s'en
     // remet : aura-risques « R6 » (la Pelote se redessine, un seul canevas). La perte est notée, en clair, dans le rapport du test ; jamais comptée
     // comme une erreur de l'app ; toute autre ligne d'erreur reste comptée
-    if (m.type() === 'error' && m.text() === 'WebGL: context lost.') {
+    // (Tom, 15 déc., nuit : « accepté sur la CI seulement ; sur le Mac, zéro perte sur toute la porte, sinon rouge »)
+    if (process.env['CI'] && m.type() === 'error' && m.text() === 'WebGL: context lost.') {
       console.log(`C-378 : perte de contexte WebGL par WebKit (${page.url()})`);
       return;
     }

@@ -430,11 +430,10 @@ test('la barre : chaque entrée demande son écran sur toute sa zone ; le + ouvr
   }
 });
 
-// LA DETTE (15 déc. 2026, CI de d43b902) : rouge puis vert au rejeu — à la première tentative de la tranche 1, avec deux autres tests de durée de la même
-// tranche, tous verts au rejeu ; cause non prouvée (probable : la machine de la CI lente au départ de la tranche). Le job « dette ». CHANTIERS C-378
+// @duree (Tom, 15 déc. 2026, nuit) : un test de DURÉE — jugé sur le Mac, dans la porte (`npm run porte`) ; sur la CI noté, pas jugé (le job « dette »)
 test(
   'le symbole « recadrer » naît quand la main bouge la vue, part après 4 s sans toucher, et recadre',
-  { tag: '@dette' },
+  { tag: '@duree' },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await vraieApp(page, stockage());

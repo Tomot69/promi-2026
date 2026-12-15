@@ -1,0 +1,67 @@
+#!/bin/sh
+# LA PORTE D'INSTALLATION (Tom, 15 déc. 2026, nuit : « une passe complète sur le Mac, où tu es seul ») — rien ne s'installe sur l'iPhone sans elle verte.
+# Dans l'ordre : vérifier (jetons, types, lint, format, unitaires) · construire (avec l'état du banc embarqué, comme la CI) · TOUT le rendu au pixel
+# (les tests au geste réel, les tests de durée @duree et la dette @dette compris : sur le Mac ils sont jugés) · le banc de rendu · TOUTES les sondes
+# (quatre parts à la fois). Aucun rejeu : un rouge est rouge. Sur le Mac, une perte de contexte WebGL est une erreur (socle-2 ne la note que sur la CI).
+# La charge du Mac est lue avant : au-delà de 8, la porte attend (10 min au plus), puis s'arrête et le dit.
+# Le résultat (chaque étape, sa durée, VERT ou ROUGE) : porte-resultats/porte-<date>.log ; le détail : .detail à côté.
+#   npm run porte
+set -u
+cd "$(dirname "$0")/.." || exit 2
+D=porte-resultats
+mkdir -p "$D"
+J="$D/porte-$(date +%Y-%m-%d-%H%M).log"
+: > "$J"
+dire() { echo "$*" | tee -a "$J"; }
+charge() { sysctl -n vm.loadavg | awk '{print $2}'; }
+attendu=0
+while [ "$(charge | awk '{print ($1 > 8)}')" = 1 ]; do
+  [ "$attendu" -ge 600 ] && { dire "charge du Mac $(charge) au-delà de 8 depuis 10 min : porte NON PASSÉE"; exit 3; }
+  sleep 30
+  attendu=$((attendu + 30))
+done
+dire "porte · $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' + modifs') · $(date '+%d/%m %H:%M') · charge $(charge)"
+T0=$(date +%s)
+rouge=0
+etape() {
+  nom=$1
+  shift
+  t=$(date +%s)
+  echo "── $nom" >> "$J.detail"
+  "$@" >> "$J.detail" 2>&1
+  r=$?
+  [ $r = 0 ] && v=VERT || { v=ROUGE; rouge=1; }
+  dire "$nom : $v ($(( ($(date +%s) - t) / 60 )) min $(( ($(date +%s) - t) % 60 )) s, charge $(charge))"
+}
+# l'état embarqué : celui du banc (comme la CI), celui d'avant remis à la fin
+E=src/donnees/etat-embarque.json
+[ -f "$E" ] && cp "$E" "$D/.etat-embarque-avant.json"
+etape "vérifier (jetons, types, lint, format, unitaires)" npm run verifier
+node outils/embarquer-etat.ts ../banc-etats/etat-25.json >> "$J.detail" 2>&1
+etape "construire" npm run construire
+etape "rendu au pixel, tout (gestes réels, @duree, @dette compris), 4 ouvriers" \
+  npx playwright test --grep-invert "banc_rendu porté" --workers=4 --retries=0
+etape "banc de rendu" npx playwright test tests/rendu/banc-rendu.spec.ts --workers=1 --retries=0
+# toutes les sondes, en quatre parts à la fois — les deux serveurs démarrés ici, une fois (quatre parts qui les démarrent ensemble se les disputent)
+t=$(date +%s)
+npx vite preview --port 5180 --strictPort >> "$J.detail" 2>&1 &
+SV1=$!
+python3 -m http.server 8753 --bind 127.0.0.1 --directory .. >> "$J.detail" 2>&1 &
+SV2=$!
+n=0
+until curl -s -o /dev/null http://127.0.0.1:5180/ && curl -s -o /dev/null http://127.0.0.1:8753/app.html; do sleep 1; n=$((n + 1)); [ $n -ge 60 ] && break; done
+P=""
+for k in 1 2 3 4; do
+  node outils/sondes.ts --part=$k/4 > "$J.sondes-$k" 2>&1 &
+  P="$P $!"
+done
+s=0
+for p in $P; do wait "$p" || s=1; done
+for k in 1 2 3 4; do tail -1 "$J.sondes-$k" >> "$J.detail"; done
+kill "$SV1" "$SV2" 2>/dev/null
+for q in 5180 8753; do kill $(lsof -nP -iTCP:$q -sTCP:LISTEN -t) 2>/dev/null; done   # (npx laisse son enfant)
+[ $s = 0 ] && v=VERT || { v=ROUGE; rouge=1; }
+dire "sondes, toutes (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées)"
+[ -f "$D/.etat-embarque-avant.json" ] && mv "$D/.etat-embarque-avant.json" "$E"
+dire "PORTE $([ $rouge = 0 ] && echo VERTE || echo ROUGE) — $(( ($(date +%s) - T0) / 60 )) min"
+exit $rouge

@@ -70,7 +70,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté|@dette"
+        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté|@dette|@duree"
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
@@ -114,7 +114,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: la dette — les instables sans cause nommée (non bloquants)
-        run: npx playwright test --grep "@dette" --pass-with-no-tests
+        run: npx playwright test --grep "@dette|@duree" --pass-with-no-tests
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
