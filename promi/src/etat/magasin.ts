@@ -35,6 +35,8 @@ export interface Actions {
   finirOnboarding(): void;
   /** « Garder ta Toile » (la fin de l'onboarding) : le choix noté — Apple, Google (demandés : la connexion vient avec la Synchro, 1.1) ou « Plus tard » */
   noterCompte(k: 'apple' | 'google' | null): void;
+  /** le guide de fin de parcours : « studio » tant qu'il n'a pas été vu (il reprend au lancement suivant), « 1 » ensuite */
+  noterGuide(v: string): void;
   /** le moteur a choisi la place d'une dalle (il la note lui-même, _placeNote) : elle est gardée */
   noterPlaces(
     places: Array<{ id: number; place: Place | undefined; dalle?: CouleurDalle | undefined }>,
@@ -272,6 +274,10 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     finirOnboarding() {
       if (e.autres['promi_onb'] === '1' && e.autres['ob_fini'] === '1') return;
       valider('finirOnboarding', { ...e, autres: { ...e.autres, promi_onb: '1', ob_fini: '1' } });
+    },
+    noterGuide(v) {
+      if (e.autres['promi_guide'] === v) return;
+      valider('noterGuide', { ...e, autres: { ...e.autres, promi_guide: v } });
     },
     noterCompte(k) {
       const v = k ? `demande-${k}` : (e.autres['promi_compte'] ?? 'plus-tard');

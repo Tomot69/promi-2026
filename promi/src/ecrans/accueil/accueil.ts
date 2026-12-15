@@ -51,6 +51,8 @@ export interface Accueil {
   plateau: HTMLElement;
   barre: HTMLElement;
   choix: HTMLElement;
+  /** le menu des trois natures, ouvert comme par le toucher du + (le guide, v165) */
+  ouvrirMenu(): void;
   recadre: HTMLElement;
   /** l'état du symbole « recadrer », et depuis combien de ms la vue n'a pas bougé ni le doigt touché (pour les tests ; `_recadreEtat` du prototype) */
   etatRecadre(): { etat: string; depuis: number; remises: Array<{ t: number; pourquoi: string }> };
@@ -406,6 +408,9 @@ export function monterAccueil(facade: Facade, magasin: Magasin, nav: Navigation)
     barre,
     choix,
     recadre,
+    ouvrirMenu: () => {
+      if (!choix.classList.contains('ouvert')) ouvreMenu();
+    },
     etatRecadre: () => ({ etat, depuis: Math.round(h.maintenant() - tDernier), remises: remises.slice() }),
     detruire() {
       desabonne();

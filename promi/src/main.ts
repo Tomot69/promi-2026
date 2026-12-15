@@ -12,6 +12,7 @@ import { creerMagasin } from './etat/magasin.ts';
 import { minuit } from './metier/relecture.ts';
 import { CLE_BAC, CLE_ETAT, stockageLocal } from './donnees/stockage.ts';
 import { premierLancement } from './metier/premier-lancement.ts';
+import { monterGuide, type Guide } from './ecrans/guide/guide.ts';
 import { monterOnboarding, type Onboarding } from './ecrans/onboarding/onboarding.ts';
 import { creerFacade } from './moteur/facade.ts';
 import { synchroLocale } from './synchro/synchro.ts';
@@ -85,6 +86,7 @@ let aideAura: AideAura | null = null;
 let partager: Partager | null = null;
 let studio: Studio | null = null;
 let onboarding: Onboarding | null = null;
+let guide: Guide | undefined;
 
 /**
  * LE REPOS (R1, C-350) : l'accueil seul à l'écran, aucun doigt ni touche depuis 900 ms, rien qui s'anime (ni par l'horloge, ni par une transition)
@@ -114,6 +116,7 @@ function repos(): boolean {
   const seul =
     !document.hidden &&
     !onboarding?.actif() &&
+    !guide?.actif() &&
     ![index, fil, personne, aura, aideAura, partager, studio].some((e) => e?.ouvert()) &&
     ['detailPoster', 'createSheet'].every((i) => document.getElementById(i)?.hidden !== false);
   const anime =
@@ -189,7 +192,53 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       () => ramage && repos() && (q.get('banc') != null || !!aura?.pelote().avance().prete),
     );
     fiche = monterFiche(facade, magasin, nav);
-    if (onb) onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => undefined);
+    // le guide de fin de parcours (lot 9, étape 3) : l'onboarding fini l'appelle ; il reprend au lancement s'il n'a pas été vu (« studio ») ; `?guide=1`
+    const ac = accueil;
+    const st = studio;
+    guide = monterGuide(facade.appareil(), facade, magasin, nav, {
+      ecran: () => {
+        if (onboarding?.actif()) return 'onboarding';
+        const ouvert = (
+          [
+            ['index', index],
+            ['fil', fil],
+            ['personne', personne],
+            ['aura', aura],
+            ['aideAura', aideAura],
+            ['partager', partager],
+            ['studio', studio],
+          ] as const
+        ).find(([, e]) => e?.ouvert());
+        if (ouvert) return ouvert[0];
+        return ['detailPoster', 'createSheet'].find((i) => document.getElementById(i)?.hidden === false) ?? '';
+      },
+      doigts: () => doigts.size,
+      menuOuvert: () => ac.choix.classList.contains('ouvert'),
+      ouvrirMenu: () => {
+        ac.ouvrirMenu();
+      },
+      studioOuvert: () => st.ouvert(),
+      studioSorti: () => document.getElementById('studioScreen')?.hidden !== false,
+      pagePlusVue: () => document.getElementById('createSheet')?.hidden === false,
+      partagerVu: () => document.getElementById('shareScreen')?.hidden === false,
+    });
+    const g = guide;
+    if (onb)
+      onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => {
+        g.attend();
+      });
+    else if (q.get('guide') === '1')
+      h.minuteur(() => {
+        g.attend(true);
+      }, 1500);
+    else if (
+      q.get('banc') == null &&
+      magasin.etat().autres['promi_guide'] === 'studio' &&
+      magasin.etat().autres['promi_onb'] === '1'
+    )
+      h.minuteur(() => {
+        g.attend(true);
+      }, 1200);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
   }
@@ -213,6 +262,7 @@ if (q.get('banc') != null) {
     pagePlus: () => pagePlus,
     fiche: () => fiche,
     onboarding: () => onboarding,
+    guide: () => guide ?? null,
     index: () => index,
     fil: () => fil,
     personne: () => personne,

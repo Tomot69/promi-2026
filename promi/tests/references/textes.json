@@ -234,6 +234,12 @@
     "un groupe, un projet",
     "à quelqu’un, ou à toi"
   ],
+  "src/textes/guide.ts": [
+    "Choisis d’abord le monde qui te ressemble, au Studio.",
+    "Le reste s’explore à ton rythme !",
+    "Promi, Chiche ou Cercle : tout commence par ce +.",
+    "Étoffe ta Toile, et partage-la !"
+  ],
   "src/textes/onboarding.ts": [
     " planté !",
     ", c’est ta parole donnée.",

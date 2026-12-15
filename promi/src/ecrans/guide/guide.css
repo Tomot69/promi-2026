@@ -1,0 +1,101 @@
+/* LE GUIDE DE FIN DE PARCOURS (le prototype : `lot-V141-GUIDE-css`, v146 → v169b) — des flaques : un canevas montre l'accueil flouté à l'avance là où il
+   y a de l'eau ; la zone nette est un trou dans l'eau, par où l'on voit l'accueil vrai. Aucune transition, aucune animation CSS (A2) — sauf la flèche,
+   qui clignote comme le I de PROMI (exception nommée, v167). */
+#device #guide {
+  position: absolute;
+  inset: 0;
+  z-index: 69; /* SOUS les écrans : le Studio s'ouvre par-dessus */
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+#device.guide-menu #accChoix {
+  z-index: 70 !important; /* v170d (C-203) : le menu des natures s'ouvre par-dessus le flou du guide */
+}
+#device #guideEau,
+#device #guideFleche {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #device #guide #guideFleche.clignote {
+    animation: promiBlink 1.15s steps(1, end) infinite !important;
+  }
+}
+#device #guidePhrase {
+  position: absolute;
+  left: calc(var(--marge-g) + 6px);
+  width: calc(var(--l-contenu) - 12px);
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  /* v148 (C-145) : en gras, 29 pt, interligne 42 (l'échelle de l'onboarding et du guide) */
+  font-family: var(--f-texte);
+  font-weight: 700;
+  font-size: 29px;
+  line-height: 42px;
+  color: var(--c-creme95);
+  -webkit-text-fill-color: var(--c-creme95);
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#device.light #guidePhrase {
+  color: var(--c-mauve12);
+  -webkit-text-fill-color: var(--c-mauve12);
+}
+#device #guidePhrase .gd-cle {
+  font-family: var(--f-marque);
+  font-weight: 400;
+  font-size: 29px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-style: normal;
+}
+#device.light #guidePhrase .gd-cle {
+  color: var(--c-cobalt50);
+  -webkit-text-fill-color: var(--c-cobalt50);
+}
+/* v149 (C-145) : « Studio » × 1,11 (29 → 32,2 pt) */
+#device #guidePhrase .gd-cle.gd-studio {
+  font-size: calc(29px * 1.11);
+}
+#device #guidePhrase .gd-nat {
+  font-style: normal;
+}
+#device #guidePhrase .gd-l {
+  font-style: normal;
+  font-family: inherit;
+  font-size: inherit;
+}
+/* v166 (C-203 §3.1) : le « À » de PromiLate, composé — la lettre, l'apostrophe de PromiLate retournée en accent grave (le prototype : v35) */
+#device #guidePhrase .gd-agr {
+  position: relative;
+  display: inline-block;
+  text-transform: none;
+}
+#device #guidePhrase .gd-grave {
+  position: absolute;
+  left: 50%;
+  top: -0.06em;
+  transform: translateX(-70%) scaleX(-1);
+  line-height: 1;
+  text-transform: none;
+  pointer-events: none;
+}
+#device #guide,
+#device #guide * {
+  transition: none;
+}
+#device #guide *:not(#guideFleche) {
+  animation: none;
+}

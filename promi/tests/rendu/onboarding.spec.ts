@@ -347,6 +347,14 @@ test('le premier Promi : lâché avant la moitié rien n’est planté ; tracé 
     await pg.touchscreen.tap(...t);
     const vu = await guet;
     expect(vu.chrome, 'le plateau et la barre arrivent en glissant (jamais d’un coup)').toBe(true);
+    // étape 3 : le guide part au calme, après l'arrivée sur l'accueil (C-268)
+    await pg.waitForFunction(
+      `${P_}.guide()?.etat().etat === 'studio' || ${P_}.guide()?.etat().etat === 'couvre'`,
+      undefined,
+      {
+        timeout: 8000,
+      },
+    );
     const r = (await pg.evaluate(`(() => { const e = ${P_}.magasin.etat(); const p = e.paroles[e.paroles.length - 1];
       return { n: e.paroles.length, titre: p.title, who: p.who, statut: p.status, prenom: e.utilisateur.prenom, onb: e.autres.promi_onb, fini: e.autres.ob_fini, compte: e.autres.promi_compte,
         chrome: getComputedStyle(document.getElementById('accBarre')).visibility, toile: window.Toile_graines ? 1 : 1 }; })()`)) as Record<

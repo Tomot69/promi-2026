@@ -346,7 +346,7 @@ de 2b** : la dalle posée, l'accueil reparaît en flaques. **2c (14 déc., soir)
 l'écran, les voisines partent dessous, puis l'accueil s'ouvre en flaques (C-141 ⑤). **2d (15 déc.)** : « Garder ta Toile » — le bloc final recouvert en
 flaques par la Toile, le panneau naît en flaques (identique au prototype au pixel) ; Apple, Google (demandés, notés : la connexion vient avec la Synchro, 1.1)
 ou « Plus tard » ; puis la Toile couvre l'écran, les voisines partent dessous, l'image s'ouvre en flaques et le plateau et la barre arrivent en glissant
-(v147). **Pas encore** : le guide (étape 3) ; le texte du rejeu (C-159, sans objet : l'onboarding ne paraît qu'au premier lancement). Juges : `promi/JUGES-TESTS.md`,
+(v147). **3 (15 déc.)** : le guide de fin de parcours — l'accueil flouté à l'avance, la couverture en flaques, la phrase du Studio (identique au prototype au pixel), la zone nette et la flèche ; le Studio obligatoire (C-277), le + au Studio sorti (C-172), le menu, la clôture et Partager facultatif, la phrase 2, la fin ; le verrou `promi_guide`. **Pas encore** : la préparation d'avance des phrases (v170d, C-203), quatre juges du guide ; le texte du rejeu (C-159, sans objet : l'onboarding ne paraît qu'au premier lancement). Juges : `promi/JUGES-TESTS.md`,
 « Lot 9, étape 2a ». Écart du prototype rapporté : C-382.
 
 ---

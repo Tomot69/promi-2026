@@ -810,3 +810,16 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 - redteam_onboarding (le compte), redteam_transitions_onb (C-141 ⑤) → « “Garder ta Toile”, comme le prototype » (le panneau au pixel, clair et sombre, ses mots) ;
   sonde `onb-compte-place`. Le premier Promi va jusqu'à « Plus tard » : le choix noté (`promi_compte`), puis le plateau et la barre arrivent en glissant
   (v147) ; sonde `onb-sortie-seche`. La matrice des tailles porte le panneau (`onb-plante-taille`).
+
+### Lot 9, étape 3 (15 déc. 2026) — le guide de fin de parcours
+
+`tests/rendu/guide.spec.ts` :
+
+- redteam_guide, redteam_couleurs_exactes (C-204), redteam_guide_fleche (C-205) → « le guide, comme le prototype » (la phrase du Studio au pixel, sa place,
+  la flèche sous le même angle ; clair et sombre) ; sonde `guide-phrase-place`.
+- redteam_guide_conditions (C-277), redteam_ordre_guide (C-146), redteam_guide_studio (C-172), redteam_guide_cloture (C-203), redteam_passages → « le parcours
+  du guide » (la couverture, le rappel, le Studio par-dessus, le + au Studio sorti, le menu, la clôture, la phrase 2, la fin, le verrou) ; sonde `guide-verrou`.
+- redteam_guide_calme (C-268) → le premier Promi de `onboarding.spec.ts` va jusqu'au guide.
+- Non reliés encore : redteam_guide_fond (C-166 : le fond refait après le Studio — porté, `majFlou`, non jugé), redteam_guide_rafale (C-284), redteam_cloture_delai
+  (les délais de la clôture), redteam_guide_retour, redteam_guide_phrase (la phrase préparée d'avance — non portée : le tracé part sans préparation).
+
