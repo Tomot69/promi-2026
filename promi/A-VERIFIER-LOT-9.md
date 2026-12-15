@@ -1,18 +1,17 @@
-# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9, étape 2c (l'onboarding jusqu'à « Promi planté ! »), sur l'iPhone, dans « Promi bac »
+# TOM PEUT UTILISER L'APP 5 MINUTES — le lot 9 : le compte et le guide, dans « Promi bac » (version fd82de8)
 
-**Deux apps sur ton téléphone** : « Promi » (la tienne, tes données intactes) et « Promi bac » (le bac à sable : il repart de zéro à chaque lancement,
-l'onboarding s'y rejoue depuis le début). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
-⚠ **Pas encore dans cette version** : le compte (« Garder ta Toile ») et le guide (le Studio, le +, Partager) — ils viennent à l'installation suivante.
-Pour l'instant, après « Promi planté ! », le quatrième toucher te ramène à l'accueil.
+**Deux apps** : « Promi » (la tienne, tes données intactes) et « Promi bac » (il repart de zéro à chaque lancement : l'onboarding, le compte et le
+guide s'y rejouent depuis le début). Pour chaque point : **tenu**, **non tenu** ou **non vu**.
 
-1. **Ton prénom et son clavier** — ouvre « Promi bac » : la Toile se découvre en flaques, puis « PROMI » et « Toi, c'est [ton prénom] ? » s'écrivent.
-   Touche la phrase : le clavier s'ouvre au premier toucher ; tape : « ton prénom » part en s'effaçant, ta lettre paraît tout de suite. Retour.
-2. **La parole** — « [Prénom], donc. », « Quid d’un Promi à toi-même ? » et « Je me promets de … » s'écrivent l'un après l'autre. Écris une parole :
-   pendant la frappe, ni trait ni « trace pour planter » ; ferme le clavier : le trait naît en flaques, le départ orange clignote avec le I.
-3. **Le premier trait** — lâche avant la moitié : il revient, rien n'est planté. Trace jusqu'au milieu : ta dalle naît sous ton doigt et vole à sa place,
-   en bas de la Toile.
-4. **« Promi planté ! » au toucher** — le titre seul d'abord ; chaque toucher fait venir le paragraphe suivant (« Ton premier Promi… », puis Primo, Deuxio,
-   Tertio, puis « Tout le monde promet. Toi, tu tiens parole. » et « La suite t’appartient. ») : le texte remonte, ta dalle et ses voisines descendent.
-   Rien ne paraît d'un coup ; rien ne recouvre les dalles.
-5. **L'arrivée sur l'accueil** — un quatrième toucher : la Toile couvre l'écran, les voisines partent, l'accueil s'ouvre en flaques avec ta dalle. Puis
-   ferme « Promi bac » et ouvre « Promi » : tes 6 paroles et tes 2 Cercles sont là, ni onboarding ni guide.
+1. **Les flous (l'écart de la Toile)** — ouvre « Promi bac » : sur « Toi, c'est … ? », la matière s'écarte de la phrase et s'estompe autour d'elle,
+   comme dans le prototype. ⚠ Pas encore à la page de la parole (« Je me promets de … ») : le prototype l'y fait aussi — écart nommé (C-383).
+2. **Le compte** — après les paragraphes de « Promi planté ! », la page se recouvre en flaques de la Toile, puis « Garder ta Toile » naît en flaques
+   en bas de l'écran ; touche « Plus tard » : le panneau se recouvre, l'écran s'ouvre en flaques sur l'accueil, le haut et la barre arrivent en
+   glissant.
+3. **Le guide, le Studio** — sur l'accueil, l'eau floute tout en flaques sauf le Studio ; la phrase s'écrit, la flèche orange clignote avec le I.
+   Touche ailleurs : la phrase se redit. Touche le Studio, choisis ou non un monde, ferme-le : la zone nette passe au +.
+4. **Le +, puis Partager (facultatif)** — touche le + : les trois natures s'ouvrent par-dessus le flou. Touche à côté, ou plante une parole puis
+   reviens : « Étoffe ta Toile, et partage-la ! » ; ouvre Partager ou touche ailleurs (les deux mènent à la suite), puis « Le reste s'explore à ton
+   rythme ! » ; un toucher ou trois secondes, et les flaques se vident.
+5. **Aucun gel au premier lancement** — juste après l'installation, le premier lancement de « Promi bac » ne doit geler à aucun moment de
+   l'onboarding (la carte graphique se prépare avant la première image). Puis ouvre « Promi » : tes 6 paroles et tes 2 Cercles, ni onboarding ni guide.
