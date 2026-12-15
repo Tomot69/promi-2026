@@ -425,8 +425,9 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 ## La tâche « dette » de la CI (Tom, 15 déc. 2026)
 
 Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
-en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. Aujourd'hui : **le risque 7 du partage** (l'image par
-l'ouvrier et par le repli : deux empreintes sur la CI du 14 déc. ; non reproduit en local, 15 déc.).
+en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. **Aujourd'hui : vide.** Le risque 7 du partage en est
+sorti le 15 déc. (2 h) : sa cause est nommée — le dessin de la Toile varie d'un niveau sur quelques bords d'un lancement à l'autre, sous charge, et le
+test comparait deux lancements ; il compare maintenant l'ouvrier et le repli sur le même canevas (CHANTIERS, C-378).
 
 ## La dette (écarts du prototype acceptés, rien à coder)
 - **Tom, 14 déc. 2026 — C-379** : dans le prototype, un Cercle neuf ne reçoit sa place gardée qu'au lancement suivant (`promi_nueplace` n'est écrit qu'à la relecture) ; la vraie app fait de même. Rien à coder.

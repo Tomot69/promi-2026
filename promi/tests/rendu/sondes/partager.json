@@ -108,5 +108,10 @@
     "nom": "partage-apercu-perime",
     "test": "l’image partagée est l’aperçu au moment du partage — toile, ouvert pendant que la Toile frémit (Tom, 15 déc. 2026)",
     "defaut": "l'app ne voit plus la Toile bouger : l'aperçu peint pendant le frémissement n'est pas refait, l'image partagée ne l'est plus"
+  },
+  {
+    "nom": "partage-ouvrier-pixels",
+    "test": "risque 7 du lot 6c",
+    "defaut": "l'ouvrier encode une autre image que le canevas (retournée) : ses pixels ne sont plus ceux du repli"
   }
 ]
