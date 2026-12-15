@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 /** les appels dont les arguments ne s'affichent jamais */
 const MUETS =
-  /^(noter\w*|relever|.*matchMedia|Error|TypeError|RangeError|console\.\w+|.*querySelector(All)?|.*getElementById|.*closest|.*matches|.*classList\.\w+|.*setProperty|.*removeProperty|.*getPropertyValue|.*setAttribute|.*getAttribute|.*hasAttribute|.*removeAttribute|.*addEventListener|.*removeEventListener|.*dispatchEvent|.*getContext|.*createElement(NS)?|.*toBlob|.*convertToBlob|.*getItem|.*setItem|.*removeItem|.*animate|import|require|.*attachShadow|.*createImageBitmap|.*postMessage|.*fetch)$/;
+  /^(noter\w*|relever\w*|.*matchMedia|Error|TypeError|RangeError|console\.\w+|.*querySelector(All)?|.*getElementById|.*closest|.*matches|.*classList\.\w+|.*setProperty|.*removeProperty|.*getPropertyValue|.*setAttribute|.*getAttribute|.*hasAttribute|.*removeAttribute|.*addEventListener|.*removeEventListener|.*dispatchEvent|.*getContext|.*createElement(NS)?|.*toBlob|.*convertToBlob|.*getItem|.*setItem|.*removeItem|.*animate|import|require|.*attachShadow|.*createImageBitmap|.*postMessage|.*fetch)$/;
 const PAS_TEXTE = [
   /[{};]\s*$|^\s*[.#@:[]|\bvar\(--|\brgba?\(|\b\d+(\.\d+)?(px|ms|s|deg|%|em|rem|vh|vw)\b|^#[0-9a-f]{3,8}$/i,
   /^[\w.$/-]*$/, // un identifiant, une classe, un chemin, un nombre
