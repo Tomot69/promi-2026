@@ -238,3 +238,54 @@ test('au retour du Studio, le fond flouté du guide est la Toile réelle : un au
     await c.close();
   }
 });
+
+test('une seule phrase du guide à la fois : une rafale de touchers à l’étape du + ne garde qu’un toucher pendant la transition (comme le prototype), ne saute aucune étape, et deux phrases ne sont jamais visibles ensemble (C-284)', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const pg = await c.newPage();
+  try {
+    await vraieApp(pg, { promi_theme: 'light' }, undefined, '&guide=1');
+    await ouvert(pg);
+    // jusqu'à l'étape du + (le Studio ouvert puis refermé)
+    await toucher(pg, '#guideCible');
+    await attendre(pg, `document.getElementById('studioScreen').hidden === false`);
+    await pg.waitForTimeout(1000);
+    await pg.evaluate(`${P_}.studio().fermer()`);
+    await attendre(pg, `${G}.etat().etat === 'plus' && ${G}.etat().net === 1 && !window.TraceLettres.actif()`);
+    await pg.waitForTimeout(400);
+    // la sonde : la phrase neuve paraît pendant que l'ancienne se détrace (elle n'attend plus son départ)
+    if (sonde('guide-rafale'))
+      await pg.evaluate(() => {
+        new MutationObserver(() => {
+          const p = document.getElementById('guidePhrase');
+          if (p && p.style.getPropertyValue('visibility') === 'hidden') p.style.removeProperty('visibility');
+        }).observe(document.getElementById('guide')!, { subtree: true, attributes: true, childList: true });
+      });
+    // chaque image : les phrases visibles (celle du guide, et celles qui partent en se détraçant)
+    const guet = pg.evaluate(`new Promise((ok) => { let max = 0; const t0 = performance.now(); const f = () => {
+      const L = [...document.querySelectorAll('#guidePhrase, #guide .gd-part')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getClientRects().length);
+      max = Math.max(max, L.length); if (performance.now() - t0 < 6000) requestAnimationFrame(f); else ok(max); }; f(); })`) as Promise<number>;
+    // la suite des états, sans doublon (lue dans la page, à chaque image)
+    const suite = pg.evaluate(
+      `new Promise((ok) => { const L = []; const t0 = performance.now(); const f = () => { const e = ${G}.etat().etat; if (L[L.length - 1] !== e) L.push(e); if (performance.now() - t0 < 4500) requestAnimationFrame(f); else ok(L); }; f(); })`,
+    ) as Promise<string[]>;
+    for (let i = 0; i < 6; i++) {
+      await pg.touchscreen.tap(195, 420);
+      await pg.waitForTimeout(90);
+    }
+    expect(await guet, 'jamais deux phrases visibles ensemble').toBeLessThanOrEqual(1);
+    // le prototype (lot-V141-GUIDE, touche) : le premier toucher avance ; pendant la transition, un seul toucher est gardé
+    // (g.__attend) et rejoué quand elle est finie — six touchers font deux étapes, la clôture puis la phrase 2, jamais plus
+    expect(await suite, 'aucune étape sautée, et deux au plus').toEqual([
+      'plus',
+      'vers-partage',
+      'partage',
+      'vers-reste',
+      'reste',
+    ]);
+  } finally {
+    await c.close();
+  }
+});

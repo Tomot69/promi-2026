@@ -13,5 +13,10 @@
     "nom": "guide-fond",
     "test": "au retour du Studio, le fond flouté du guide est la Toile réelle : un autre monde choisi, il est refait avant que la zone du + s’ouvre (C-166)",
     "defaut": "le guide ne voit plus la Toile changer : son fond flouté reste celui d'avant le Studio"
+  },
+  {
+    "nom": "guide-rafale",
+    "test": "une seule phrase du guide à la fois : une rafale de touchers à l’étape du + ne garde qu’un toucher pendant la transition (comme le prototype), ne saute aucune étape, et deux phrases ne sont jamais visibles ensemble (C-284)",
+    "defaut": "la phrase neuve paraît pendant que l'ancienne se détrace"
   }
 ]
