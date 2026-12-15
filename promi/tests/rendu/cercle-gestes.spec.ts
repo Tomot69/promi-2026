@@ -215,8 +215,10 @@ test('« Un mot… » d’un Cercle : écrit, envoyé — la liste et le Fil com
 test('la fiche d’un Cercle à l’échelle 0,79 (330 × 714) : chaque cote en pt est celle de 390 × 844, et Peaufiner aussi (A3)', async ({
   browser,
 }) => {
-  const COTES = `(() => [...['dAura', 'dptQui', 'dptTitre', 'dptQuand', 'dpNueeFil', 'cm5Ligne', 'nfAdd'].map((id) => document.getElementById(id)),
-      ...document.querySelectorAll('#dpNueeFil .nf-item'), ...document.querySelectorAll('#dpdCorps .np-carte, #dpdCorps .np-murs')]
+  // C-378 (15 déc. 2026, CI de c6edadd : rouge puis vert) — Peaufiner FERMÉ, ses cartes se bâtissent d'avance, à leur heure : lues à 900 ms fixes, elles
+  // étaient là dans une fenêtre et pas encore dans l'autre. Fermé, on lit la fiche ; ouvert (ses cartes posées), la fiche et Peaufiner
+  const COTES = (peauf: boolean): string => `(() => [...['dAura', 'dptQui', 'dptTitre', 'dptQuand', 'dpNueeFil', 'cm5Ligne', 'nfAdd'].map((id) => document.getElementById(id)),
+      ...document.querySelectorAll('#dpNueeFil .nf-item')${peauf ? ", ...document.querySelectorAll('#dpdCorps .np-carte, #dpdCorps .np-murs')" : ''}]
       .map((e) => (e ? (e.id || e.className) + ':' + e.offsetTop.toFixed(1) + ',' + e.offsetHeight.toFixed(1) : '—')).join(' '))()`;
   const lire = async (vue: { width: number; height: number }): Promise<string[]> => {
     const pg = await (await browser.newContext({ viewport: vue, deviceScaleFactor: 3 })).newPage();
@@ -227,15 +229,16 @@ test('la fiche d’un Cercle à l’échelle 0,79 (330 × 714) : chaque cote en 
         await pg.addStyleTag({ content: '#detailPoster .fi-fil{top:calc(var(--x,0px) + 492px)!important}' });
       await pg.evaluate(`${P_}.fiche().ouvrirCercle('n1')`);
       await pg.waitForTimeout(900);
-      const a = (await pg.evaluate(COTES)) as string;
+      const a = (await pg.evaluate(COTES(false))) as string;
       await pg.evaluate(() =>
         document.getElementById('dpdTog')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })),
       );
       await pg.evaluate(() =>
         document.getElementById('dpdTog')!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })),
       );
+      await pg.waitForFunction(() => !!document.getElementById('npMemb'), undefined, { timeout: 10000 });
       await pg.waitForTimeout(900);
-      return [a, (await pg.evaluate(COTES)) as string];
+      return [a, (await pg.evaluate(COTES(true))) as string];
     } finally {
       await pg.context().close();
     }
