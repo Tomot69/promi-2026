@@ -201,3 +201,40 @@ test('le parcours du guide : la couverture, le rappel (C-277), le Studio par-des
     await c.close();
   }
 });
+
+test('au retour du Studio, le fond flouté du guide est la Toile réelle : un autre monde choisi, il est refait avant que la zone du + s’ouvre (C-166)', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const pg = await c.newPage();
+  try {
+    await vraieApp(pg, { promi_theme: 'light' }, undefined, '&guide=1');
+    await ouvert(pg);
+    // la sonde : le guide ne voit plus la Toile changer (le monde et la lecture figés) — le fond n'est jamais refait
+    if (sonde('guide-fond'))
+      await pg.evaluate(
+        `(() => { const f = ${P_}.facade, m = f.mondeCourant(), L = f.lecture(); f.mondeCourant = () => m; f.lecture = () => L; })()`,
+      );
+    await toucher(pg, '#guideCible');
+    await attendre(pg, `document.getElementById('studioScreen').hidden === false`);
+    await pg.waitForTimeout(1200);
+    // un autre monde, au Studio
+    await pg.evaluate(`${P_}.studio().glisser(1)`);
+    await pg.waitForTimeout(2500);
+    await pg.evaluate(`${P_}.studio().fermer()`);
+    await attendre(pg, `${G}.etat().etat === 'plus' && ${G}.etat().net === 1`);
+    await pg.waitForTimeout(600);
+    const e = (await pg.evaluate(
+      `(() => { const e = ${G}.etat(), g = document.getElementById('guide'); return { sig: e.sig, flouSig: e.flouSig, refait: g.dataset.flouRefait || '0' }; })()`,
+    )) as {
+      sig: string;
+      flouSig: string;
+      refait: string;
+    };
+    expect(+e.refait, 'le fond flouté refait').toBeGreaterThanOrEqual(1);
+    expect(e.flouSig, 'il montre la Toile d’aujourd’hui (son monde, ses graines, sa vue)').toBe(e.sig);
+  } finally {
+    await c.close();
+  }
+});

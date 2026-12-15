@@ -8,5 +8,10 @@
     "nom": "guide-verrou",
     "test": "le parcours du guide : la couverture, le rappel (C-277), le Studio par-dessus, le + au Studio sorti (C-172), le menu, la clôture, la phrase 2, la fin et le verrou",
     "defaut": "le verrou du guide n'est jamais écrit : il reviendrait au lancement suivant"
+  },
+  {
+    "nom": "guide-fond",
+    "test": "au retour du Studio, le fond flouté du guide est la Toile réelle : un autre monde choisi, il est refait avant que la zone du + s’ouvre (C-166)",
+    "defaut": "le guide ne voit plus la Toile changer : son fond flouté reste celui d'avant le Studio"
   }
 ]

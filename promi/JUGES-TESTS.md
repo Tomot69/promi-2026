@@ -820,6 +820,6 @@ D1 (C-333) : `tests/unitaires/orientation.test.ts` (Info.plist, projet Xcode, An
 - redteam_guide_conditions (C-277), redteam_ordre_guide (C-146), redteam_guide_studio (C-172), redteam_guide_cloture (C-203), redteam_passages → « le parcours
   du guide » (la couverture, le rappel, le Studio par-dessus, le + au Studio sorti, le menu, la clôture, la phrase 2, la fin, le verrou) ; sonde `guide-verrou`.
 - redteam_guide_calme (C-268) → le premier Promi de `onboarding.spec.ts` va jusqu'au guide.
-- Non reliés encore : redteam_guide_fond (C-166 : le fond refait après le Studio — porté, `majFlou`, non jugé), redteam_guide_rafale (C-284), redteam_cloture_delai
+- redteam_guide_fond (C-166) → « au retour du Studio, le fond flouté du guide est la Toile réelle » ; sonde `guide-fond`.
+- Non reliés encore : redteam_guide_rafale (C-284), redteam_cloture_delai
   (les délais de la clôture), redteam_guide_retour, redteam_guide_phrase (la phrase préparée d'avance — non portée : le tracé part sans préparation).
-

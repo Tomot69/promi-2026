@@ -51,7 +51,18 @@ export interface Guide {
   /** la fin d'un premier parcours (ou « Revoir la présentation ») : le guide attend le calme */
   attend(rejeu?: boolean): void;
   actif(): boolean;
-  etat(): { etat: string; attente: boolean; vu: string; couv: number; net: number; entier: boolean; trou: Trou | null };
+  etat(): {
+    etat: string;
+    attente: boolean;
+    vu: string;
+    couv: number;
+    net: number;
+    entier: boolean;
+    trou: Trou | null;
+    /** ce que montre la Toile maintenant, et ce que montre le fond flouté (C-166 : les deux se rejoignent) */
+    sig: string;
+    flouSig: string;
+  };
 }
 
 interface Trou {
@@ -1116,6 +1127,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
       });
       CACHE = { net: net0, flou, sig: sigToile() };
       SIG0 = CA ? CA.sig : sigToile();
+      g.dataset['flouSig'] = SIG0;
       if (reduit()) {
         couv(1);
         SC.peint();
@@ -1295,6 +1307,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
         if (j0 !== jeu || !g || !SC) return;
         SC.flou = F.floute(n0, FLOU);
         SIG0 = s;
+        g.dataset['flouSig'] = s;
         g.dataset['flouRefait'] = String((+(g.dataset['flouRefait'] ?? 0) || 0) + 1);
         SC.peint();
       })
@@ -1639,6 +1652,8 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
       net: uN,
       entier: !!$('guide')?.dataset['entier'],
       trou,
+      sig: sigToile(),
+      flouSig: $('guide')?.dataset['flouSig'] ?? '',
     }),
   };
 }
