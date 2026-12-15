@@ -250,6 +250,9 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     if (onb) {
       onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => {
         g.attend();
+        // (Tom, 15 déc., nuit : « après ses 5 minutes, les images au-delà de 33 ms pendant l'onboarding et le guide ») — chaque image du guide, de son
+        // attente à sa fin (le relevé de l'iPhone)
+        if (q.get('banc') == null) releverPendant('Guide : de son attente à sa fin', () => g.actif());
       });
       // C-384 : chaque image de l'onboarding, de la première à sa fin (le relevé de l'iPhone)
       const o2 = onboarding;
@@ -265,6 +268,7 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     )
       h.minuteur(() => {
         g.attend(true);
+        releverPendant('Guide : de son attente à sa fin (reprise au lancement)', () => g.actif());
       }, 1200);
     // C-350 : la Pelote se prépare au repos ; le banc ne la prépare que quand un test le demande (`&pelote=1`)
     if (q.get('banc') == null || q.get('pelote') === '1') aura.preparer();
