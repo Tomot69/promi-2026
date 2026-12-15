@@ -18,6 +18,7 @@ import { chargerFlaques } from '../../animation/flaques/flaques.ts';
 import { chargerTrace, type ControleTrace } from '../../animation/trace/trace.ts';
 import { calerPhase } from '../../animation/phase.ts';
 import { PLIE } from '../../animation/plie.ts';
+import { noterEtape } from '../../animation/releve.ts';
 import { chevron, TRAIT_K, ORANGE_DEPART } from '../page-plus/trait.ts';
 import { palette } from '../../design/jetons.ts';
 import { REF_L, REF_H } from '../../design/taille.ts';
@@ -1116,6 +1117,10 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
       const t0 = h.maintenant();
       const flou = CA ? CA.flou : F.floute(net0, FLOU);
       g.dataset['flouMs'] = String(Math.round(h.maintenant() - t0));
+      // C-383 (15 déc. 2026, « manque les flous ») : le relevé de l'iPhone dit le flou VRAIMENT appliqué — l'écart, le temps, la taille de l'image floutée
+      noterEtape(
+        `Guide : l'accueil flouté (σ ${String(FLOU)} pt${CA ? ', préparé' : ''}), ${g.dataset['flouMs']} ms, image ${String((flou as HTMLCanvasElement).width)} × ${String((flou as HTMLCanvasElement).height)}`,
+      );
       cv.width = W() * 2;
       cv.height = H() * 2;
       SC = F.Scene(cv, {
