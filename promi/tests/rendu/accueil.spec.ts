@@ -430,76 +430,86 @@ test('la barre : chaque entrée demande son écran sur toute sa zone ; le + ouvr
   }
 });
 
-test('le symbole « recadrer » naît quand la main bouge la vue, part après 4 s sans toucher, et recadre', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await vraieApp(page, stockage());
-  const vu = (): Promise<boolean> =>
-    page.evaluate(() => document.getElementById('accRecadre')!.classList.contains('vu'));
-  // la sonde : le symbole posé 16 pt trop à gauche (hors de la marge)
-  if (sonde('recadre-place')) await page.addStyleTag({ content: '#device #accRecadre{right:29px!important}' });
-  expect(await vu(), 'absent au repos').toBe(false);
-  await page.mouse.move(195, 420);
-  await page.mouse.down();
-  await page.mouse.move(140, 380, { steps: 10 });
-  await page.mouse.up();
-  await page.waitForTimeout(700);
-  expect(
-    await vu(),
-    `paru quand la main a bougé la vue (${String(await page.evaluate(`${P_}.facade.vueALaMain()`))}, ${await page.evaluate(() => (window as unknown as { __promi: { accueil(): { etatRecadre(): { etat: string } } } }).__promi.accueil().etatRecadre().etat)})`,
-  ).toBe(true);
-  // la vue revient seule dans ses bornes (l'élastique du moteur) : les 4 s comptent depuis son DERNIER mouvement. Mesuré DANS la page, à
-  // l'horloge de l'app (une machine lente rend chaque aller-retour du test plus long que la seconde ; sur la CI, sans carte graphique, la
-  // Toile rend une image toutes les 0,7 s et la vue met plus de 30 s à revenir dans ses bornes — mesuré le 20 nov.) : le symbole est encore là quand la
-  // vue est immobile depuis 3,5 s, et il part avant 4 s + 300 ms de flaques + 1 s de marge
-  const attente = await page.evaluate(async () => {
-    const a = (
-      window as unknown as { __promi: { accueil(): { etatRecadre(): { etat: string; depuis: number } } } }
-    ).__promi.accueil();
-    let derniereLa = -1;
-    const t0 = performance.now();
-    const vues: string[] = [];
-    for (;;) {
-      const e = a.etatRecadre();
-      const L = (
-        window as unknown as { Toile_lecture(): { W: number; H: number; vue: { s: number; ox: number; oy: number } } }
-      ).Toile_lecture();
-      vues.push(`${L.vue.s.toFixed(4)}|${L.vue.ox.toFixed(2)}|${L.vue.oy.toFixed(2)}|${String(L.W)}x${String(L.H)}`);
-      if (vues.length > 10) vues.shift();
-      if (e.etat === 'la') derniereLa = e.depuis;
-      if (e.etat === 'absent') return { derniereLa, absent: e.depuis };
-      if (performance.now() - t0 > 120000)
-        return { derniereLa, absent: -1, etat: e.etat, vues, remises: (e as unknown as { remises: unknown }).remises };
-      await new Promise((f) => setTimeout(f, 50));
-    }
-  });
-  expect(
-    attente.derniereLa,
-    `encore là 3,5 s après le dernier mouvement (${JSON.stringify(attente)})`,
-  ).toBeGreaterThanOrEqual(3500);
-  expect(attente.absent, `parti avant 5,3 s (${JSON.stringify(attente)})`).toBeGreaterThan(0);
-  expect(attente.absent).toBeLessThanOrEqual(5300);
-  await page.mouse.move(195, 420);
-  await page.mouse.down();
-  await page.mouse.move(250, 470, { steps: 10 });
-  await page.mouse.up();
-  await page.waitForTimeout(700);
-  expect(await vu(), 'revenu au déplacement suivant').toBe(true);
-  const r = await page.evaluate(() => {
-    const b = document.getElementById('accRecadre')!.getBoundingClientRect();
-    return [b.left + b.width / 2, b.top + b.height / 2, b.right, b.bottom];
-  });
-  // l'encre (22 pt) finit sur la marge (24 pt du bord) et 12 pt au-dessus de la barre
-  expect(Math.round(r[2]! - 11)).toBe(390 - 24);
-  await page.mouse.click(r[0]!, r[1]!);
-  await page.waitForTimeout(700);
-  expect(await page.evaluate(`${P_}.facade.vueALaMain()`), 'le symbole recadre').toBe(false);
-  // il part en flaques (300 ms d'horloge ; sur la CI, une image toutes les 0,7 s : on l'attend jusqu'à 5 s)
-  await page.waitForFunction(() => !document.getElementById('accRecadre')!.classList.contains('vu'), undefined, {
-    timeout: 5000,
-  });
-});
+// LA DETTE (15 déc. 2026, CI de d43b902) : rouge puis vert au rejeu — à la première tentative de la tranche 1, avec deux autres tests de durée de la même
+// tranche, tous verts au rejeu ; cause non prouvée (probable : la machine de la CI lente au départ de la tranche). Le job « dette ». CHANTIERS C-378
+test(
+  'le symbole « recadrer » naît quand la main bouge la vue, part après 4 s sans toucher, et recadre',
+  { tag: '@dette' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await vraieApp(page, stockage());
+    const vu = (): Promise<boolean> =>
+      page.evaluate(() => document.getElementById('accRecadre')!.classList.contains('vu'));
+    // la sonde : le symbole posé 16 pt trop à gauche (hors de la marge)
+    if (sonde('recadre-place')) await page.addStyleTag({ content: '#device #accRecadre{right:29px!important}' });
+    expect(await vu(), 'absent au repos').toBe(false);
+    await page.mouse.move(195, 420);
+    await page.mouse.down();
+    await page.mouse.move(140, 380, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    expect(
+      await vu(),
+      `paru quand la main a bougé la vue (${String(await page.evaluate(`${P_}.facade.vueALaMain()`))}, ${await page.evaluate(() => (window as unknown as { __promi: { accueil(): { etatRecadre(): { etat: string } } } }).__promi.accueil().etatRecadre().etat)})`,
+    ).toBe(true);
+    // la vue revient seule dans ses bornes (l'élastique du moteur) : les 4 s comptent depuis son DERNIER mouvement. Mesuré DANS la page, à
+    // l'horloge de l'app (une machine lente rend chaque aller-retour du test plus long que la seconde ; sur la CI, sans carte graphique, la
+    // Toile rend une image toutes les 0,7 s et la vue met plus de 30 s à revenir dans ses bornes — mesuré le 20 nov.) : le symbole est encore là quand la
+    // vue est immobile depuis 3,5 s, et il part avant 4 s + 300 ms de flaques + 1 s de marge
+    const attente = await page.evaluate(async () => {
+      const a = (
+        window as unknown as { __promi: { accueil(): { etatRecadre(): { etat: string; depuis: number } } } }
+      ).__promi.accueil();
+      let derniereLa = -1;
+      const t0 = performance.now();
+      const vues: string[] = [];
+      for (;;) {
+        const e = a.etatRecadre();
+        const L = (
+          window as unknown as { Toile_lecture(): { W: number; H: number; vue: { s: number; ox: number; oy: number } } }
+        ).Toile_lecture();
+        vues.push(`${L.vue.s.toFixed(4)}|${L.vue.ox.toFixed(2)}|${L.vue.oy.toFixed(2)}|${String(L.W)}x${String(L.H)}`);
+        if (vues.length > 10) vues.shift();
+        if (e.etat === 'la') derniereLa = e.depuis;
+        if (e.etat === 'absent') return { derniereLa, absent: e.depuis };
+        if (performance.now() - t0 > 120000)
+          return {
+            derniereLa,
+            absent: -1,
+            etat: e.etat,
+            vues,
+            remises: (e as unknown as { remises: unknown }).remises,
+          };
+        await new Promise((f) => setTimeout(f, 50));
+      }
+    });
+    expect(
+      attente.derniereLa,
+      `encore là 3,5 s après le dernier mouvement (${JSON.stringify(attente)})`,
+    ).toBeGreaterThanOrEqual(3500);
+    expect(attente.absent, `parti avant 5,3 s (${JSON.stringify(attente)})`).toBeGreaterThan(0);
+    expect(attente.absent).toBeLessThanOrEqual(5300);
+    await page.mouse.move(195, 420);
+    await page.mouse.down();
+    await page.mouse.move(250, 470, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    expect(await vu(), 'revenu au déplacement suivant').toBe(true);
+    const r = await page.evaluate(() => {
+      const b = document.getElementById('accRecadre')!.getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + b.height / 2, b.right, b.bottom];
+    });
+    // l'encre (22 pt) finit sur la marge (24 pt du bord) et 12 pt au-dessus de la barre
+    expect(Math.round(r[2]! - 11)).toBe(390 - 24);
+    await page.mouse.click(r[0]!, r[1]!);
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(`${P_}.facade.vueALaMain()`), 'le symbole recadre').toBe(false);
+    // il part en flaques (300 ms d'horloge ; sur la CI, une image toutes les 0,7 s : on l'attend jusqu'à 5 s)
+    await page.waitForFunction(() => !document.getElementById('accRecadre')!.classList.contains('vu'), undefined, {
+      timeout: 5000,
+    });
+  },
+);
 
 test("la Toile vit au repos sous l'accueil (C-028) : un mouvement est prévu, il a lieu, rien de l'accueil ne couvre le centre", async ({
   page,

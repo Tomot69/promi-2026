@@ -50,61 +50,65 @@ const cleSourde = (ctx: BrowserContext): Promise<unknown> =>
           : f(v, ...a)) as typeof JSON.stringify;
   });
 
-test('l’Aura part dans la tâche du toucher dès la première ouverture : cache absent, présent, puis périmé (C-350)', async ({
-  browser,
-}) => {
-  test.setTimeout(400000);
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  if (sonde('aura-avance-perimee'))
-    await ctx.addInitScript(() => {
-      (window as unknown as { __perimee: 1 }).__perimee = 1;
-    });
-  await cleSourde(ctx);
-  const pelote = !sonde('aura-avance-absente');
-  const juger = async (pg: Page, quoi: string): Promise<void> => {
-    const t = await toucher(pg);
-    expect(t.ouverte, `${quoi} : l’Aura part dans la tâche du toucher (${t.ms.toFixed(0)} ms)`).toBe(true);
-    expect(t.pret, `${quoi} : la Pelote pleine`).toBe(true);
-    const e = (await pg.evaluate(`${AURA}.pelote().etat()`)) as { erreur: string | null; gl: boolean };
-    expect(e.erreur).toBe(null);
-  };
-  // ABSENT : le premier lancement — calculé par l'ouvrier, gardé
-  let pg = await lancer(ctx, { pelote });
-  if (pelote) await prete(pg);
-  else await pg.waitForTimeout(4000);
-  if (pelote) expect(await avance(pg), 'cache absent').toMatchObject({ prete: true, garde: false, ouvrier: 'prêt' });
-  await juger(pg, 'cache absent');
-  await pg.waitForTimeout(800);
-  // l'empreinte : l'état des poils venu de l'ouvrier est celui du moteur dans la page, octet pour octet
-  const a = await pg.evaluate(`${AURA}.pelote().empreinteEtat(false)`);
-  expect(a, 'l’état des poils, octet pour octet').toBe(await pg.evaluate(`${AURA}.pelote().empreinteEtat(true)`));
-  // fermée : la prochaine se prépare aussi
-  await pg.evaluate(`${AURA}.fermer()`);
-  await prete(pg);
-  await juger(pg, 'la seconde ouverture');
-  await pg.close();
-  // PRÉSENT : un lancement suivant
-  pg = await lancer(ctx, { importe: false });
-  await prete(pg);
-  expect(await avance(pg), 'cache présent').toMatchObject({ prete: true, garde: true, ouvrier: 'prêt' });
-  // PÉRIMÉ : une parole tenue entre-temps — ce qui était prêt ne vaut plus, la Pelote montre la neuve
-  const n0 = ((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n;
-  // C-378 : tenir et lire dans la MÊME tâche — entre deux appels, la préparation du nouvel état pouvait finir (la CI : « prête » relue, à raison)
-  const perimee = await pg.evaluate(
-    `(() => { const M = ${P_}.magasin; const p = M.etat().paroles.find((q) => q.status === 'encours' && !q.draft && !q.chiche); M.tenir(p.id, [{x:0,y:0},{x:1,y:1}], Date.now()); return ${AURA}.pelote().avance().prete; })()`,
-  );
-  expect(perimee, 'périmée : elle ne vaut plus').toBe(false);
-  await pg.evaluate(`${P_}.nav.ouvrir('aura')`);
-  await pg.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 90000 });
-  expect(((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n, 'la Pelote est à jour').toBe(n0 + 1);
-  await pg.close();
-  // et au lancement d'après, la parole tenue est là, dès le toucher
-  pg = await lancer(ctx, { importe: false });
-  await prete(pg);
-  await juger(pg, 'après une parole tenue, au lancement suivant');
-  expect(((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n).toBe(n0 + 1);
-  await ctx.close();
-});
+// LA DETTE (15 déc. 2026, CI de d43b902) : rouge puis vert au rejeu — à la première tentative de la tranche 1, avec deux autres tests de durée de la même
+// tranche, tous verts au rejeu ; cause non prouvée (probable : la machine de la CI lente au départ de la tranche). Le job « dette ». CHANTIERS C-378
+test(
+  'l’Aura part dans la tâche du toucher dès la première ouverture : cache absent, présent, puis périmé (C-350)',
+  { tag: '@dette' },
+  async ({ browser }) => {
+    test.setTimeout(400000);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    if (sonde('aura-avance-perimee'))
+      await ctx.addInitScript(() => {
+        (window as unknown as { __perimee: 1 }).__perimee = 1;
+      });
+    await cleSourde(ctx);
+    const pelote = !sonde('aura-avance-absente');
+    const juger = async (pg: Page, quoi: string): Promise<void> => {
+      const t = await toucher(pg);
+      expect(t.ouverte, `${quoi} : l’Aura part dans la tâche du toucher (${t.ms.toFixed(0)} ms)`).toBe(true);
+      expect(t.pret, `${quoi} : la Pelote pleine`).toBe(true);
+      const e = (await pg.evaluate(`${AURA}.pelote().etat()`)) as { erreur: string | null; gl: boolean };
+      expect(e.erreur).toBe(null);
+    };
+    // ABSENT : le premier lancement — calculé par l'ouvrier, gardé
+    let pg = await lancer(ctx, { pelote });
+    if (pelote) await prete(pg);
+    else await pg.waitForTimeout(4000);
+    if (pelote) expect(await avance(pg), 'cache absent').toMatchObject({ prete: true, garde: false, ouvrier: 'prêt' });
+    await juger(pg, 'cache absent');
+    await pg.waitForTimeout(800);
+    // l'empreinte : l'état des poils venu de l'ouvrier est celui du moteur dans la page, octet pour octet
+    const a = await pg.evaluate(`${AURA}.pelote().empreinteEtat(false)`);
+    expect(a, 'l’état des poils, octet pour octet').toBe(await pg.evaluate(`${AURA}.pelote().empreinteEtat(true)`));
+    // fermée : la prochaine se prépare aussi
+    await pg.evaluate(`${AURA}.fermer()`);
+    await prete(pg);
+    await juger(pg, 'la seconde ouverture');
+    await pg.close();
+    // PRÉSENT : un lancement suivant
+    pg = await lancer(ctx, { importe: false });
+    await prete(pg);
+    expect(await avance(pg), 'cache présent').toMatchObject({ prete: true, garde: true, ouvrier: 'prêt' });
+    // PÉRIMÉ : une parole tenue entre-temps — ce qui était prêt ne vaut plus, la Pelote montre la neuve
+    const n0 = ((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n;
+    // C-378 : tenir et lire dans la MÊME tâche — entre deux appels, la préparation du nouvel état pouvait finir (la CI : « prête » relue, à raison)
+    const perimee = await pg.evaluate(
+      `(() => { const M = ${P_}.magasin; const p = M.etat().paroles.find((q) => q.status === 'encours' && !q.draft && !q.chiche); M.tenir(p.id, [{x:0,y:0},{x:1,y:1}], Date.now()); return ${AURA}.pelote().avance().prete; })()`,
+    );
+    expect(perimee, 'périmée : elle ne vaut plus').toBe(false);
+    await pg.evaluate(`${P_}.nav.ouvrir('aura')`);
+    await pg.waitForFunction(`${AURA}.ouvert()`, undefined, { timeout: 90000 });
+    expect(((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n, 'la Pelote est à jour').toBe(n0 + 1);
+    await pg.close();
+    // et au lancement d'après, la parole tenue est là, dès le toucher
+    pg = await lancer(ctx, { importe: false });
+    await prete(pg);
+    await juger(pg, 'après une parole tenue, au lancement suivant');
+    expect(((await pg.evaluate(`${AURA}.pelote().iles()`)) as { n: number }).n).toBe(n0 + 1);
+    await ctx.close();
+  },
+);
 
 test('R1 : la Pelote ne se prépare ni pendant une animation, ni sous un doigt, ni la page + ouverte ; au repos, oui (C-350)', async ({
   browser,
