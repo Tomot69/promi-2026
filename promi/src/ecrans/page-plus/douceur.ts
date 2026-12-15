@@ -46,6 +46,8 @@ interface Avant {
   G: Record<string, { r: DOMRect; html: string; fs: string; lh: string; style: Record<string, string> }>;
   av: Record<string, HTMLElement>;
   cle: string;
+  /** l'instant où la composition a commencé (la frappe) : la sortie de l'exemple compte de là, jamais de la fin d'une composition longue */
+  t: number;
 }
 
 export interface OptionsDouceur {
@@ -369,6 +371,7 @@ export function creerDouceur(o: OptionsDouceur): Douceur {
     a: { html: string; cls: string; w: number },
     g: Avant['G'][string] | undefined,
     c: Cible,
+    t0: number,
   ): void {
     const tl = o.trace();
     if (reduit() || !tl || !visible(el) || !g) return;
@@ -506,7 +509,9 @@ export function creerDouceur(o: OptionsDouceur): Douceur {
       wr.style.setProperty('-webkit-clip-path', pth, 'important');
     };
     // l'opacité baisse à chaque image depuis l'instant de la frappe (la courbe part une image avant : l'image qui suit est déjà plus claire)
-    const tF = h.maintenant();
+    // C-378 (15 déc. 2026) : depuis la frappe (le début de la composition), comme le prototype (C-282 : « la fin 150 ms après la frappe ») — compté de
+    // la fin de la composition, la sortie durait 150 ms + le temps de composer (35 ms sur la CI : « l'exemple encore là 185 ms après la frappe »)
+    const tF = t0;
     const AV = 16.7;
     const fondu = (): void => {
       if (!wr.isConnected) return;
@@ -621,6 +626,7 @@ export function creerDouceur(o: OptionsDouceur): Douceur {
       cleVue = '';
     },
     avant() {
+      const t0 = h.maintenant();
       const cle = o.cle();
       if (!o.vivante() || cle !== cleVue) {
         cleVue = cle;
@@ -640,7 +646,7 @@ export function creerDouceur(o: OptionsDouceur): Douceur {
         style['height'] = `${String(e.offsetHeight)}px`;
         G[k] = { r: e.getBoundingClientRect(), html: e.outerHTML, fs: cs.fontSize, lh: cs.lineHeight, style };
       }
-      return { E, G, av, cle };
+      return { E, G, av, cle, t: t0 };
     },
     apres(A) {
       if (!A || A.cle !== o.cle()) return;
@@ -676,7 +682,7 @@ export function creerDouceur(o: OptionsDouceur): Douceur {
         const v1 = vide(c.cls);
         if (k === 'titre' || k === 'nom') {
           if (v0 && !v1) {
-            premiere(n, a, A.G[k], c);
+            premiere(n, a, A.G[k], c, A.t);
             continue;
           }
           // une saisie : la frappe s'écrit lettre par lettre (Q620)

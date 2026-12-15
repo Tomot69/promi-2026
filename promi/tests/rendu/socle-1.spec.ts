@@ -2026,13 +2026,33 @@ test('emoji : aucun champ de saisie d’un écran porté n’accepte un emoji (t
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 function enregistreurSecs(): void {
   const w = window as unknown as {
-    __au?: { frames: Array<{ t: number }>; fautes: string[]; t0: number; on: boolean; sonde: number };
+    __au?: { frames: Array<{ t: number }>; fautes: string[]; t0: number; on: boolean; sonde: number; noeud: boolean };
   };
   if (w.__au) return;
-  const A = { frames: [] as Array<{ t: number }>, fautes: [] as string[], t0: performance.now(), on: false, sonde: -1 };
+  const A = {
+    frames: [] as Array<{ t: number }>,
+    fautes: [] as string[],
+    t0: performance.now(),
+    on: false,
+    sonde: -1,
+    noeud: false,
+  };
   w.__au = A;
-  let prev = new Map<string, { v: string; tr: boolean }>();
-  let prevB = new Map<string, { x: number; y: number; a: boolean }>();
+  let prev = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean }>();
+  let prevB = new Map<string, { x: number; y: number; a: boolean; cv: boolean }>();
+  // C-378 (15 déc. 2026, CI de fd82de8) : ce que couvre UN AUTRE ÉCRAN ne se voit pas — l'aide de l'Aura posée sur l'Aura, l'Aura qui se range dessous
+  // (« Adrien » → « La Pelote », une rangée 812 → 1656 pt) : deux nœuds DIFFÉRENTS au même chemin, le premier caché sous le second. Un écran = l'enfant
+  // de #device qui le porte ; couvert = le point du centre appartient à un autre écran
+  const ecran = (x: Element): Element | null => {
+    const dv = document.getElementById('device');
+    let y: Element | null = x;
+    while (y && y.parentElement && y.parentElement !== dv) y = y.parentElement;
+    return y && y.parentElement === dv ? y : null;
+  };
+  const couvert = (e: Element, r: DOMRect): boolean => {
+    const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!h && !e.contains(h) && !h.contains(e) && ecran(h) !== ecran(e);
+  };
   const trans = (e: Element): boolean => {
     for (let x: Element | null = e; x && x.nodeType === 1; x = x.parentElement) {
       const h = x as HTMLElement & { __trace?: unknown; __v200?: unknown };
@@ -2068,7 +2088,7 @@ function enregistreurSecs(): void {
     if (dv && A.on) {
       const R = dv.getBoundingClientRect();
       const s = R.width / 390;
-      const cur = new Map<string, { v: string; tr: boolean; e: Element }>();
+      const cur = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean }>();
       const wk = document.createTreeWalker(dv, NodeFilter.SHOW_TEXT);
       let t: Node | null;
       while ((t = wk.nextNode())) {
@@ -2089,15 +2109,15 @@ function enregistreurSecs(): void {
         while (cur.has(nm + '@' + String(j)) && cur.get(nm + '@' + String(j))!.e !== e) j++;
         const key = nm + '@' + String(j);
         const o = cur.get(key);
-        cur.set(key, { v: (o ? o.v : '') + v, tr: trans(e) || saisie(e), e });
+        cur.set(key, { v: (o ? o.v : '') + v, tr: trans(e) || saisie(e), e, cv: o ? o.cv : couvert(e, r) });
       }
       cur.forEach((c, key) => {
         const o = prev.get(key);
-        if (o && o.v !== c.v && !c.tr && !o.tr)
+        if (o && o.v !== c.v && !c.tr && !o.tr && !(o.e !== c.e && (o.cv || c.cv)))
           A.fautes.push('T ' + key + ' « ' + o.v.slice(0, 40) + ' » → « ' + c.v.slice(0, 40) + ' »');
       });
-      prev = new Map([...cur].map(([k, v]) => [k, { v: v.v, tr: v.tr }]));
-      const curB = new Map<string, { x: number; y: number; a: boolean }>();
+      prev = new Map([...cur].map(([k, v]) => [k, { v: v.v, tr: v.tr, e: v.e, cv: v.cv }]));
+      const curB = new Map<string, { x: number; y: number; a: boolean; cv: boolean }>();
       dv.querySelectorAll('[data-v],[data-pid],[data-nk]').forEach((b) => {
         const r = b.getBoundingClientRect();
         if (!r.width) return;
@@ -2105,11 +2125,16 @@ function enregistreurSecs(): void {
           (b.getAttribute('data-v') ?? b.getAttribute('data-pid') ?? b.getAttribute('data-nk')) +
           '|' +
           nom(b.parentElement ?? b);
-        curB.set(k2, { x: r.left / s, y: r.top / s, a: trans(b) });
+        curB.set(k2, {
+          x: r.left / s,
+          y: r.top / s,
+          a: trans(b),
+          cv: r.bottom < R.top || r.top > R.bottom || couvert(b, r),
+        });
       });
       curB.forEach((c, k2) => {
         const o = prevB.get(k2);
-        if (o && !c.a && !o.a && Math.hypot(c.x - o.x, c.y - o.y) > 12)
+        if (o && !c.a && !o.a && !(o.cv && c.cv) && Math.hypot(c.x - o.x, c.y - o.y) > 12)
           A.fautes.push('B ' + k2 + ' ' + o.y.toFixed(0) + ' → ' + c.y.toFixed(0) + ' pt');
       });
       prevB = curB;
@@ -2117,7 +2142,14 @@ function enregistreurSecs(): void {
       // LA SONDE : un texte qui change d'un coup, au milieu de la fenêtre (le nom « Studio » de la barre)
       if (A.sonde >= 0 && A.frames.length === A.sonde) {
         const l = dv.querySelector('#studioBtn .l');
-        if (l) l.textContent = 'Studios';
+        if (l) {
+          // la sonde du nœud (C-378) : un AUTRE nœud prend la place d'un coup, à découvert — le juge des nœuds couverts ne doit pas l'excuser
+          if (A.noeud) {
+            const n = l.cloneNode() as HTMLElement;
+            n.textContent = 'Studios';
+            l.replaceWith(n);
+          } else l.textContent = 'Studios';
+        }
       }
     }
     requestAnimationFrame(apres);
@@ -2130,28 +2162,25 @@ function enregistreurSecs(): void {
   requestAnimationFrame(apres);
 }
 
-// LA DETTE (15 déc. 2026, CI de fd82de8) : rouge puis vert au rejeu — à l'ouverture de l'aide de l'Aura, le test a lu l'Aura (« Adrien », « Marion ») puis l'aide
-// (« La Pelote ») au même chemin de nœuds : sans doute l'aide mesurée pendant qu'elle couvre l'Aura ; cause non prouvée — le job « dette ». CHANTIERS C-378
-test(
-  'changements secs : aucun texte ne change à sa place sans transition, aucune rangée ne saute',
-  { tag: '@dette' },
-  async ({ browser }) => {
-    const fautes: string[] = [];
-    for (const e of ECRANS_PORTES) {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-      await ctx.addInitScript(enCours);
-      await ctx.addInitScript(enregistreurSecs);
-      const page = await ctx.newPage();
-      await vraieApp(page, stockage());
-      await page.evaluate(
-        `(() => { const A = window.__au; A.frames = []; A.fautes = []; A.t0 = performance.now(); A.on = true; A.sonde = ${sonde('secs-texte') ? 5 : -1}; })()`,
-      );
-      await e.ouvrir(page);
-      await attendreImages(page, 14, 2500, '__au');
-      const f = (await page.evaluate('window.__au.fautes')) as string[];
-      for (const x of f) fautes.push(`${e.nom} : ${x}`);
-      await ctx.close();
-    }
-    expect(fautes).toEqual([]);
-  },
-);
+// C-378 (15 déc. 2026) : sorti de la dette — deux nœuds différents au même chemin, le premier couvert par un autre écran (CHANTIERS, C-378)
+test('changements secs : aucun texte ne change à sa place sans transition, aucune rangée ne saute', async ({
+  browser,
+}) => {
+  const fautes: string[] = [];
+  for (const e of ECRANS_PORTES) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(enCours);
+    await ctx.addInitScript(enregistreurSecs);
+    const page = await ctx.newPage();
+    await vraieApp(page, stockage());
+    await page.evaluate(
+      `(() => { const A = window.__au; A.frames = []; A.fautes = []; A.t0 = performance.now(); A.on = true; A.sonde = ${sonde('secs-texte') || sonde('secs-noeud') ? 5 : -1}; A.noeud = ${String(sonde('secs-noeud'))}; })()`,
+    );
+    await e.ouvrir(page);
+    await attendreImages(page, 14, 2500, '__au');
+    const f = (await page.evaluate('window.__au.fautes')) as string[];
+    for (const x of f) fautes.push(`${e.nom} : ${x}`);
+    await ctx.close();
+  }
+  expect(fautes).toEqual([]);
+});
