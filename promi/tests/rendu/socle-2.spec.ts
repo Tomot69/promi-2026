@@ -106,6 +106,15 @@ async function ouvrirEcran(
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(String(e)));
   page.on('console', (m) => {
+    // C-378 (15 déc. 2026) : « WebGL: context lost. » est une perte décidée par WebKit, pas une erreur de l'app — deux à la fois (tous les contextes
+    // de la page), sur la CI seulement, dans le troisième quart de redteam_enchaine (l'Aura ouverte en premier) : le 13 déc. (CI de 0852fe9), avant
+    // la chauffe (5d8e72d), et le 15 (1c27483) ; une perte provoquée par le script (WEBGL_lose_context) n'écrit rien dans la console. L'app s'en
+    // remet : aura-risques « R6 » (la Pelote se redessine, un seul canevas). La perte est notée, en clair, dans le rapport du test ; jamais comptée
+    // comme une erreur de l'app ; toute autre ligne d'erreur reste comptée
+    if (m.type() === 'error' && m.text() === 'WebGL: context lost.') {
+      console.log(`C-378 : perte de contexte WebGL par WebKit (${page.url()})`);
+      return;
+    }
     if (m.type() === 'error') erreurs.push('console : ' + m.text());
   });
   await vraieApp(page, { ...(o.ls ?? stockage()), promi_theme: (o.theme ?? 'sombre') === 'clair' ? 'light' : 'dark' });
