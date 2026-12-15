@@ -1,7 +1,7 @@
 #!/bin/sh
 # LA PORTE D'INSTALLATION (Tom, 15 déc. 2026, nuit : « une passe complète sur le Mac, où tu es seul ») — rien ne s'installe sur l'iPhone sans elle verte.
 # Dans l'ordre : vérifier (jetons, types, lint, format, unitaires) · construire (avec l'état du banc embarqué, comme la CI) · TOUT le rendu au pixel
-# (les tests au geste réel, les tests de durée @duree et la dette @dette compris : sur le Mac ils sont jugés) · le banc de rendu · TOUTES les sondes
+# (les tests au geste réel et la dette @dette compris : sur le Mac ils sont jugés ; les tests de durée @duree seuls, à un ouvrier, la charge sous 8) · le banc de rendu · TOUTES les sondes
 # (quatre parts à la fois). Aucun rejeu : un rouge est rouge. Sur le Mac, une perte de contexte WebGL est une erreur (socle-2 ne la note que sur la CI).
 # La charge du Mac est lue avant : au-delà de 8, la porte attend (10 min au plus), puis s'arrête et le dit.
 # Le résultat (chaque étape, sa durée, VERT ou ROUGE) : porte-resultats/porte-<date>.log ; le détail : .detail à côté.
@@ -39,8 +39,12 @@ E=src/donnees/etat-embarque.json
 etape "vérifier (jetons, types, lint, format, unitaires)" npm run verifier
 node outils/embarquer-etat.ts ../banc-etats/etat-25.json >> "$J.detail" 2>&1
 etape "construire" npm run construire
-etape "rendu au pixel, tout (gestes réels, @duree, @dette compris), 4 ouvriers" \
-  npx playwright test --grep-invert "banc_rendu porté" --workers=4 --retries=0
+etape "rendu au pixel, tout sauf les durées (gestes réels et @dette compris), 4 ouvriers" \
+  npx playwright test --grep-invert "banc_rendu porté|@duree" --workers=4 --retries=0
+# les tests de DURÉE (@duree) : seuls, un ouvrier, la charge du Mac redescendue sous 8 (sous 4 ouvriers elle monte à 25–50 : ils mesureraient la machine)
+n=0
+while [ "$(charge | awk '{print ($1 > 8)}')" = 1 ] && [ $n -lt 40 ]; do sleep 15; n=$((n + 1)); done
+etape "les durées (@duree), seules, 1 ouvrier (charge au départ $(charge))" npx playwright test --grep "@duree" --workers=1 --retries=0
 etape "banc de rendu" npx playwright test tests/rendu/banc-rendu.spec.ts --workers=1 --retries=0
 # toutes les sondes, en quatre parts à la fois — les deux serveurs démarrés ici, une fois (quatre parts qui les démarrent ensemble se les disputent)
 t=$(date +%s)
