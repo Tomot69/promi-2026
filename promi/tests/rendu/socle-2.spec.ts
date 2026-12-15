@@ -971,6 +971,20 @@ test('× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, l
         // le X de référence : « X » en PromiLate 29,5 px (le X de « INDEX », v158), à la couleur de la fermeture, lu sur l'image de la même façon
         // (posé à la même phase dans le pixel que le texte de la fermeture : le lissage d'un bord en dépend)
         const refX = async (couleur: string, i: number): Promise<[number, number] | null> => {
+          // le témoin se lit sur l'écran POSÉ : l'aperçu de Partager qui se refait encore en douceur (une copie qui glisse, 15 déc. 2026) ou la Toile
+          // qui bouge passaient sous lui et entraient dans son encre (CI de fd82de8 : 42,6 × 43,6 pour un X de 24,7 × 21,3)
+          await pg
+            .waitForFunction(
+              () =>
+                !document.querySelector('canvas.sh-avant') &&
+                !(window as unknown as { Toile_state(): { running: boolean } }).Toile_state().running,
+              undefined,
+              {
+                timeout: 10000,
+                polling: 100,
+              },
+            )
+            .catch(() => undefined);
           await pg.evaluate(
             ([c, t, i]) => {
               const e = document.querySelector(`[data-croix="${String(i)}"]`)!;

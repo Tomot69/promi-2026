@@ -425,7 +425,7 @@ C-023 (page du trait partagé), C-026 (Firebase, comptes), C-093 (dessin collabo
 ## La tâche « dette » de la CI (Tom, 15 déc. 2026)
 
 Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
-en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. **Aujourd'hui (15 déc., 3 h 30) : deux tests de la page + (2c), « la taille de la phrase change en douceur » et « les places de la phrase changent en douceur » — rouges puis verts au rejeu sur la CI de 15676e3, non reproduits au Mac.** Le risque 7 du partage en est
+en tête de chaque rapport, avec sa date et sa capture. Il en sort quand sa cause est nommée. **Aujourd'hui (15 déc., 3 h 30) : deux tests de la page + (2c), « la taille de la phrase change en douceur » et « les places de la phrase changent en douceur » — rouges puis verts au rejeu sur la CI de 15676e3, non reproduits au Mac ; et socle-1 « changements secs » (CI de fd82de8, l'aide de l'Aura lue pendant qu'elle couvre l'Aura : probable, non prouvé).** Le risque 7 du partage en est
 sorti le 15 déc. (2 h) : sa cause est nommée — le dessin de la Toile varie d'un niveau sur quelques bords d'un lancement à l'autre, sous charge, et le
 test comparait deux lancements ; il compare maintenant l'ouvrier et le repli sur le même canevas (CHANTIERS, C-378).
 

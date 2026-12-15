@@ -17,6 +17,7 @@ import { horloge } from '../../animation/horloge.ts';
 import { chargerFlaques } from '../../animation/flaques/flaques.ts';
 import { chargerTrace, type ControleTrace } from '../../animation/trace/trace.ts';
 import { calerPhase } from '../../animation/phase.ts';
+import { PLIE } from '../../animation/plie.ts';
 import { chevron, TRAIT_K, ORANGE_DEPART } from '../page-plus/trait.ts';
 import { palette } from '../../design/jetons.ts';
 import { REF_L, REF_H } from '../../design/taille.ts';
@@ -107,7 +108,8 @@ const RETOUR = 450;
 const FERME_R = 240;
 const OUVRE_R = 400;
 const COUVRE_C = 400;
-const OUVRE_C = 360;
+/** la zone nette de la clôture s'ouvre en 360 ms (v169b) : la durée de ce qui se déplie, une seule source (C-348) */
+const OUVRE_C = PLIE.duree;
 const ATT_CALME = 150;
 /** la palette de base (Ingénu), dans son ordre : bleu, rose, lilas, crème dalle (C-221 : S·T·U·D·I·O = bleu, rose, lilas, rose, bleu, rose) */
 const PAL = [palette.bleu45, palette.framboise54, palette.mauve77, palette.creme922] as const;

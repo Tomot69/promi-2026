@@ -2130,24 +2130,28 @@ function enregistreurSecs(): void {
   requestAnimationFrame(apres);
 }
 
-test('changements secs : aucun texte ne change à sa place sans transition, aucune rangée ne saute', async ({
-  browser,
-}) => {
-  const fautes: string[] = [];
-  for (const e of ECRANS_PORTES) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-    await ctx.addInitScript(enCours);
-    await ctx.addInitScript(enregistreurSecs);
-    const page = await ctx.newPage();
-    await vraieApp(page, stockage());
-    await page.evaluate(
-      `(() => { const A = window.__au; A.frames = []; A.fautes = []; A.t0 = performance.now(); A.on = true; A.sonde = ${sonde('secs-texte') ? 5 : -1}; })()`,
-    );
-    await e.ouvrir(page);
-    await attendreImages(page, 14, 2500, '__au');
-    const f = (await page.evaluate('window.__au.fautes')) as string[];
-    for (const x of f) fautes.push(`${e.nom} : ${x}`);
-    await ctx.close();
-  }
-  expect(fautes).toEqual([]);
-});
+// LA DETTE (15 déc. 2026, CI de fd82de8) : rouge puis vert au rejeu — à l'ouverture de l'aide de l'Aura, le test a lu l'Aura (« Adrien », « Marion ») puis l'aide
+// (« La Pelote ») au même chemin de nœuds : sans doute l'aide mesurée pendant qu'elle couvre l'Aura ; cause non prouvée — le job « dette ». CHANTIERS C-378
+test(
+  'changements secs : aucun texte ne change à sa place sans transition, aucune rangée ne saute',
+  { tag: '@dette' },
+  async ({ browser }) => {
+    const fautes: string[] = [];
+    for (const e of ECRANS_PORTES) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      await ctx.addInitScript(enCours);
+      await ctx.addInitScript(enregistreurSecs);
+      const page = await ctx.newPage();
+      await vraieApp(page, stockage());
+      await page.evaluate(
+        `(() => { const A = window.__au; A.frames = []; A.fautes = []; A.t0 = performance.now(); A.on = true; A.sonde = ${sonde('secs-texte') ? 5 : -1}; })()`,
+      );
+      await e.ouvrir(page);
+      await attendreImages(page, 14, 2500, '__au');
+      const f = (await page.evaluate('window.__au.fautes')) as string[];
+      for (const x of f) fautes.push(`${e.nom} : ${x}`);
+      await ctx.close();
+    }
+    expect(fautes).toEqual([]);
+  },
+);
