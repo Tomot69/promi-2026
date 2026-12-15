@@ -64,15 +64,18 @@ for (const delai of [0, 100, 250]) {
     i[1] = ici[1];
     await page.evaluate(RELEVE);
     await page.evaluate(
-      `(() => { window.__ev = []; for (const n of ['pointerdown','pointerup','pointercancel','click']) addEventListener(n, (e) => { const t = e.target; const r = document.getElementById('auraInfoBtn').getBoundingClientRect(); window.__ev.push([n, t.id || String(t.className), Math.round(e.clientY), Math.round(r.top), Math.round(r.bottom)]); }, true); })()`,
+      `(() => { window.__ev = []; for (const n of ['pointerdown','pointerup','pointercancel','click']) addEventListener(n, (e) => { const t = e.target; const r = document.getElementById('auraInfoBtn').getBoundingClientRect(); window.__ev.push([n, t.id || String(t.className), Math.round(e.clientY), Math.round(r.top), Math.round(r.bottom), e.timeStamp - window.__t0]); }, true); })()`,
     );
     const tTouche = (await page.evaluate('performance.now() - window.__t0')) as number;
     await page.touchscreen.tap(i[0], i[1]);
     await page.waitForTimeout(2500);
     const vu = (await page.evaluate('window.__vu')) as Array<[number, string]>;
-    const ev = (await page.evaluate('window.__ev')) as Array<[string, string, number, number, number]>;
+    const ev = (await page.evaluate('window.__ev')) as Array<[string, string, number, number, number, number]>;
     const appui = ev.find((x) => x[0] === 'pointerdown');
     expect(appui, 'le doigt est arrivé').toBeTruthy();
+    // C-378 (15 déc. 2026, CI de 3528f93 : 562 ms) : l'instant du toucher est celui de l'ÉVÉNEMENT dans la page (§7), jamais l'appel du test — le
+    // trajet du test au navigateur, lent sur la CI, comptait dans les 500 ms
+    const tAppui = appui![5] ?? tTouche;
     if (appui![1] !== 'auraInfoBtn') {
       // l'Aura glissait encore : le « i » a monté entre la visée et l'appui — le doigt est tombé ailleurs (y ${appui![2]}, le « i » à ${appui![3]}–${appui![4]}).
       // Ce que voit un doigt qui manque la cible : rien ne s'ouvre, et l'Aura ne clignote pas.
@@ -82,9 +85,9 @@ for (const delai of [0, 100, 250]) {
       ).toBe(0);
       expect(appui![2] < appui![3] || appui![2] > appui![4], 'le doigt était hors du « i » à l’appui').toBe(true);
     } else {
-      const premiere = vu.find(([t, q]) => t >= tTouche && q === 'aide');
+      const premiere = vu.find(([t, q]) => t >= tAppui && q === 'aide');
       expect(premiere, "l'aide s'ouvre").toBeTruthy();
-      expect(premiere![0] - tTouche, 'du toucher à l’aide à l’écran').toBeLessThanOrEqual(500);
+      expect(premiere![0] - tAppui, 'du toucher à l’aide à l’écran').toBeLessThanOrEqual(500);
       const apres = vu.filter(([t]) => t > premiere![0]);
       expect(
         apres.filter(([, q]) => q === 'aura').length,
