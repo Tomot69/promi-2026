@@ -102,7 +102,7 @@ async function fond(pg: Page, e: Ecran): Promise<string> {
 }
 
 for (const depart of ['sombre', 'clair'] as const)
-  test(`le mode change à chaud (${depart} → ${autre(depart)}) : chaque écran prend le fond du mode neuf, Partager se redessine, la Pelote garde son cadrage`, async ({
+  test(`le mode change à chaud, chaque écran prend le fond du mode neuf, Partager se redessine, la Pelote garde son cadrage (${depart} → ${autre(depart)})`, async ({
     browser,
   }) => {
     test.setTimeout(420_000);
