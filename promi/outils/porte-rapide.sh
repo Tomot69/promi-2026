@@ -7,9 +7,9 @@
 #   npm run porte:rapide
 set -u
 cd "$(dirname "$0")/.." || exit 2
-# ── LE LOT DU 16 DÉC. : le Studio (défaut 1), la Toile en sombre (défaut 2), Partager (défaut 3) ; leurs voisins : l'accueil ──
-ECRANS="tests/rendu/studio.spec.ts tests/rendu/titres-sombre.spec.ts tests/rendu/partager.spec.ts tests/rendu/partager-identite.spec.ts tests/rendu/accueil.spec.ts"
-SONDES_DE="studio titres-sombre partager partager-identite"
+# ── LE LOT DU 16 DÉC. (soir) : la source unique du mode (C-390) — tous les écrans qui lisaient le mode ; Partager ; leurs voisins : le Studio ──
+ECRANS="tests/rendu/mode.spec.ts tests/rendu/partager.spec.ts tests/rendu/partager-identite.spec.ts tests/rendu/aura.spec.ts tests/rendu/personne.spec.ts tests/rendu/studio.spec.ts"
+SONDES_DE="mode partager partager-identite studio"
 SOCLE="couleurs : chaque écran porté|joignable : chaque élément|écrans : chaque écran porté|flash : rien ne paraît|superposition : deux textes|aspect A : chaque morceau|changements secs : aucun texte|le contrôle qui touche|aucun bouton n’attend"
 D=porte-resultats
 mkdir -p "$D"
