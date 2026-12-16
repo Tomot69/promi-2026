@@ -199,6 +199,15 @@ promi/
 **Les sens de dépendance** : `ecrans` → `design`, `etat`, `animation`, `moteur/facade` ; `etat` → `metier`, `donnees` ; `metier` ne dépend de rien. Un écran
 n'importe jamais `promi-moteur.js` ni un autre écran. L'outil d'architecture des imports (dependency-cruiser) le vérifie en intégration continue.
 
+## g ter) La même dalle pour tous les membres (Tom, 16 déc. 2026)
+« Vérifie bien que des membres d'une même dalle Promi, Chiche, Cercle partagent la même dalle si dans le même monde design sur sa Toile. » **La forme
+d'une dalle ne dépend que de sa clé de plantation (`p.cle`, Q621) et du monde** — jamais de l'appareil, de la taille d'écran, de la densité, du thème, des
+autres paroles ni de l'ordre d'arrivée. **En 1.1, la Synchro transporte la clé (et la couleur figée `p.dalle`) telle que celui qui a planté l'a posée ; elle
+n'est jamais régénérée sur un autre appareil** (`src/synchro/synchro.ts`). ⚠ Mesuré le 16 déc. (la dalle rendue seule par le moteur, sa silhouette
+normalisée, 20 mondes × Promi et Chiche) : **le moteur ne tient pas la règle pour la forme** — elle ne change ni avec le thème ni au rechargement, mais
+change avec la taille de l'écran et avec les autres paroles dans 37 cas sur 40 (sa cellule de Voronoï) ; seuls Chamade et Bobinette (Chiche) tiennent.
+Le moteur n'a pas été modifié : CHANTIERS.md, C-386 (lot moteur).
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme

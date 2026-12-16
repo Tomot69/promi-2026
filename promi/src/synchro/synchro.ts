@@ -1,6 +1,12 @@
 /**
  * LA SYNCHRO — l'interface du stockage distant. Firebase s'y branchera en 1.1 (comptes, Cercles partagés, parts à plusieurs, vraies
  * invitations — C-023). En version 1, l'implémentation est LOCALE : tout reste sur l'appareil, rien ne part.
+ *
+ * ⚑ RÈGLE DE TOM (16 déc. 2026) — LA MÊME DALLE POUR TOUS LES MEMBRES : « vérifie bien que des membres d'une même dalle promi chiche cercle partagent la
+ * même dalle si dans le même monde design sur sa toile ». La forme d'une dalle ne dépend que de sa CLÉ DE PLANTATION (`p.cle`, Q621 : le titre au
+ * moment de la plantation) et du monde. En 1.1, la clé (et la couleur figée, `p.dalle`, Q213) est SYNCHRONISÉE entre les membres telle qu'elle a été
+ * posée par celui qui a planté — JAMAIS RÉGÉNÉRÉE sur un autre appareil (ni depuis le titre courant, ni depuis un id local). ⚠ Mesuré le 16 déc. : le
+ * moteur ne tient pas encore la règle pour la FORME (sa cellule de Voronoï change avec la taille de l'écran et les autres paroles) — CHANTIERS.md, C-386.
  */
 import type { Etat } from '../donnees/schema.ts';
 
