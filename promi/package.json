@@ -26,7 +26,8 @@
     "verifier": "npm run jetons:verifie && npm run types && npm run lint && npm run format:verifie && npm test",
     "embarquer": "node outils/embarquer-etat.ts",
     "sondes": "node outils/sondes.ts",
-    "porte": "sh outils/porte.sh"
+    "porte": "sh outils/porte.sh",
+    "porte:rapide": "sh outils/porte-rapide.sh"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

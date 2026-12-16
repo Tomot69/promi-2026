@@ -1,11 +1,11 @@
 # les vidéos ralenties du lot v146 (au quart de la vitesse réelle) — Chromium, 390 × 844, l'enregistrement de Playwright (webm)
-import sys, os, shutil, glob; sys.path.insert(0, '.')
+import sys, os, shutil, glob, subprocess; sys.path.insert(0, '.')
 from playwright.sync_api import sync_playwright
 exec(open('redteam_onb_sorties.py', encoding='utf-8').read().split('with sync_playwright() as p:')[0].replace("R6 = '--r6' in sys.argv", "R6 = True"))
 B = 'http://127.0.0.1:8752/'
 QUOI = sys.argv[1:] or ['guide', 'maree', 'onboarding', 'trace']
 def ctx_v(b, nom, init=None):
-    d = 'scratchpad/v146/vid-' + nom; shutil.rmtree(d, ignore_errors=True)
+    d = 'scratchpad/v146/vid-' + nom; subprocess.run(['/usr/bin/trash', d]) if os.path.exists(d) else None
     c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, record_video_dir=d, record_video_size={'width': 390, 'height': 844})
     if init: c.add_init_script(init)
     return c, d
