@@ -1,4 +1,4 @@
-# TOM PEUT UTILISER L'APP 5 MINUTES — les défauts 1, 2 et 3 (16 déc. 2026)
+# TOM PEUT UTILISER L'APP 5 MINUTES — les défauts 1, 2 et 3 (version 5100e3f, installée le 16 déc. à 21 h 20)
 
 Dans « Promi » (ton état) :
 
