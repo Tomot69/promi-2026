@@ -48,6 +48,22 @@ export function arrondirSoutien(tape: number): number {
   return meilleur;
 }
 
+/**
+ * CE QUI EST TAPÉ DANS « AUTRE MONTANT » → un montant en euros, ou `null` (rien à payer : le champ vide, 0, rien qui se lise) — jamais une erreur.
+ * Le prototype (v214, C-318, `chiffres`) ne garde que les chiffres, six au plus, sans zéros de tête. ⚑ ÉCART NOMMÉ (chef de chantier, 16 déc. 2026 :
+ * « virgule : arrondi exact ») : une virgule ou un point est un séparateur décimal — « 12,5 » vaut 12,5 € (le prototype y lisait 125 €) ; ce qui
+ * suit le premier séparateur ne compte qu'en décimales. Le texte collé (« 42 € ») garde ses chiffres. L'arrondi au produit (`devisSoutien`) vient ensuite :
+ * jamais au-delà de 1 000 €.
+ */
+export function lireMontant(saisie: string): number | null {
+  const t = String(saisie ?? '').replace(/\s/g, '');
+  const m = /^[^\d.,]*(\d*)(?:[.,](\d*))?/.exec(t.replace(/[^\d.,]/g, ''));
+  const entier = (m?.[1] ?? '').replace(/^0+/, '').slice(0, 6);
+  const dec = (m?.[2] ?? '').replace(/\D/g, '').slice(0, 2);
+  const v = Number((entier || '0') + (dec ? '.' + dec : ''));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
 export interface Devis {
   tape: number;
   paye: number;

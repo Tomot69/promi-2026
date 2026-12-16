@@ -5,6 +5,7 @@ import {
   RANGEE_SOUTIEN,
   arrondirSoutien,
   devisSoutien,
+  lireMontant,
   prixDesign,
   produitDesign,
 } from '../../src/metier/achats.ts';
@@ -36,6 +37,31 @@ describe('Soutenir : la grille des produits (L0 §5)', () => {
   it('le devis dit le montant payé AVANT la confirmation', () => {
     expect(devisSoutien(42)).toEqual({ tape: 42, paye: 40, produit: 'fr.autier.promi.soutien.40', arrondi: true });
     expect(devisSoutien(50).arrondi).toBe(false);
+  });
+  it('« Autre montant » aux limites : vide, 0, 3, 7, 204, 999, 1 000, 1 001, 99 999, texte collé, virgule — jamais une erreur, jamais au-delà de 1 000 €', () => {
+    const paye = (s: string): number | null => {
+      const v = lireMontant(s);
+      return v == null ? null : devisSoutien(v).paye;
+    };
+    expect(paye('')).toBeNull();
+    expect(paye('0')).toBeNull();
+    expect(paye('000')).toBeNull();
+    expect(paye('abc')).toBeNull();
+    expect(paye('3')).toBe(5);
+    expect(paye('7')).toBe(5);
+    expect(paye('204')).toBe(200);
+    expect(paye('999')).toBe(1000);
+    expect(paye('1000')).toBe(1000);
+    expect(paye('1001')).toBe(1000);
+    expect(paye('99999')).toBe(1000);
+    expect(paye('42 €')).toBe(40);
+    expect(paye(' 1 000 € ')).toBe(1000);
+    expect(paye('12,5')).toBe(15);
+    expect(paye('12,4')).toBe(10);
+    expect(paye('12.5')).toBe(15);
+    expect(paye('0,5')).toBe(5);
+    expect(lireMontant('12,5')).toBe(12.5);
+    expect(lireMontant('9999999999')).toBe(999999);
   });
   it('les designs : 4 € Houle, Taille-douce, Éclisse ; 6 € les autres (C-216)', () => {
     expect(prixDesign('sillons')).toBe(4);
