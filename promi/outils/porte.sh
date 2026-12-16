@@ -40,8 +40,8 @@ E=src/donnees/etat-embarque.json
 etape "vérifier (jetons, types, lint, format, unitaires)" npm run verifier
 node outils/embarquer-etat.ts ../banc-etats/etat-25.json >> "$J.detail" 2>&1
 etape "construire" npm run construire
-etape "rendu au pixel, tout sauf les durées (gestes réels et @dette compris), 4 ouvriers" \
-  npx playwright test --grep-invert "banc_rendu porté|@duree" --workers=4 --retries=0
+etape "rendu au pixel, tout sauf les durées (gestes réels et @dette compris), ${PORTE_OUVRIERS:-2} ouvriers" \
+  npx playwright test --grep-invert "banc_rendu porté|@duree" --workers=${PORTE_OUVRIERS:-2} --retries=0
 # les tests de DURÉE (@duree) : seuls, un ouvrier, la charge du Mac redescendue sous 8 (sous 4 ouvriers elle monte à 25–50 : ils mesureraient la machine)
 n=0
 while [ "$(charge | awk '{print ($1 > 8)}')" = 1 ] && [ $n -lt 40 ]; do sleep 15; n=$((n + 1)); done
