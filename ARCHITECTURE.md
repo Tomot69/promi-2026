@@ -208,6 +208,18 @@ normalisée, 20 mondes × Promi et Chiche) : **le moteur ne tient pas la règle 
 change avec la taille de l'écran et avec les autres paroles dans 37 cas sur 40 (sa cellule de Voronoï) ; seuls Chamade et Bobinette (Chiche) tiennent.
 Le moteur n'a pas été modifié : CHANTIERS.md, C-386 (lot moteur).
 
+## g quater) Les fonds de l'image partagée (Tom, 17 déc. 2026 — tranché, ne se repose plus)
+
+- **Ma Toile** : l'image partagée est la Toile telle qu'elle s'affiche (C-105) ; son fond en clair est **#DFCAA4** (le fond de la Toile), jamais #EAD9B9.
+- **Mon Folio et Ma Pelote** : **#EAD9B9** en clair, **#050302** en sombre.
+- Le mode vient d'une seule source (`src/etat/mode.ts`, C-390, validé par Tom le 17 déc.) : aucun écran ne garde de copie d'un état global ; c'est le modèle pour tout état global à venir.
+
+## g quinquies) Aucune suppression tant qu'aucune copie n'existe hors du Mac (Tom, 17 déc. 2026)
+
+Tom n'utilise pas Google Drive. Tant qu'aucune copie de Promi n'existe hors du Mac (le dépôt GitHub excepté, pour ce qu'il porte), **rien n'est supprimé
+localement** : aucune suppression, aucune proposition de suppression, aucun nettoyage — ni dans le dépôt, ni dans `etats/`, ni dans les dossiers de Tom liés à
+Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-même n'est pas une destination tant que cette règle vaut.
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme
