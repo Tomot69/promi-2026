@@ -16,7 +16,7 @@ dire() { echo "$*" | tee -a "$J"; }
 charge() { sysctl -n vm.loadavg | awk '{print $2}'; }
 attendu=0
 while [ "$(charge | awk '{print ($1 > 8)}')" = 1 ]; do
-  [ "$attendu" -ge 600 ] && { dire "charge du Mac $(charge) au-delà de 8 depuis 10 min : porte NON PASSÉE"; exit 3; }
+  [ "$attendu" -ge "${PORTE_ATTENTE:-600}" ] && { dire "charge du Mac $(charge) au-delà de 8 depuis $((attendu / 60)) min : porte NON PASSÉE"; exit 3; }
   sleep 30
   attendu=$((attendu + 30))
 done
@@ -35,7 +35,8 @@ etape() {
 }
 # l'état embarqué : celui du banc (comme la CI), celui d'avant remis à la fin
 E=src/donnees/etat-embarque.json
-[ -f "$E" ] && cp "$E" "$D/.etat-embarque-avant.json"
+# (une copie déjà faite n'est jamais réécrite : une porte arrêtée en route la laisse, la suivante la rend)
+[ -f "$E" ] && [ ! -f "$D/.etat-embarque-avant.json" ] && cp "$E" "$D/.etat-embarque-avant.json"
 etape "vérifier (jetons, types, lint, format, unitaires)" npm run verifier
 node outils/embarquer-etat.ts ../banc-etats/etat-25.json >> "$J.detail" 2>&1
 etape "construire" npm run construire
