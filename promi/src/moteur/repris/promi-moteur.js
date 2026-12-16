@@ -6712,6 +6712,26 @@ function _fit(gg,txt,max){
   while(t.length>1&&_mes(gg,t+'…')>max)t=t.slice(0,-1);
   return t+'…';
 }
+/* ⚑ DÉFAUT 2 (écart nommé) — ce qui est peint sous un titre, lu UNE fois par place (la boîte du titre, avant que rien n'y soit écrit) ; une dalle qui bouge
+   n'est relue qu'une fois toutes les 300 ms. La moyenne des pixels peints contre l'encre sombre : sous 3:1, la crème — jugé à 3,3 (10 % de marge) : la matière respire sous un
+   titre immobile, que la lecture d'avant ne voit pas. */
+var _encSo=new WeakMap();
+function _encreSombre(s,titre,cx,cy,fs,wmax){
+  var k=[theme,palKey,hueShift,(window._promiNB&&window._promiNB.on)?1:0,Math.round(cx),Math.round(cy),fs.toFixed(1),titre,g.canvas.width].join('|');
+  var c=_encSo.get(s), t=performance.now();
+  if(c&&(c.k===k||t-c.t<300)) return c.ink;
+  var ink='#1E1301';
+  try{
+    g.font='500 '+fs.toFixed(1)+'px Atkinson,system-ui,sans-serif';
+    var w=_mes(g,_fit(g,titre,wmax)), x0=Math.max(0,Math.floor((cx-w/2)*DPR)), y0=Math.max(0,Math.floor((cy-fs*0.55)*DPR));
+    var x1=Math.min(g.canvas.width,Math.ceil((cx+w/2)*DPR)), y1=Math.min(g.canvas.height,Math.ceil((cy+fs*0.55)*DPR));
+    if(x1>x0&&y1>y0){ var d=g.getImageData(x0,y0,x1-x0,y1-y0).data, r=0,v=0,b=0,n=0;
+      for(var i=0;i<d.length;i+=4){ if(d[i+3]<8) continue; r+=d[i]; v+=d[i+1]; b+=d[i+2]; n++; }
+      if(n){ var Lb=_lum([r/n,v/n,b/n]), Li=_lum([30,19,1]); if((Math.max(Lb,Li)+0.05)/(Math.min(Lb,Li)+0.05)<3.3) ink='#F7F0DE'; } }
+  }catch(_e){}
+  _encSo.set(s,{k:k,t:t,ink:ink});
+  return ink;
+}
 function _labels(now){
   /* pendant l'onboarding, la Toile est un décor : pas de texte sur les dalles,
      même si le Studio est réglé « avec texte » */
@@ -6755,6 +6775,9 @@ function _labels(now){
         if(_c){ _sm+=_lum(_c); _sn++; } }
       if(_sn) ink=((_sm/_sn)>0.179)?'#1E1301':'#FFFFFF'; }
     var fs=Math.max(7.5, Math.min(13, ac*view.s*0.155));
+    /* ⚑ DÉFAUT 2 (Tom, 16 déc. 2026 ; écart nommé de la vraie app, le prototype n'est pas touché) — en sombre, l'encre sombre d'un titre se lit sur ce
+       qui est PEINT sous lui ; sous 3:1, elle prend l'encre claire du mode (#F7F0DE, la crème des jetons). En clair, rien ne change. */
+    if(ink==='#1E1301'&&!isLightM()) ink=_encreSombre(s,L.title,sx,sy+fs*0.34,fs,wmax);
     g.fillStyle=ink;
     if(L.who){
       g.font=_fontCle='600 '+(fs*0.68).toFixed(1)+'px Atkinson,system-ui,sans-serif';

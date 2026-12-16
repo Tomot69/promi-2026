@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "titres-sombre",
+    "test": "en sombre, aucun titre de dalle sous 3:1, sur les 20 mondes et sur l’image partagée ; en clair, rien ne change (défaut 2)",
+    "defaut": "l’encre sombre gardée sur ce qui est peint de sombre (l’écart du moteur défait)"
+  }
+]
