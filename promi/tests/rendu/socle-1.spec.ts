@@ -2038,7 +2038,7 @@ function enregistreurSecs(): void {
     noeud: false,
   };
   w.__au = A;
-  let prev = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean }>();
+  let prev = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean; ec: Element | null }>();
   let prevB = new Map<string, { x: number; y: number; a: boolean; cv: boolean }>();
   // C-378 (15 déc. 2026, CI de fd82de8) : ce que couvre UN AUTRE ÉCRAN ne se voit pas — l'aide de l'Aura posée sur l'Aura, l'Aura qui se range dessous
   // (« Adrien » → « La Pelote », une rangée 812 → 1656 pt) : deux nœuds DIFFÉRENTS au même chemin, le premier caché sous le second. Un écran = l'enfant
@@ -2088,7 +2088,7 @@ function enregistreurSecs(): void {
     if (dv && A.on) {
       const R = dv.getBoundingClientRect();
       const s = R.width / 390;
-      const cur = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean }>();
+      const cur = new Map<string, { v: string; tr: boolean; e: Element; cv: boolean; ec: Element | null }>();
       const wk = document.createTreeWalker(dv, NodeFilter.SHOW_TEXT);
       let t: Node | null;
       while ((t = wk.nextNode())) {
@@ -2109,14 +2109,25 @@ function enregistreurSecs(): void {
         while (cur.has(nm + '@' + String(j)) && cur.get(nm + '@' + String(j))!.e !== e) j++;
         const key = nm + '@' + String(j);
         const o = cur.get(key);
-        cur.set(key, { v: (o ? o.v : '') + v, tr: trans(e) || saisie(e), e, cv: o ? o.cv : couvert(e, r) });
+        cur.set(key, {
+          v: (o ? o.v : '') + v,
+          tr: trans(e) || saisie(e),
+          e,
+          cv: o ? o.cv : couvert(e, r),
+          ec: ecran(e),
+        });
       }
       cur.forEach((c, key) => {
         const o = prev.get(key);
-        if (o && o.v !== c.v && !c.tr && !o.tr && !(o.e !== c.e && (o.cv || c.cv)))
+        // C-378 (16 déc., CI de 9b6f4e6 : « Adrien » → « La Pelote » encore) — LA CAUSE ENTIÈRE : le juge lit une image sur deux tours ; quand une
+        // image dure plus que le glissement d'un écran qui s'ouvre (la CI : 0,1 à 0,4 s ; l'aide de l'Aura glisse en 0,3 s), aucun tour ne voit
+        // le glissement — au tour d'avant, l'Aura à découvert ; au suivant, l'aide posée et l'Aura cachée : deux nœuds de DEUX ÉCRANS au même
+        // chemin, ni l'un ni l'autre couvert à l'instant lu. Un texte remplacé par celui d'un AUTRE écran est un changement d'écran (qui a sa
+        // transition), jamais un texte qui change à sa place. L'écran se note au moment où le texte est lu (`ec`) : un nœud retiré n'en a plus
+        if (o && o.v !== c.v && !c.tr && !o.tr && !(o.e !== c.e && (o.cv || c.cv || o.ec !== c.ec)))
           A.fautes.push('T ' + key + ' « ' + o.v.slice(0, 40) + ' » → « ' + c.v.slice(0, 40) + ' »');
       });
-      prev = new Map([...cur].map(([k, v]) => [k, { v: v.v, tr: v.tr, e: v.e, cv: v.cv }]));
+      prev = new Map([...cur].map(([k, v]) => [k, { v: v.v, tr: v.tr, e: v.e, cv: v.cv, ec: v.ec }]));
       const curB = new Map<string, { x: number; y: number; a: boolean; cv: boolean }>();
       dv.querySelectorAll('[data-v],[data-pid],[data-nk]').forEach((b) => {
         const r = b.getBoundingClientRect();
