@@ -127,11 +127,9 @@ export function monterStudio(
   const tons = el('div', { id: 'stpTons' });
   const tonsD: HTMLElement[] = [];
   for (let i = 0; i < 4; i++) {
-    // le toucher d'un ton ouvre (ou referme) le panneau des palettes (le prototype, `poseTons` : `stp-pals`)
+    // le toucher d'un ton ouvre (ou referme) le panneau des palettes (le prototype, `poseTons` : `stp-pals`) — lu sur l'écran (plus bas) : sur un monde
+    // de Ma Parole ! non acquis, le ton est un mur flou, sans geste à lui
     const t = el('div', { class: 'stp-ton', role: 'button', 'aria-label': TXT.palettes });
-    surToucher(t, () => {
-      if (!sh.classList.contains('stp-verrou')) panneau.basculer();
-    });
     tonsD.push(t);
     tons.appendChild(t);
   }
@@ -524,6 +522,10 @@ export function monterStudio(
 
   surToucher(croix, () => {
     fermer();
+  });
+  surToucher(sh, (ev) => {
+    const t = ev.target instanceof Element ? ev.target.closest('.stp-ton') : null;
+    if (t && !sh.classList.contains('stp-verrou')) panneau.basculer();
   });
   surToucher(dSombre, () => {
     magasin.choisirTheme('sombre');
