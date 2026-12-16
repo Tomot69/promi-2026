@@ -8,6 +8,7 @@
  * tant que la fiche est ouverte — `inv()` de lot-S5) est posé ici. Pas encore : la jonction au défilement (3a-3), le titre modifiable (3a-4), Peaufiner
  * ouvert, les commentaires, la photo, le dessin (3b), la fiche d'un Cercle (lot 5).
  */
+import { estClair } from '../../etat/mode.ts';
 import './fiche.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -1367,7 +1368,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   const modeDessin = modeDessinPartage({
     dv,
     h: horloge(),
-    clair: () => dv.classList.contains('light'),
+    clair: () => estClair(),
     tons: () => facade.tonsStudio(),
   });
 

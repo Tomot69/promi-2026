@@ -11,6 +11,7 @@
  * LA COLONNE SE CALCULE (§8 : une cote dérivée n'est pas un espace) : sous la phrase, tout se dérive de son bas réel. Ce qui dépasse l'écran défile
  * sous le plateau. L'écran est une feuille de l'Index (ecran-liste : l'entrée du bas, l'encart du haut, le corps d'écran).
  */
+import { estClair } from '../../etat/mode.ts';
 import { calerPhase } from '../../animation/phase.ts';
 import './aura.css';
 import type { Facade } from '../../moteur/facade.ts';
@@ -150,7 +151,7 @@ export function monterAura(
   sh.append(cad, plateau);
   dv.appendChild(sh);
 
-  const clair = (): boolean => dv.classList.contains('light');
+  const clair = (): boolean => estClair();
   const stockage = {
     lire: (k: string) => magasin.etat().autres[k] ?? null,
     ecrire: (k: string, v: string) => {
@@ -507,6 +508,11 @@ export function monterAura(
       return;
     }
     if (G.ouvert()) {
+      // le mode change à chaud, l'Aura ouverte (Tom, 16 déc. : une seule source du mode) : la Pelote se refait dans le mode neuf
+      if (action === 'choisirTheme') {
+        pel.invalider();
+        pel.refaire();
+      }
       const avant = JSON.stringify(D?.T.map((p) => p.id));
       remplir();
       if (JSON.stringify(D?.T.map((p) => p.id)) !== avant) pel.refaire();

@@ -4,6 +4,7 @@
  * et découvre ses réglages ; « Inviter », « Partager ». L'image du partage est l'aperçu, peint à 3840 (Q114) : elle se prépare au repos (jamais pendant une
  * animation, jamais sous un doigt), et la feuille du téléphone ne s'ouvre que dans le geste.
  */
+import { estClair, surMode } from '../../etat/mode.ts';
 import { calerPhase } from '../../animation/phase.ts';
 import './partager.css';
 import type { Facade } from '../../moteur/facade.ts';
@@ -81,7 +82,7 @@ const CALME = 500;
 export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation, hote: HotePartager): Partager {
   const dv = facade.appareil();
   const h = horloge();
-  const clair = (): boolean => dv.classList.contains('light');
+  const clair = (): boolean => estClair();
   const sh = el('div', { id: 'shareScreen', class: 'ecran-liste ecran-partager', role: 'dialog' });
   sh.hidden = true;
   const { plateau, titre, croix, poserEncart } = encart(TXT.titre, true);
@@ -107,7 +108,12 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   const S = {
     sujet: 'toile' as Sujet,
     format: 'story' as CleFormat,
-    fondClair: false,
+    /**
+     * le fond de Mon Folio et de Ma Pelote (la rangée FOND) — ⚑ Tom, 16 déc. (« le mode ne se propage pas ») : `null` = LE MODE DE L'APP, lu à chaque
+     * rendu (`estClair`), jamais copié ; un choix touché dans la rangée vaut pour cette visite de Partager (rendu à la fermeture). Écart nommé : le
+     * prototype gardait un fond à lui, sombre par défaut (`_sealDark = true`), qui ne suivait pas le mode.
+     */
+    fondClair: null as boolean | null,
     texte: true,
     qr: false,
     pelote: null as { r: number; c: number } | null,
@@ -158,7 +164,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       H,
       k,
       clair: clair(),
-      fondClair: S.fondClair,
+      fondClair: S.fondClair ?? estClair(),
       texte: S.texte,
       qr: S.qr,
       paroles: paroles(),
@@ -588,7 +594,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
       },
     );
     const fd = rangee('fond', TXT.rangees.fond, 'petites');
-    choix(fd.p, [[false, TXT.fonds[0]] as const, [true, TXT.fonds[1]] as const], S.fondClair, (x) => {
+    choix(fd.p, [[false, TXT.fonds[0]] as const, [true, TXT.fonds[1]] as const], S.fondClair ?? estClair(), (x) => {
       S.fondClair = x;
       changer();
     });
@@ -952,6 +958,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     else paraitre();
   }
   function fermer(): void {
+    S.fondClair = null;
     jeton++;
     pret = null;
     tourner.arreter();
@@ -979,6 +986,25 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   }
   surToucher(croix, fermer);
   nav.poser('partager', ouvrir);
+  // ── LE MODE CHANGE À CHAUD (Tom, 16 déc. : une seule source du mode) — ce qui dépend du mode est jeté : la Toile rendue (`oublierTampons`), l'image
+  // du partage (refaite au besoin, au repos : `perimer`), la Pelote nette et celle de l'Aura (leurs couleurs suivent le mode) ; le CADRAGE de la
+  // Pelote (zoom, place, rotation : `S.zp`, `vueP`) est gardé. L'aperçu se refait en douceur (`changer` : l'ancien se replie sur le neuf, C-271) ;
+  // la rangée FOND dit le fond du moment. Un partage déjà parti au système est une image figée (`toDataURL`) : il ne change pas.
+  surMode(() => {
+    if (sh.hidden) return;
+    oublierTampons();
+    grand = null;
+    annuleNette?.();
+    annuleNette = null;
+    nette = null;
+    srcOk = false;
+    if (S.fondClair == null) {
+      const p = panneau.querySelector<HTMLElement>('[data-reg="fond"] .petites');
+      const b = p?.children[estClair() ? 1 : 0] as HTMLElement | undefined;
+      if (p && b) un(p, b);
+    }
+    changer();
+  });
   return {
     ouvrir,
     fermer,

@@ -12,6 +12,7 @@
  * Le moteur des flaques (sa scène du guide, ses entourages, sa flèche) est le module repris ; le temps est celui de l'horloge unique ; les états
  * de l'app (un écran ouvert, un doigt posé) se demandent à leur propriétaire (`EnvGuide`), jamais à un point sondé (C-172, §7).
  */
+import { estClair } from '../../etat/mode.ts';
 import './guide.css';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerFlaques } from '../../animation/flaques/flaques.ts';
@@ -398,7 +399,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
         else if (ch.nodeType === 1) noeud(ch as Element);
       }
     };
-    x.fillStyle = dv.classList.contains('light') ? palette.toileFondClair : palette.seiche10;
+    x.fillStyle = estClair() ? palette.toileFondClair : palette.seiche10;
     x.fillRect(0, 0, Wd, Hd);
     // la Toile rendue par le moteur, vue de l'écran (C-166 : sous le Studio, le canevas de l'accueil n'est pas repeint)
     const tc = facade.toileCanevas();
@@ -407,7 +408,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
       const rc = document.createElement('canvas');
       let src: HTMLCanvasElement = tc;
       try {
-        if (facade.rendre(rc, tc.width / Math.max(1, tb[2]), dv.classList.contains('light'), true)) src = rc;
+        if (facade.rendre(rc, tc.width / Math.max(1, tb[2]), estClair(), true)) src = rc;
       } catch {
         /* le canevas tel qu'il est */
       }
@@ -502,7 +503,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
     p.id = 'guidePhrase';
     p.dataset['eng'] = 'guide-phrase';
     const t = T[quoi];
-    const clairA = dv.classList.contains('light');
+    const clairA = estClair();
     if (quoi === 'reste') {
       // v166, v167 (C-203 §2, §3.1) : entièrement en PromiLate, une couleur — le cobalt, dans les deux thèmes ; le « À » composé
       const r = colorer(mk('i', 'gd-cle gd-reste'), palette.cobalt50);
@@ -1285,7 +1286,7 @@ export function monterGuide(dv: HTMLElement, facade: Facade, magasin: Magasin, n
         if (g.kind === 'gray') continue;
         hh = (hh * 31 + ((g.x >> 2) * 977 + (g.y >> 2))) >>> 0;
       }
-      return `${String(m.m)}|${String(m.p)}|${String(m.h)}|${dv.classList.contains('light') ? 'clair' : 'sombre'}|${String(L.graines.length)}|${String(hh)}|${L.vue.s.toFixed(2)},${String(L.vue.ox >> 2)},${String(L.vue.oy >> 2)}`;
+      return `${String(m.m)}|${String(m.p)}|${String(m.h)}|${estClair() ? 'clair' : 'sombre'}|${String(L.graines.length)}|${String(hh)}|${L.vue.s.toFixed(2)},${String(L.vue.ox >> 2)},${String(L.vue.oy >> 2)}`;
     } catch {
       return '';
     }

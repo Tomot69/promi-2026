@@ -5,6 +5,7 @@
  * dit l'état — l'état n'est plus écrit), « + Planter un Promi » et « + Lancer un Chiche » (la page +, la personne déjà choisie). Tout le reste
  * sort. Elle monte du bas par-dessus l'écran d'où l'on vient ; son X la referme sur lui (C-193).
  */
+import { estClair } from '../../etat/mode.ts';
 import './personne.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -70,7 +71,7 @@ export function monterPersonne(facade: Facade, magasin: Magasin, nav: Navigation
       ? [L.filter((p) => p.status === 'tenu').length / n, L.filter((p) => p.status === 'encours').length / n]
       : [0, 0];
     const nb = parts.filter((v) => v > 0).length;
-    const clair = dv.classList.contains('light');
+    const clair = estClair();
     const R = r + NY.LW / 2 - 0.5;
     const k = R / r;
     let s = `<svg viewBox="0 0 58 58" width="58" height="58"><circle cx="29" cy="29" r="${String(r)}" fill="none" stroke="${clair ? palette.creme87 : palette.brun19}" stroke-width="${String(NY.LW)}"/>`;
@@ -118,7 +119,7 @@ export function monterPersonne(facade: Facade, magasin: Magasin, nav: Navigation
     const e = magasin.etat();
     const L = paroles(e.paroles, nom);
     const T = L.filter((p) => p.status === 'tenu');
-    const s = JSON.stringify([nom, L, facade.mondeCourant(), dv.classList.contains('light')]);
+    const s = JSON.stringify([nom, L, facade.mondeCourant(), estClair()]);
     if (!force && s === sig) return;
     sig = s;
     titre.textContent = nom;
@@ -169,7 +170,7 @@ export function monterPersonne(facade: Facade, magasin: Magasin, nav: Navigation
       y += 30;
       const box = pose(el('div', { id: 'psCartes', class: 'ps-cartes' }), 0, y);
       const ingenu = facade.mondeCourant().p === 'signal';
-      const clair = dv.classList.contains('light');
+      const clair = estClair();
       let bas = 0;
       L.forEach((p, i) => {
         const tout = motEtat(p, magasin.aujourdhui());

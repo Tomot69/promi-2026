@@ -9,6 +9,7 @@ import './design/jetons.css';
 import './design/base.css';
 import { installer } from './animation/horloge.ts';
 import { creerMagasin } from './etat/magasin.ts';
+import { poserSourceMode } from './etat/mode.ts';
 import { minuit } from './metier/relecture.ts';
 import { CLE_BAC, CLE_ETAT, stockageLocal } from './donnees/stockage.ts';
 import { premierLancement } from './metier/premier-lancement.ts';
@@ -72,6 +73,7 @@ const magasin = creerMagasin(stockage, () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') magasin.recompter();
 });
+poserSourceMode(magasin);
 const facade = creerFacade(magasin);
 const synchro = synchroLocale();
 const nav = creerNavigation(() => h.maintenant());

@@ -99,11 +99,14 @@ const lire = (pg: Page, coin: boolean): Promise<Lue> =>
 const rgb = (h: string): number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /**
  * le fond attendu — DÉFAUT 3 (Tom, 16 déc. 2026 : « dans les trois […] en sombre comme en clair c'est les tons de l'app ») : le fond de l'app, #050302 en
- * sombre, #EAD9B9 en clair, pour Mon Folio et Ma Pelote (le prototype : #201502 / #E8D3B0 et #100D0B / #F7F0DE — écart voulu et nommé) ; le fond choisi
- * est « Sombre » par défaut, dans les deux thèmes
+ * sombre, #EAD9B9 en clair, pour Mon Folio et Ma Pelote (le prototype : #201502 / #E8D3B0 et #100D0B / #F7F0DE — écart voulu et nommé) ; ⚑ C-390
+ * (Tom, 16 déc. : « le mode ne se propage pas ») — par défaut, le fond est CELUI DU MODE de l'app (le prototype : « Sombre » dans les deux thèmes, écart
+ * nommé) ; `FONDS(theme)` le donne
  */
 const FOND: Record<'folio' | 'pelote', string> = { folio: '#050302', pelote: '#050302' };
 const FOND_CLAIR: Record<'folio' | 'pelote', string> = { folio: '#EAD9B9', pelote: '#EAD9B9' };
+const FONDS = (theme: 'clair' | 'sombre'): Record<'folio' | 'pelote', string> =>
+  theme === 'clair' ? FOND_CLAIR : FOND;
 
 for (const theme of ['clair', 'sombre'] as const)
   for (const s of ['toile', 'folio', 'pelote'] as const)
@@ -159,7 +162,9 @@ for (const theme of ['clair', 'sombre'] as const)
           // la Toile va jusqu'aux bords : ses coins sont ceux que le moteur rend lui-même là
           expect(Object.keys(L.bord).length, 'la matière de la Toile au bord').toBeGreaterThan(8);
         } else {
-          expect(Object.keys(L.bord), `${cle} : tout le bord au fond exact`).toEqual([[...rgb(FOND[s]), 255].join()]);
+          expect(Object.keys(L.bord), `${cle} : tout le bord au fond exact`).toEqual([
+            [...rgb(FONDS(theme)[s]), 255].join(),
+          ]);
         }
         expect(L.milieu, `${cle} : l’image n’est pas vide`).toBeGreaterThan(s === 'pelote' ? 200 : 4);
         if (s === 'pelote' && cle === 'story') {
@@ -651,7 +656,7 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   const z = (await page.locator('#shWrap').boundingBox())!;
   const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
   // le pas de l'Aura, rapporté au rayon montré (C-359 : la Pelote, poils compris, fait le petit côté moins 12 pt de chaque côté)
-  const poils0 = (await ecartMaPelote(page, FOND.pelote)).poils;
+  const poils0 = (await ecartMaPelote(page, FOND_CLAIR.pelote)).poils;
   const R = ((Math.min(z.width, z.height) - 2 * MARGE_MOT) / poils0) * 0.392;
   const k = (0.011 * 142) / R;
   // hors de la boule : rien
@@ -743,12 +748,12 @@ test('la Pelote se tourne au doigt dans l’aperçu, dans les deux axes ; lâch�
   await images(page, 20);
   // ce qui part est ce qu'on voit : l'aperçu et l'image du partage sont, au pixel, la Pelote sous cette vue (nette, une fois arrivée : C-359)
   for (let i = 0; i < 40 && !(await page.evaluate(`${PART}.etat().nette`)); i++) await images(page, 20);
-  const e0 = await ecartMaPelote(page, FOND.pelote);
+  const e0 = await ecartMaPelote(page, FOND_CLAIR.pelote);
   const e = { apercu: e0.apercu, partage: e0.partage };
   expect(e, 'l’aperçu et l’image du partage, au pixel').toEqual({ apercu: 0, partage: 0 });
   const L = await lire(page, false);
   expect(L.alphas, 'aucun pixel transparent (C-344)').toBe(0);
-  expect(Object.keys(L.bord), 'les bords au fond exact').toEqual([[...rgb(FOND.pelote), 255].join()]);
+  expect(Object.keys(L.bord), 'les bords au fond exact').toEqual([[...rgb(FOND_CLAIR.pelote), 255].join()]);
   // la vue de l'Aura n'est pas changée
   expect(await page.evaluate(`${P_}.aura().pelote().vue.lac`)).toBe(v0.lac);
 });
@@ -838,20 +843,17 @@ for (const theme of ['clair', 'sombre'] as const)
     await juger('Ma Toile', theme === 'clair');
     for (const s of ['folio', 'pelote'] as const) {
       await choisir(page, s);
-      await juger(`${s}, fond sombre`, false);
-      await tap(page, '#shcPeaufiner');
-      await images(page, 40);
-      await tap(page, '#shcPile [data-reg="fond"] .sh-p', 1);
-      await images(page, 60);
-      await tap(page, '#shcPeaufiner');
-      await images(page, 60);
-      await juger(`${s}, fond clair`, true);
-      await tap(page, '#shcPeaufiner');
-      await images(page, 40);
-      await tap(page, '#shcPile [data-reg="fond"] .sh-p', 0);
-      await images(page, 60);
-      await tap(page, '#shcPeaufiner');
-      await images(page, 60);
+      // C-390 : par défaut, le fond du mode de l'app ; puis la rangée FOND, dans l'autre sens, et retour
+      await juger(`${s}, le fond du mode`, theme === 'clair');
+      for (const k of theme === 'clair' ? [0, 1] : [1, 0]) {
+        await tap(page, '#shcPeaufiner');
+        await images(page, 40);
+        await tap(page, '#shcPile [data-reg="fond"] .sh-p', k);
+        await images(page, 60);
+        await tap(page, '#shcPeaufiner');
+        await images(page, 60);
+        await juger(`${s}, fond ${k ? 'clair' : 'sombre'}`, k === 1);
+      }
     }
   });
 
@@ -907,7 +909,7 @@ for (const theme of ['clair', 'sombre'] as const)
       for (let i = 0; i < 60 && !(await etat()).nette; i++) await images(page, 20);
     };
     await attendreNette();
-    const fond = FOND.pelote;
+    const fond = FONDS(theme).pelote;
     // le juge lit la part des poils sur la première image, à l'ouverture (comme l'app : la Pelote ne change pas de taille en tournant)
     await ecartMaPelote(page, fond);
     const z = (await page.locator('#shWrap').boundingBox())!;
@@ -1382,7 +1384,8 @@ test('Ma Pelote dans Partager : un appui maintenu sur une île l’attrape, elle
   for (let i = 0; i < 40 && !(await page.evaluate(`${PART}.etat().nette`)); i++) await images(page, 20);
   const z = (await page.locator('#shWrap').boundingBox())!;
   const [cx, cy] = [z.x + z.width / 2, z.y + z.height / 2];
-  const R = ((Math.min(z.width, z.height) - 2 * MARGE_MOT) / (await ecartMaPelote(page, FOND.pelote)).poils) * 0.392;
+  const R =
+    ((Math.min(z.width, z.height) - 2 * MARGE_MOT) / (await ecartMaPelote(page, FOND_CLAIR.pelote)).poils) * 0.392;
   /** les îles vues dans l'aperçu (sous la vue de Partager), en rayons de la boule depuis son centre */
   const vues = (): Promise<Array<{ k: number; x: number; y: number; z: number }>> =>
     page.evaluate(`(() => { const v = ${PART}.etat().vue; const cl = Math.cos(v.lac), sl = Math.sin(v.lac), ct = Math.cos(v.tan), st = Math.sin(v.tan);

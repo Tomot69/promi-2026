@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "mode-garde",
+    "test": "le mode change à chaud (sombre → clair) : chaque écran prend le fond du mode neuf, Partager se redessine, la Pelote garde son cadrage",
+    "defaut": "le mode changé, l'appareil garde la classe du mode d'avant : un écran garde l'ancien fond"
+  }
+]

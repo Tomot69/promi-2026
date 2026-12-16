@@ -17,6 +17,7 @@
  * L'état de la page (la phrase qu'on écrit) n'appartient qu'à elle ; ce qui se garde passe par le magasin (le tirage des exemples, le gardé
  * de côté). Son temps est celui de l'horloge unique ; le moteur, par la façade.
  */
+import { estClair } from '../../etat/mode.ts';
 import { calerPhase } from '../../animation/phase.ts';
 import './page-plus.css';
 import type { Facade } from '../../moteur/facade.ts';
@@ -2232,7 +2233,7 @@ export function monterPagePlus(facade: Facade, magasin: Magasin, nav: Navigation
   const modeDessin = modeDessinPartage({
     dv,
     h,
-    clair: () => dv.classList.contains('light'),
+    clair: () => estClair(),
     tons: () => facade.tonsStudio(),
   });
   /** la page + habille le dessin de son brouillon (le prototype : la cible `brouillon`) */

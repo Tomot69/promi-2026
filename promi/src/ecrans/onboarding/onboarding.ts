@@ -23,6 +23,7 @@
  *    le trait revient en 300 ms et rien n'est planté.
  * ⚠ ÉTAPE 2b : « Promi planté ! » et le compte ne sont pas encore portés — la dalle posée, l'accueil reparaît en flaques et l'onboarding est fini.
  */
+import { estClair } from '../../etat/mode.ts';
 import './onboarding.css';
 import { horloge } from '../../animation/horloge.ts';
 import { chargerTrace, changerTexte, type TraceLettres } from '../../animation/trace/trace.ts';
@@ -139,7 +140,7 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   let enTrace = false;
   let plantee = false;
   let depuis = h.maintenant();
-  const clair = (): boolean => dv.classList.contains('light');
+  const clair = (): boolean => estClair();
 
   // ── la page ──
   const v = el('div', { id: 'onbV' });

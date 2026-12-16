@@ -3,6 +3,7 @@
  * montée du bas), et sa grille (dès 204) : deux cartes par ligne, 165 × 198, de 210 en 210 — la carte (carte.ts) porte sa nature, sa dalle, son
  * trait, ses mots. Une carte touchée ouvre SA fiche, par-dessus l'Index ; le X de la fiche ramène à l'Index tel qu'il était (C-193, C-250).
  */
+import { estClair } from '../../etat/mode.ts';
 import './index.css';
 import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
@@ -46,7 +47,6 @@ export interface Index {
 }
 
 export function monterIndex(facade: Facade, magasin: Magasin, nav: Navigation): Index {
-  const dv = facade.appareil();
   const E = monterEcranListe<Tri, Filtre>(facade, magasin, {
     ids: { feuille: 'indexSheet', champ: 'ixSearch', tri: 'ixTriBtn', menu: 'ixMenu', liste: 'indexList' },
     titre: TXT.titre,
@@ -89,7 +89,7 @@ export function monterIndex(facade: Facade, magasin: Magasin, nav: Navigation): 
     const ent = entreesIndex(e, E.q(), E.filtre(), E.tri(), e.utilisateur.prenom ?? 'Moi');
     const moi = e.utilisateur.prenom ?? '';
     const ingenu = facade.mondeCourant().p === 'signal';
-    const clair = dv.classList.contains('light');
+    const clair = estClair();
     const s = JSON.stringify([
       ent.map((x) => (x.kind === 'nuee' ? [x.k, e.cercles[x.k], e.membres[x.k], duCercle(e, x.k)] : x.p)),
       ingenu,

@@ -13,6 +13,7 @@
  * Le panneau des 24 palettes et la jauge de teinte (au toucher d'un ton, `palettes.ts`), le geste de couleur (l'appui maintenu sur la Toile,
  * `geste-couleur.ts`) : le défaut 1 de Tom (16 déc. 2026). Pas encore (étape 3) : le confort de Ramage, la mémoire bornée des aperçus.
  */
+import { estClair } from '../../etat/mode.ts';
 import './studio.css';
 import type { Facade } from '../../moteur/facade.ts';
 import { MONDES_ORDRE } from '../../moteur/facade.ts';
@@ -262,7 +263,7 @@ export function monterStudio(
   }
   function poserVue(): void {
     const e = magasin.etat();
-    const clair = e.reglages.theme === 'clair';
+    const clair = estClair();
     const mots = !!e.reglages.labels;
     for (const [d, on] of [
       [dSombre, !clair],
