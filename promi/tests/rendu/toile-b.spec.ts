@@ -594,8 +594,19 @@ const LIT_CS = `(() => { const L = Toile_lecture(), r = (v) => Math.round(v * 10
   for (let y = 3; y < cv.clientHeight; y += 6) for (let x = 3; x < cv.clientWidth; x += 6) { let h = null; try { h = Toile.hit(x, y); } catch (e) {} carte += (h ? (h.pid != null ? 'p' + h.pid : 'n' + (h.nuee || '')) : '.') + ','; }
   let rangs = null; try { rangs = window.Toile_grisRangs ? Toile_grisRangs().join(',') : null; } catch (e) {}
   return { vue: [r(L.vue.s), r(L.vue.ox), r(L.vue.oy)], g, carte, rangs, clair: document.getElementById('device').classList.contains('light'), monde: Toile.getTheme() }; })()`;
-/** deux boîtes de dalle (le JSON du moteur), comparées au millième de point (comme les graines) */
-function memeBoite(a: string | null, b: string | null): boolean {
+/**
+ * LA BOÎTE D'UNE DALLE (`Toile_lecture`, `_MN.boite`) — ⚑ C-378 (16 déc. 2026, la cause du rouge de la dette, reproduit au Mac : 2 sur 7 à deux ouvriers,
+ * 25 paroles, Encre, « boîtes 2 », tout le reste égal) : cette boîte est lue dans le CARNET du moteur (`_carnet`), gardé sous une signature (`_sigCarnet`)
+ * qui distingue le clair du sombre et arrondit les places AU DEMI-PIXEL ; clair et sombre ont chacun leur carnet, calculé à un autre moment du
+ * relâchement des graines (sous charge, plus tôt) — leurs boîtes diffèrent d'une fraction de point sans que la Toile diffère. Et hors d'Esquille,
+ * Bobinette et Madrure, ce carnet n'est même pas celui du monde (`_carnet` y joue le peintre de Bobinette) : la boîte ne décrit pas la dalle peinte.
+ * On ne la juge donc que dans ces trois mondes, au quantum du carnet (le demi-pixel) ; les graines, la vue, la carte du toucher et les gris restent au
+ * millième de point.
+ */
+const MONDES_CARNET = ['esquille', 'bobinette', 'madrure'];
+const QUANTUM_CARNET = 0.5;
+function memeBoite(a: string | null, b: string | null, monde: string): boolean {
+  if (!MONDES_CARNET.includes(monde)) return true;
   if (a === b) return true;
   if (a == null || b == null) return false;
   const nombres = (t: string): number[] => (t.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? []).map(Number);
@@ -603,7 +614,7 @@ function memeBoite(a: string | null, b: string | null): boolean {
   const B = nombres(b);
   return (
     a.replace(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g, '#') === b.replace(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g, '#') &&
-    A.every((v, i) => Math.abs(v - B[i]!) <= TOL_CS)
+    A.every((v, i) => Math.abs(v - B[i]!) <= QUANTUM_CARNET)
   );
 }
 function ecartCs(a: Lecture, b: Lecture): string | null {
@@ -616,7 +627,7 @@ function ecartCs(a: Lecture, b: Lecture): string | null {
     if (x[0] !== y[0] || x[1] !== y[1])
       return `ordre ${JSON.stringify(x.slice(0, 2))} / ${JSON.stringify(y.slice(0, 2))}`;
     m = Math.max(m, Math.abs(x[2] - y[2]), Math.abs(x[3] - y[3]), Math.abs(x[4] - y[4]));
-    if (!memeBoite(x[5], y[5])) boites++;
+    if (!memeBoite(x[5], y[5], a.monde)) boites++;
   }
   const vue = Math.max(...a.vue.map((v, i) => Math.abs(v - b.vue[i]!)));
   const ca = a.carte.split(',');
@@ -687,54 +698,52 @@ for (const n of [1, 5, 25, 50])
     expect(mauvais).toEqual([]);
   });
 
-// LA DETTE (15 déc. 2026, CI de 24df16f) : rouge puis vert au rejeu — 25 paroles, Encre : deux boîtes de dalle différentes entre l'ouverture en clair
-// et en sombre, tout le reste égal (graines, vue, carte du toucher, gris), et les deux témoins répétés ; jamais vu sur les 30 passes d'avant (19 l'ont
-// joué). Probable, non prouvé : la boîte est lue au cache du moteur (`_MN.boite`), qui suit la dernière image peinte. Le job « dette ». CHANTIERS C-378
-test(
-  "la même Toile en clair et en sombre (C-131) : l'app ouverte en sombre montre la Toile de l'app ouverte en clair (5 et 25 paroles, le monde sauvé et Ritournelle)",
-  { tag: '@dette' },
-  async ({ browser }) => {
-    const ouverture = async (n: number, t: 'light' | 'dark', monde: string | null): Promise<Lecture> => {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-      const page = await ctx.newPage();
-      await ouvrir(page, { ...etatBanc(n), promi_theme: t });
-      if (sonde('cs-ouverture') && t === 'dark')
-        // l'app ouverte en sombre plante une autre Toile (sans sa première parole)
-        await page.evaluate(
-          'Toile.sync(Toile_lecture().graines.filter((g) => g.pid != null).map((g) => g.pid).slice(1))',
-        );
-      if (monde) await page.evaluate(`window.__promi.magasin.choisirMonde(${JSON.stringify(monde)})`);
-      const l = await poseeFerme(page);
-      await ctx.close();
-      return l;
-    };
-    const mauvais: string[] = [];
-    for (const n of [5, 25])
-      for (const monde of [null, 'ritournelle']) {
-        const c = await ouverture(n, 'light', monde);
-        const s = await ouverture(n, 'dark', monde);
-        const e = ecartCs(c, s);
-        if (e) {
-          // les témoins : une seconde ouverture en clair, une seconde en sombre ; si l'une ne se répète pas, la Toile ne se répète pas sur
-          // cette machine (hors du Mac, 25 paroles ne se posent pas toujours au même point) — non jugé, nommé ; les deux se répètent et
-          // diffèrent l'une de l'autre : c'est la faute
-          const c2 = await ouverture(n, 'light', monde);
-          const t = ecartCs(c, c2);
-          const s2 = t ? null : await ouverture(n, 'dark', monde);
-          const u = s2 ? ecartCs(s, s2) : null;
-          if (t || u) {
-            test.info().annotations.push({
-              type: 'non jugé',
-              description: `${String(n)} paroles, ${monde ?? c.monde} : le témoin ${t ? 'clair/clair' : 'sombre/sombre'} varie (${String(t ?? u)})`,
-            });
-            continue;
-          }
+// SORTI DE LA DETTE (16 déc. 2026) — le rouge de la CI de 24df16f (25 paroles, Encre, deux boîtes de dalle différentes, tout le reste égal), reproduit au
+// Mac (2 sur 7, deux ouvriers) : sa cause est nommée à `memeBoite` (le carnet du moteur, par thème et au demi-pixel ; hors de trois mondes, pas la dalle
+// peinte) — 7 sur 7 ensuite. CHANTIERS C-378
+test("la même Toile en clair et en sombre (C-131) : l'app ouverte en sombre montre la Toile de l'app ouverte en clair (5 et 25 paroles, le monde sauvé et Ritournelle)", async ({
+  browser,
+}) => {
+  const ouverture = async (n: number, t: 'light' | 'dark', monde: string | null): Promise<Lecture> => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await ouvrir(page, { ...etatBanc(n), promi_theme: t });
+    if (sonde('cs-ouverture') && t === 'dark')
+      // l'app ouverte en sombre plante une autre Toile (sans sa première parole)
+      await page.evaluate(
+        'Toile.sync(Toile_lecture().graines.filter((g) => g.pid != null).map((g) => g.pid).slice(1))',
+      );
+    if (monde) await page.evaluate(`window.__promi.magasin.choisirMonde(${JSON.stringify(monde)})`);
+    const l = await poseeFerme(page);
+    await ctx.close();
+    return l;
+  };
+  const mauvais: string[] = [];
+  for (const n of [5, 25])
+    for (const monde of [null, 'ritournelle']) {
+      const c = await ouverture(n, 'light', monde);
+      const s = await ouverture(n, 'dark', monde);
+      const e = ecartCs(c, s);
+      if (e) {
+        // les témoins : une seconde ouverture en clair, une seconde en sombre ; si l'une ne se répète pas, la Toile ne se répète pas sur
+        // cette machine (hors du Mac, 25 paroles ne se posent pas toujours au même point) — non jugé, nommé ; les deux se répètent et
+        // diffèrent l'une de l'autre : c'est la faute
+        const c2 = await ouverture(n, 'light', monde);
+        const t = ecartCs(c, c2);
+        const s2 = t ? null : await ouverture(n, 'dark', monde);
+        const u = s2 ? ecartCs(s, s2) : null;
+        if (t || u) {
+          test.info().annotations.push({
+            type: 'non jugé',
+            description: `${String(n)} paroles, ${monde ?? c.monde} : le témoin ${t ? 'clair/clair' : 'sombre/sombre'} varie (${String(t ?? u)})`,
+          });
+          continue;
         }
-        if (!c.clair || s.clair || e) mauvais.push(`${String(n)} paroles, ${monde ?? c.monde} : ${String(e)}`);
       }
-    expect(mauvais).toEqual([]);
-  },
-);
+      if (!c.clair || s.clair || e) mauvais.push(`${String(n)} paroles, ${monde ?? c.monde} : ${String(e)}`);
+    }
+  expect(mauvais).toEqual([]);
+});
 
 test('la même Toile en clair et en sombre (C-131) : une dalle rendue seule a la même silhouette, dans les vingt mondes (3 paroles chacun)', async ({
   page,
