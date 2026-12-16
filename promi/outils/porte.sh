@@ -57,7 +57,8 @@ n=0
 until curl -s -o /dev/null http://127.0.0.1:5180/ && curl -s -o /dev/null http://127.0.0.1:8753/app.html; do sleep 1; n=$((n + 1)); [ $n -ge 60 ] && break; done
 P=""
 for k in 1 2 3 4; do
-  node outils/sondes.ts --part=$k/4 > "$J.sondes-$k" 2>&1 &
+  # l'état du banc, comme la CI : sur ce Mac les tests lisent sinon ton dernier export (etats/tom-*.json), où un test à trois paroles s'ignore et sa sonde ne peut pas mordre
+  PROMI_ETAT=banc-etats/etat-25.json node outils/sondes.ts --part=$k/4 > "$J.sondes-$k" 2>&1 &
   P="$P $!"
 done
 s=0

@@ -127,81 +127,87 @@ async function releve(page: Page, geste: () => Promise<void>): Promise<{ H: Rele
     fin: (await page.evaluate('window.__Pfin ?? null')) as number | null,
   };
 }
-test('la phrase de la page + change de place par un seul mouvement continu : valider, le sens basculé trois fois, le titre effacé — aucun saut (redteam_page_plus_continu, C-278 §4)', async ({
-  page,
-}) => {
-  test.setTimeout(240000);
-  await ouvrir(page, 'promi');
-  // la sonde : les glissements et la mise à l'échelle retirés (Web Animations sur `translate`, `transform`, `scale` rendues finies d'un coup)
-  if (sonde('continu-saut'))
-    await page.evaluate(() => {
-      const a = Element.prototype.animate;
-      Element.prototype.animate = function (
-        this: Element,
-        k: Keyframe[] | PropertyIndexedKeyframes | null,
-        o?: number | KeyframeAnimationOptions,
-      ) {
-        const an = a.call(this, k, o);
-        const k0 = Array.isArray(k) ? k[0] : null;
-        if (k0 && ('translate' in k0 || 'scale' in k0 || 'transform' in k0) && !this.closest('#dessinMode'))
-          an.finish();
-        return an;
-      };
-    });
-  await toucher(page, TITRE);
-  await posee(page);
-  await page.keyboard.type('lire', { delay: 50 });
-  await page.waitForTimeout(400);
-  // [nom, le geste (le chrono part avec lui), ce qui le prépare (hors du chrono)]
-  const seq: [string, () => Promise<void>, (() => Promise<void>)?][] = [
-    ['valider (Retour)', () => page.keyboard.press('Enter')],
-    ["le sens : soi → à quelqu'un", () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
-    ["le sens : à quelqu'un → promets-moi", () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
-    ['le sens : promets-moi → soi', () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
-    [
-      'le titre effacé (l’exemple revient)',
-      async () => {
-        for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
-        await page.keyboard.press('Enter');
-      },
-      // ⚑ (CI Linux, 24 nov.) : le chrono des 4 s comptait le toucher du titre et l'attente de 700 ms du test (5,2 s relevées) — il part à
-      // l'effacement, qui fait revenir l'exemple ; ouvrir la saisie se fait avant, la page posée
-      async () => {
-        await toucher(page, TITRE);
-        await posee(page);
-        await page.waitForTimeout(700);
-      },
-    ],
-  ];
-  const rouges: string[] = [];
-  let bougent = 0;
-  for (const [nom, geste, avant] of seq) {
+// LA DETTE (16 déc. 2026, porte du Mac, Tom : « oui, installer ») : rouge 1 à 5 fois sur 6 sur ce Mac — toute la phrase saute de 3 à 5 pt en une image,
+// à la validation (≈ 395 ms : le départ du mouvement du clavier, Q598, l'à-coup accepté par Tom en v203) et au retour de l'exemple (≈ 530 ms) ; de même
+// sans la correction de l'étape 3 (3 sur 6), avec l'état du banc (2 sur 6) et à un ouvrier (1 sur 6) ; vert sur les 15 dernières passes de la CI. Cause non
+// prouvée. Le job « dette ». CHANTIERS C-378
+test(
+  'la phrase de la page + change de place par un seul mouvement continu : valider, le sens basculé trois fois, le titre effacé — aucun saut (redteam_page_plus_continu, C-278 §4)',
+  { tag: '@dette' },
+  async ({ page }) => {
+    test.setTimeout(240000);
+    await ouvrir(page, 'promi');
+    // la sonde : les glissements et la mise à l'échelle retirés (Web Animations sur `translate`, `transform`, `scale` rendues finies d'un coup)
+    if (sonde('continu-saut'))
+      await page.evaluate(() => {
+        const a = Element.prototype.animate;
+        Element.prototype.animate = function (
+          this: Element,
+          k: Keyframe[] | PropertyIndexedKeyframes | null,
+          o?: number | KeyframeAnimationOptions,
+        ) {
+          const an = a.call(this, k, o);
+          const k0 = Array.isArray(k) ? k[0] : null;
+          if (k0 && ('translate' in k0 || 'scale' in k0 || 'transform' in k0) && !this.closest('#dessinMode'))
+            an.finish();
+          return an;
+        };
+      });
+    await toucher(page, TITRE);
     await posee(page);
-    if (avant) await avant();
-    await page.waitForTimeout(500);
-    const { H, fin } = await releve(page, geste);
-    // les sauts image par image : une cadence, jugée sur le Mac de Tom seulement (hors de lui, une machine chargée fait des à-coups de charge :
-    // la machine macOS de la CI en relève de 4 à 5 pt dans une image propre, que le Mac ne fait pas) ; le mécanisme, lui, se juge partout
-    const s = MAC_DE_TOM ? sauts(H) : [];
-    // au moins un élément a bougé pendant la séquence (sinon le relevé ne prouve rien)
-    const k0 = H[0]?.[1] ?? {};
-    const kN = H[H.length - 1]?.[1] ?? {};
-    if (Object.keys(kN).some((k) => !k0[k] || Math.abs(kN[k]![0] - k0[k]![0]) + Math.abs(kN[k]![1] - k0[k]![1]) > 2))
-      bougent++;
-    if (s.length) rouges.push(`${nom} : ${JSON.stringify(s.slice(0, 4))}`);
-    if (fin == null || fin > 4600) rouges.push(`${nom} : pas immobile en 4 s (${String(fin)})`);
-  }
-  expect(bougent, 'les séquences déplacent bien la phrase').toBeGreaterThanOrEqual(3);
-  // LE MÉCANISME (il se juge à toute cadence ; hors du Mac une image dure 0,7 s, un glissement de 320 ms y tient dans une seule image) : chaque
-  // glissement et chaque mise à l'échelle de la phrase COURENT dans la tâche où ils naissent (jamais finis d'un coup) et durent 300 ms au moins
-  const AN = (await page.evaluate('window.__AN')) as [string, number][];
-  expect(AN.length, 'des glissements et des mises à l’échelle sont nés').toBeGreaterThan(0);
-  expect(
-    AN.filter(([etat, d]) => etat === 'finished' || etat === 'idle' || !(d >= 300)),
-    'chaque mouvement court, 300 ms au moins (jamais fini d’un coup)',
-  ).toEqual([]);
-  expect(rouges, 'aucun saut, immobile en ≤ 4 s (C-278 §4)').toEqual([]);
-});
+    await page.keyboard.type('lire', { delay: 50 });
+    await page.waitForTimeout(400);
+    // [nom, le geste (le chrono part avec lui), ce qui le prépare (hors du chrono)]
+    const seq: [string, () => Promise<void>, (() => Promise<void>)?][] = [
+      ['valider (Retour)', () => page.keyboard.press('Enter')],
+      ["le sens : soi → à quelqu'un", () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
+      ["le sens : à quelqu'un → promets-moi", () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
+      ['le sens : promets-moi → soi', () => toucher(page, '#createSheet .pp-phrase [data-ph="sens"]')],
+      [
+        'le titre effacé (l’exemple revient)',
+        async () => {
+          for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+          await page.keyboard.press('Enter');
+        },
+        // ⚑ (CI Linux, 24 nov.) : le chrono des 4 s comptait le toucher du titre et l'attente de 700 ms du test (5,2 s relevées) — il part à
+        // l'effacement, qui fait revenir l'exemple ; ouvrir la saisie se fait avant, la page posée
+        async () => {
+          await toucher(page, TITRE);
+          await posee(page);
+          await page.waitForTimeout(700);
+        },
+      ],
+    ];
+    const rouges: string[] = [];
+    let bougent = 0;
+    for (const [nom, geste, avant] of seq) {
+      await posee(page);
+      if (avant) await avant();
+      await page.waitForTimeout(500);
+      const { H, fin } = await releve(page, geste);
+      // les sauts image par image : une cadence, jugée sur le Mac de Tom seulement (hors de lui, une machine chargée fait des à-coups de charge :
+      // la machine macOS de la CI en relève de 4 à 5 pt dans une image propre, que le Mac ne fait pas) ; le mécanisme, lui, se juge partout
+      const s = MAC_DE_TOM ? sauts(H) : [];
+      // au moins un élément a bougé pendant la séquence (sinon le relevé ne prouve rien)
+      const k0 = H[0]?.[1] ?? {};
+      const kN = H[H.length - 1]?.[1] ?? {};
+      if (Object.keys(kN).some((k) => !k0[k] || Math.abs(kN[k]![0] - k0[k]![0]) + Math.abs(kN[k]![1] - k0[k]![1]) > 2))
+        bougent++;
+      if (s.length) rouges.push(`${nom} : ${JSON.stringify(s.slice(0, 4))}`);
+      if (fin == null || fin > 4600) rouges.push(`${nom} : pas immobile en 4 s (${String(fin)})`);
+    }
+    expect(bougent, 'les séquences déplacent bien la phrase').toBeGreaterThanOrEqual(3);
+    // LE MÉCANISME (il se juge à toute cadence ; hors du Mac une image dure 0,7 s, un glissement de 320 ms y tient dans une seule image) : chaque
+    // glissement et chaque mise à l'échelle de la phrase COURENT dans la tâche où ils naissent (jamais finis d'un coup) et durent 300 ms au moins
+    const AN = (await page.evaluate('window.__AN')) as [string, number][];
+    expect(AN.length, 'des glissements et des mises à l’échelle sont nés').toBeGreaterThan(0);
+    expect(
+      AN.filter(([etat, d]) => etat === 'finished' || etat === 'idle' || !(d >= 300)),
+      'chaque mouvement court, 300 ms au moins (jamais fini d’un coup)',
+    ).toEqual([]);
+    expect(rouges, 'aucun saut, immobile en ≤ 4 s (C-278 §4)').toEqual([]);
+  },
+);
 
 // ── redteam_liaison, lot-V203-LIAISONS (v203, C-278 ⑥ : « les mots de liaison neufs se tracent, ceux qui partent se détracent à leur place » ;
 //    C-312 : « de » / « d’ ») ──
