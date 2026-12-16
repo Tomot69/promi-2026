@@ -97,9 +97,13 @@ const lire = (pg: Page, coin: boolean): Promise<Lue> =>
     [`${PART}.image()`, coin] as const,
   );
 const rgb = (h: string): number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-/** le fond attendu : Mon Folio (#201502), Ma Pelote (#100D0B) — le fond choisi est « Sombre » par défaut, dans les deux thèmes */
-const FOND: Record<'folio' | 'pelote', string> = { folio: '#201502', pelote: '#100D0B' };
-const FOND_CLAIR: Record<'folio' | 'pelote', string> = { folio: '#E8D3B0', pelote: '#F7F0DE' };
+/**
+ * le fond attendu — DÉFAUT 3 (Tom, 16 déc. 2026 : « dans les trois […] en sombre comme en clair c'est les tons de l'app ») : le fond de l'app, #050302 en
+ * sombre, #EAD9B9 en clair, pour Mon Folio et Ma Pelote (le prototype : #201502 / #E8D3B0 et #100D0B / #F7F0DE — écart voulu et nommé) ; le fond choisi
+ * est « Sombre » par défaut, dans les deux thèmes
+ */
+const FOND: Record<'folio' | 'pelote', string> = { folio: '#050302', pelote: '#050302' };
+const FOND_CLAIR: Record<'folio' | 'pelote', string> = { folio: '#EAD9B9', pelote: '#EAD9B9' };
 
 for (const theme of ['clair', 'sombre'] as const)
   for (const s of ['toile', 'folio', 'pelote'] as const)
@@ -118,6 +122,18 @@ for (const theme of ['clair', 'sombre'] as const)
         await page.evaluate(
           `(() => { const p = ${P_}.aura().pelote(); p.image = () => null; p.imageNette = (v, pret) => { pret(null, 1); return () => {}; }; })()`,
         );
+      // la sonde du défaut 3 : les fonds d'avant (ceux du prototype) — un fond hors jeton fait rougir
+      if (sonde('partage-fond-hors-jeton'))
+        await page.evaluate(() => {
+          const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle')!;
+          const AV: Record<string, string> = { '#050302': '#201502', '#EAD9B9': '#E8D3B0' };
+          Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', {
+            get: d.get!,
+            set(v: unknown) {
+              d.set!.call(this, typeof v === 'string' ? (AV[v.toUpperCase()] ?? v) : v);
+            },
+          });
+        });
       if (s !== 'toile') await choisir(page, s);
       for (const [cle, W, H] of [
         ['story', 2160, 3840],

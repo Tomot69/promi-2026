@@ -108,5 +108,10 @@
     "nom": "partage-ouvrier-pixels",
     "test": "risque 7 du lot 6c",
     "defaut": "l'ouvrier encode une autre image que le canevas (retournée) : ses pixels ne sont plus ceux du repli"
+  },
+  {
+    "nom": "partage-fond-hors-jeton",
+    "test": "l’image partagée est un rectangle plein, folio, sombre : quatre coins opaques, aucun pixel transparent, les couleurs exactes (C-344)",
+    "defaut": "le fond de Mon Folio et de Ma Pelote n’est plus le fond de l’app (les valeurs d’avant du prototype)"
   }
 ]

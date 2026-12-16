@@ -124,7 +124,9 @@ function folio(
 ): Folio | null {
   const W = o.W / o.k;
   const H = o.H / o.k;
-  g.fillStyle = o.fondClair ? palette.folioJour : palette.folioNuit;
+  // ⚑ DÉFAUT 3 (Tom, 16 déc. 2026 : « dans les trois […] en sombre comme en clair c'est les tons de l'app ») — ÉCART VOULU ET NOMMÉ au prototype
+  // (#E8D3B0 / #201502) : le fond de l'app, #EAD9B9 en clair, #050302 en sombre (les jetons, C-204)
+  g.fillStyle = o.fondClair ? palette.creme902 : palette.seiche10;
   g.fillRect(0, 0, o.W, o.H);
   g.setTransform(o.k, 0, 0, o.k, 0, 0);
   const encre = o.fondClair ? palette.brun09 : palette.creme952;
@@ -183,7 +185,8 @@ export function placeMaPelote(o: Pick<DemandeImage, 'W' | 'H' | 'k' | 'zp'>): { 
   return { cx: o.W / 2 + o.zp.x * m, cy: o.H / 2 + o.zp.y * m, d: (m - 2 * MARQUE.x * o.k) * o.zp.z };
 }
 function pelote(g: CanvasRenderingContext2D, o: DemandeImage): void {
-  g.fillStyle = o.fondClair ? palette.creme95 : palette.brun03;
+  // ⚑ DÉFAUT 3 (Tom, 16 déc. 2026) — ÉCART VOULU ET NOMMÉ au prototype (#F7F0DE / #100D0B) : le fond de l'app, #EAD9B9 en clair, #050302 en sombre
+  g.fillStyle = o.fondClair ? palette.creme902 : palette.seiche10;
   g.fillRect(0, 0, o.W, o.H);
   const src = o.imagePelote();
   if (!src?.width) return;
