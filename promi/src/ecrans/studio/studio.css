@@ -349,3 +349,227 @@
 .device.light #stLockBuy .st-buy-arr {
   color: var(--c-creme95);
 }
+
+/* ── LE PANNEAU DES PALETTES ET LA JAUGE DE TEINTE (lot 7a, étape 2 ; défaut 1 de Tom, 16 déc. 2026) — le prototype : `#stpPals` (lot-STUDIO-PLATEAUX,
+   v90 : 478 → 820, contenu centré ; v97 : la jauge à 270 ; v133 : la parade des règles propres ; v155 : la zone de 56 de la dalle), relevé à 390 × 844 ── */
+#stpPals {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  top: calc(100% - var(--ancre-bas) - 332px);
+  bottom: calc(var(--ancre-bas) - 10px);
+  box-sizing: border-box;
+  padding: 67px 16px 22px;
+  border-radius: 30px;
+  background: var(--c-brun05-2);
+  border: 2px solid var(--c-creme95);
+  color: var(--c-creme95);
+  z-index: 8;
+  overflow: hidden;
+  display: none;
+}
+#studioScreen.stp-pals #stpPals {
+  display: block;
+}
+.device.light #stpPals {
+  background: var(--c-creme95);
+  border-color: var(--c-brun09);
+  color: var(--c-brun09);
+}
+/* un monde de Ma Parole ! non acquis : le panneau ouvert est un mur flou */
+#studioScreen.stp-verrou.stp-pals #stpPals {
+  filter: blur(2.4px);
+  pointer-events: none;
+}
+#stpPals .stp-retour,
+#stpPals .stp-nb {
+  position: absolute;
+  top: 12px;
+  z-index: 9;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: 17px;
+  border: 2px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+  overflow: visible;
+}
+#stpPals .stp-retour {
+  left: 16px;
+  padding: 0 16px;
+  background: transparent;
+  font: 700 13px/30px var(--f-libelle);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#stpPals .stp-nb {
+  right: 16px;
+  width: 34px;
+  padding: 0;
+  background: linear-gradient(90deg, var(--c-seiche10) 50%, var(--c-creme95) 50%);
+}
+.device.light #stpPals .stp-nb {
+  background: linear-gradient(90deg, var(--c-brun09) 50%, var(--c-creme95) 50%);
+}
+#stpPals .stp-nb[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--c-brun03),
+    0 0 0 5px currentColor;
+}
+.device.light #stpPals .stp-nb[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--c-creme95),
+    0 0 0 5px currentColor;
+}
+/* la zone de toucher : 44 pt au moins (le prototype, v163) */
+#stpPals .stp-retour::after,
+#stpPals .stp-nb::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 22px;
+}
+#stpPals .st3-pals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+#stpPals .st3-p {
+  flex: 0 0 auto;
+  display: block;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 40px;
+  cursor: pointer;
+}
+#stpPals .st3-orb {
+  display: block;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid transparent;
+}
+#stpPals .st3-p.on .st3-orb {
+  border-color: var(--c-creme92-2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-creme92-2) 28%, transparent);
+}
+#stpPals .st3-q {
+  position: absolute;
+  display: block;
+  width: 50%;
+  height: 50%;
+}
+#stpPals .st3-pn {
+  display: block;
+  text-align: center;
+  text-transform: uppercase;
+  font: 700 13px/15px var(--f-texte);
+  letter-spacing: 0.1em;
+  min-height: 15px;
+  margin: 2px 0 10px;
+  color: inherit;
+}
+#stpPals .st3-spec {
+  position: relative;
+  z-index: 3;
+  width: 270px;
+  height: 16px;
+  margin: 0 auto;
+  border-radius: 4px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(
+      90deg,
+      var(--c-orange64),
+      var(--c-ton82),
+      var(--c-menthe72-2),
+      var(--c-ton67),
+      var(--c-mauve59),
+      var(--c-mauve62),
+      var(--c-orange64)
+    );
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-blanc100) 16%, transparent);
+  cursor: pointer;
+  touch-action: none;
+}
+/* le noir et blanc allumé : la jauge va du ton franc vers le fond (v90) */
+#stpPals .st3-spec.nb {
+  background-image: linear-gradient(90deg, var(--c-creme95), var(--c-brun09));
+}
+.device.light #stpPals .st3-spec.nb {
+  background-image: linear-gradient(90deg, var(--c-brun09), var(--c-creme95));
+}
+#stpPals .st3-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, var(--c-blanc100), var(--c-creme93-4));
+  border: 3.5px solid var(--hc, var(--c-bleu45));
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 2px 6px color-mix(in srgb, var(--c-noir00) 25%, transparent),
+    0 3px 9px color-mix(in srgb, var(--c-noir00) 40%, transparent);
+  pointer-events: none;
+}
+#stpPals .st3-thumb::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--hc, var(--c-bleu45));
+  transform: translate(-50%, -50%);
+}
+/* v155 (C-168) : la dalle s'attrape dans 56 × 56 pt, son dessin ne change pas */
+#stpPals .st3-thumb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+/* l'invite du geste de couleur : le dessin de « glisse pour changer de monde » du prototype (lot-V7-STUDIO-COULEUR-css) */
+#stpInvC {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  z-index: 6;
+  pointer-events: none;
+  font: 500 13px var(--f-texte);
+  letter-spacing: 0.02em;
+  color: var(--c-creme95);
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+.device.light #stpInvC {
+  color: var(--c-brun09);
+}
+#stpInvC.on {
+  opacity: 0.9;
+}

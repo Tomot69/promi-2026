@@ -63,5 +63,10 @@
     "nom": "studio-ramage-repos",
     "test": "la première plume de Ramage se prépare sur l’accueil au repos : un glissé 0,5 s après l’ouverture, elle part tout de suite (C-375)",
     "defaut": "rien ne se prépare au repos : la première plume se prépare à l’ouverture du Studio"
+  },
+  {
+    "nom": "studio-palettes-atteinte",
+    "test": "le panneau des palettes, la jauge et le geste de couleur : au vrai doigt, à la taille de l’iPhone (défaut 1)",
+    "defaut": "le panneau des palettes posé hors d’atteinte, sous la zone sûre du bas"
   }
 ]

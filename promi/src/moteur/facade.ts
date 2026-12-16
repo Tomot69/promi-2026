@@ -55,6 +55,12 @@ export interface Facade {
   rafraichir(): void;
   choisirMonde(monde: string): void;
   choisirPalette(palette: string, teinte: number): void;
+  /** la teinte du Studio (`Toile.setHue`, 0 à 360) — la jauge et le geste de couleur la posent à chaque image ; le magasin la garde au lever */
+  teinter(teinte: number): void;
+  /** la teinte que le moteur porte (`Toile.getHue`) */
+  teinteCourante(): number;
+  /** le noir et blanc du Studio (v89, Q348 : `window._promiNB`, lu par le moteur dans `cOf`) — `j` dose, du ton franc vers le fond */
+  noirBlanc(on: boolean, j: number): void;
   appliquerTheme(theme: 'clair' | 'sombre'): void;
   mondes(): string[];
   mondeCourant(): MondeDalle;
@@ -278,6 +284,9 @@ export function creerFacade(magasin: Magasin): Facade {
     w['NUEEMEM'] = { ...e.membres };
     w['NUEDALLE'] = { ...e.dallesCercles };
     w['USER'] = { name: e.utilisateur.prenom ?? 'moi', photo: null, seed: e.utilisateur.graine ?? 0 };
+    // le noir et blanc du Studio (v89 : `promi_nb`, `promi_nb_j`, 0,3 par défaut), que le moteur lit à chaque couleur
+    const j = parseFloat(e.autres['promi_nb_j'] ?? '');
+    w['_promiNB'] = { on: e.autres['promi_nb'] === '1', j: Number.isFinite(j) ? Math.max(0, Math.min(1, j)) : 0.3 };
     // la clé privée du moteur : il la lit au chargement et l'écrit lui-même (les places des Cercles, `_placeNote`). C-379 : le magasin les garde
     // (`rendrePlaces`) ; une place que le moteur vient de noter et que le magasin n'a pas encore (`saveState` part 400 ms après) n'est pas effacée
     const pc = { ...e.placesCercles, ...((w['NUEPLACE'] as Record<string, Place> | undefined) ?? {}) };
@@ -464,8 +473,19 @@ export function creerFacade(magasin: Magasin): Facade {
     },
     choisirPalette(palette, teinte) {
       const T = toile();
-      T.setPalette(palette);
-      if (teinte) T.setHue(teinte);
+      if (T.getPalette() !== palette) T.setPalette(palette);
+      if (T.getHue() !== teinte) T.setHue(teinte);
+    },
+    teinter(teinte) {
+      const T = toile();
+      if (T.getHue() !== teinte) T.setHue(teinte);
+    },
+    teinteCourante: () => toile().getHue(),
+    noirBlanc(on, j) {
+      const nb = w['_promiNB'] as { on: boolean; j: number } | undefined;
+      if (nb && nb.on === on && nb.j === j) return;
+      w['_promiNB'] = { on, j };
+      w.Toile?.redraw();
     },
     appliquerTheme(theme) {
       device?.classList.toggle('light', theme === 'clair');

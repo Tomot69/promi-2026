@@ -244,6 +244,116 @@ test('Sombre / Clair et Avec / Sans texte agissent : l’appareil, le magasin, l
   }
 });
 
+// DÉFAUT 1 DE TOM (16 déc. 2026 : « au studio j'ai pas les couleurs […] au doigt et le menu palette ») — le panneau des palettes, la jauge de teinte et
+// le geste de couleur n'avaient jamais été portés (lot 7a, étape 2) : aucun test ne les ouvrait, les socles comparent le Studio AU REPOS, panneau fermé.
+// Ici, au vrai doigt à la taille de l'iPhone de Tom (390 × 844) : chaque commande du panneau est dans l'écran, au-dessus de la zone sûre du bas, et
+// reçoit le doigt en son centre ; une palette touchée devient celle du Studio (moteur et magasin) ; la jauge tourne la teinte ; « ← Retour » referme ;
+// le noir et blanc se garde ; l'appui maintenu sur la Toile change la teinte (390 pt = un tour) et la palette (48 pt = une palette).
+test('le panneau des palettes, la jauge et le geste de couleur : au vrai doigt, à la taille de l’iPhone (défaut 1)', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const { pg, fermer } = await ouvrirApp(browser, { theme: 'clair', invite: false });
+  try {
+    if (sonde('studio-palettes-atteinte'))
+      await pg.addStyleTag({ content: '#stpPals{top:calc(100% - 40px)!important}' });
+    await ouvrirStudio(pg);
+    await tap(pg, '#stpTons .stp-ton');
+    await pg.waitForTimeout(400);
+    expect(await pg.evaluate(() => document.getElementById('studioScreen')!.classList.contains('stp-pals'))).toBe(true);
+    // chaque commande : dans l'écran, au-dessus de la zone sûre du bas (34 pt), et le doigt en son centre la trouve
+    const atteinte = (await pg.evaluate(() => {
+      const bas = innerHeight - 34;
+      const hors: string[] = [];
+      const els = [
+        ...document.querySelectorAll<HTMLElement>('#stpPals .st3-p, #stpPals .stp-retour, #stpPals .stp-nb, #st3spec'),
+      ];
+      for (const e of els) {
+        const r = e.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const t = document.elementFromPoint(x, y);
+        if (r.width < 1 || x < 0 || x > innerWidth || r.top < 0 || r.bottom > bas || !t || !(t === e || e.contains(t)))
+          hors.push(e.className + ' ' + (e.dataset['p'] ?? '') + ' @' + String(Math.round(y)));
+      }
+      return { n: els.length, hors };
+    })) as { n: number; hors: string[] };
+    expect(atteinte.n).toBe(27);
+    expect(atteinte.hors).toEqual([]);
+    // une palette touchée : le moteur (la Toile de l'accueil) et le magasin la prennent, sa pastille est allumée
+    await tap(pg, '#stpPals .st3-p[data-p="irascible"]');
+    await pg.waitForTimeout(400);
+    const pal =
+      (await pg.evaluate(`(() => ({ moteur: ${P_}.facade.paletteCourante(), magasin: ${P_}.magasin.etat().studio.palette,
+      on: document.querySelector('#stpPals .st3-p.on')?.getAttribute('data-p') }))()`)) as Record<string, string>;
+    expect(pal).toEqual({ moteur: 'irascible', magasin: 'irascible', on: 'irascible' });
+    // la jauge : la dalle traînée du bord gauche au milieu tourne la teinte (≈ 180°) ; le magasin la garde quand elle s'arrête
+    const [sx, sy] = await centre(pg, '#st3spec');
+    const w = (await pg.evaluate(() => document.getElementById('st3spec')!.getBoundingClientRect().width)) as number;
+    await pg.mouse.move(sx - w / 2, sy);
+    await pg.mouse.down();
+    for (let k = 1; k <= 12; k++) await pg.mouse.move(sx - w / 2 + (w / 2) * (k / 12), sy);
+    // le doigt s'arrête avant de se lever (sans cela, la dalle part sur son élan, comme dans le prototype)
+    for (let k = 0; k < 12; k++) await pg.mouse.move(sx + (k % 2 ? 0.01 : 0), sy);
+    await pg.waitForTimeout(250);
+    await pg.mouse.up();
+    await pg.waitForTimeout(1500);
+    const tj = (await pg.evaluate(
+      `(() => [${P_}.facade.teinteCourante(), ${P_}.magasin.etat().studio.teinte])()`,
+    )) as number[];
+    expect(Math.abs(tj[0]! - 180)).toBeLessThan(25);
+    expect(tj[1]).toBeCloseTo(tj[0]!, 3);
+    // le noir et blanc : allumé puis éteint, gardé
+    await tap(pg, '#stpPals .stp-nb');
+    await pg.waitForTimeout(300);
+    expect(await pg.evaluate(`${P_}.magasin.etat().autres['promi_nb']`)).toBe('1');
+    await tap(pg, '#stpPals .stp-nb');
+    await pg.waitForTimeout(300);
+    expect(await pg.evaluate(`${P_}.magasin.etat().autres['promi_nb']`)).toBe('0');
+    // « ← Retour » referme ; les disques clair / sombre sont de nouveau là
+    await tap(pg, '#stpPals .stp-retour');
+    await pg.waitForTimeout(300);
+    expect(await pg.evaluate(() => document.getElementById('studioScreen')!.classList.contains('stp-pals'))).toBe(
+      false,
+    );
+    await tap(pg, '#stpVue .stp-d.stp-sombre');
+    await pg.waitForTimeout(300);
+    expect(await pg.evaluate(`${P_}.magasin.etat().reglages.theme`)).toBe('sombre');
+    // le geste de couleur : appui maintenu 700 ms sur la Toile, puis 195 pt à droite (un demi-tour) et 48 pt vers le bas (la palette suivante)
+    const avant = (await pg.evaluate(`(() => { const k = Object.keys(${P_}.facade.palettes());
+      return { h: ${P_}.facade.teinteCourante(), i: k.indexOf(${P_}.facade.paletteCourante()), n: k.length,
+        monde: ${P_}.studio().etat().monde }; })()`)) as {
+      h: number;
+      i: number;
+      n: number;
+      monde: string;
+    };
+    await pg.mouse.move(150, 330);
+    await pg.mouse.down();
+    await pg.waitForTimeout(700);
+    for (let k = 1; k <= 12; k++) await pg.mouse.move(150 + 195 * (k / 12), 330 + 48 * (k / 12));
+    await pg.waitForTimeout(250);
+    const pendant = (await pg.evaluate(`(() => ({ h: ${P_}.facade.teinteCourante(),
+      i: Object.keys(${P_}.facade.palettes()).indexOf(${P_}.facade.paletteCourante()), monde: ${P_}.studio().etat().monde }))()`)) as {
+      h: number;
+      i: number;
+      monde: string;
+    };
+    await pg.mouse.up();
+    await pg.waitForTimeout(300);
+    expect(Math.abs(((((pendant.h - avant.h) % 360) + 360) % 360) - 180)).toBeLessThan(3);
+    expect(pendant.i).toBe((avant.i + 1) % avant.n);
+    // le glissé de monde n'a rien pris
+    expect(pendant.monde).toBe(avant.monde);
+    const garde = (await pg.evaluate(
+      `(() => [${P_}.magasin.etat().studio.palette, ${P_}.facade.paletteCourante()])()`,
+    )) as string[];
+    expect(garde[0]).toBe(garde[1]);
+  } finally {
+    await fermer();
+  }
+});
+
 test('l’invite « glisse pour changer de monde » meurt au premier toucher, les barrettes prennent sa ligne', async ({
   browser,
 }) => {

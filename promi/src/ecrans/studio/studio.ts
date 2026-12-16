@@ -10,8 +10,8 @@
  * « Adopte ce design pour 4 € / 6 € » posé dessus (son action : lot 7b) ; la Toile de l'accueil ne le prend pas.
  * L'APERÇU NE DESSINE QUE QUAND ON LE VOIT : arrêté à la fermeture, quand l'onglet se cache, ou quand une autre couche le couvre (lu au doigt, une
  * image sur vingt) ; il repart au retour.
- * Pas encore (lot 7a, étape 2) : le panneau des 24 palettes et la jauge de teinte qui s'ouvrent au toucher des tons, le geste de couleur (appui
- * maintenu) ; (étape 3) le confort de Ramage, la mémoire bornée des aperçus.
+ * Le panneau des 24 palettes et la jauge de teinte (au toucher d'un ton, `palettes.ts`), le geste de couleur (l'appui maintenu sur la Toile,
+ * `geste-couleur.ts`) : le défaut 1 de Tom (16 déc. 2026). Pas encore (étape 3) : le confort de Ramage, la mémoire bornée des aperçus.
  */
 import './studio.css';
 import type { Facade } from '../../moteur/facade.ts';
@@ -25,6 +25,8 @@ import { noterMouvement, noterPremierePlume } from '../../animation/releve.ts';
 import { el, surToucher } from '../commun.ts';
 import { ajusterAuX, glissiere } from '../liste/ecran-liste.ts';
 import { hauteurEcran, largeurContenu, largeurEcran } from '../../design/taille.ts';
+import { monterPanneau } from './palettes.ts';
+import { monterGesteCouleur } from './geste-couleur.ts';
 
 const TXT = {
   titre: 'Le Studio',
@@ -125,9 +127,11 @@ export function monterStudio(
   const tons = el('div', { id: 'stpTons' });
   const tonsD: HTMLElement[] = [];
   for (let i = 0; i < 4; i++) {
-    // lot 7a, étape 2 : le toucher d'un ton ouvrira les 24 palettes et la jauge de teinte ; d'ici là, il ne fait rien (exception nommée,
-    // socle-2.spec : « aucun bouton sans action »)
+    // le toucher d'un ton ouvre (ou referme) le panneau des palettes (le prototype, `poseTons` : `stp-pals`)
     const t = el('div', { class: 'stp-ton', role: 'button', 'aria-label': TXT.palettes });
+    surToucher(t, () => {
+      if (!sh.classList.contains('stp-verrou')) panneau.basculer();
+    });
     tonsD.push(t);
     tons.appendChild(t);
   }
@@ -180,7 +184,14 @@ export function monterStudio(
   buy.append(buyTx, buyArr);
   lock.appendChild(buy);
 
-  cadre.append(cv, haut, nom, bas, tons, lab, vue, dots, inv, lock);
+  // le panneau des palettes, par-dessus le plateau du bas ; le geste de couleur, sur la Toile
+  const panneau = monterPanneau(sh, facade, magasin, nommer);
+  cadre.append(cv, haut, nom, bas, tons, lab, vue, dots, inv, lock, panneau.el);
+  const geste = monterGesteCouleur(sh, cadre, inv, facade, magasin, () => {
+    poserNom();
+    poserTons();
+    panneau.poser();
+  });
   sh.appendChild(cadre);
   dv.appendChild(sh);
 
@@ -302,6 +313,7 @@ export function monterStudio(
     poserDots();
     poserInv();
     poserVerrou();
+    panneau.poser();
   }
 
   // ── L'APERÇU VIVANT ──
@@ -457,7 +469,8 @@ export function monterStudio(
     'pointerdown',
     (ev) => {
       const t = ev.target instanceof Element ? ev.target : null;
-      if (t?.closest('.closeb')) {
+      // ni le X, ni une palette, ni la jauge (le prototype : `_skip`)
+      if (t?.closest('.closeb') || (t && panneau.horsGlisse(t))) {
         g = null;
         return;
       }
@@ -470,6 +483,11 @@ export function monterStudio(
     'pointermove',
     (ev) => {
       if (!g || tire || g.id !== ev.pointerId) return;
+      // le geste de couleur armé garde la main (le prototype : il envoie `pointercancel` au glissé)
+      if (geste.arme()) {
+        g = null;
+        return;
+      }
       const dx = ev.clientX - g.x;
       const dy = ev.clientY - g.y;
       if (Math.abs(dx) > GLISSE.pendant && Math.abs(dx) > Math.abs(dy) * GLISSE.franc) {
@@ -524,7 +542,13 @@ export function monterStudio(
     if (sh.hidden) return;
     // le thème change : les cellules vides de l'aperçu prennent les gris du thème (le prototype : `setTheme` → `Toile.reGrayStudio`)
     if (action === 'choisirTheme') facade.apercuRegriser(cv);
-    if (action === 'choisirTheme' || action === 'choisirTexte' || action === 'choisirPalette' || action === 'importer')
+    if (
+      action === 'choisirTheme' ||
+      action === 'choisirTexte' ||
+      action === 'choisirPalette' ||
+      action === 'choisirNoirBlanc' ||
+      action === 'importer'
+    )
       poser();
   });
 

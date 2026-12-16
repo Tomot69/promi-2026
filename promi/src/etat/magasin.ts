@@ -21,6 +21,8 @@ export interface Actions {
   importer(x: unknown): void;
   choisirMonde(monde: string): void;
   choisirPalette(palette: string, teinte?: number): void;
+  /** le noir et blanc du Studio (v89, Q348 : `promi_nb`, `promi_nb_j`, les clés du prototype) */
+  choisirNoirBlanc(on: boolean, j: number): void;
   choisirTheme(theme: 'clair' | 'sombre'): void;
   /** « avec texte » / « sans texte » (le Studio, lot 7a ; le prototype : `#txToggle`) : les titres sur les dalles de la Toile */
   choisirTexte(labels: boolean): void;
@@ -258,6 +260,12 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     },
     choisirPalette(palette, teinte = 0) {
       valider('choisirPalette', { ...e, studio: { ...e.studio, palette, teinte } });
+    },
+    choisirNoirBlanc(on, j) {
+      const v = on ? '1' : '0';
+      const vj = String(Math.max(0, Math.min(1, j)));
+      if (e.autres['promi_nb'] === v && e.autres['promi_nb_j'] === vj) return;
+      valider('choisirNoirBlanc', { ...e, autres: { ...e.autres, promi_nb: v, promi_nb_j: vj } });
     },
     choisirTheme(theme) {
       if (e.reglages.theme === theme) return;

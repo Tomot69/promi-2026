@@ -153,6 +153,8 @@
     "Voir la photo en entier",
     "Voir le dessin en entier"
   ],
+  "src/ecrans/studio/geste-couleur.ts": ["reste appuyé pour changer de couleur"],
+  "src/ecrans/studio/palettes.ts": ["Noir et blanc", "Revenir au menu", "← Retour"],
   "src/ecrans/studio/studio.ts": [
     "Adopte ce design pour ",
     "Avec texte sur les dalles",
