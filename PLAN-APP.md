@@ -432,6 +432,13 @@ une erreur. **La CI de GitHub tourne à côté et ne bloque plus l'installation*
 rapport. Les tests de DURÉE (`@duree` : « recadrer », « l'aide touchée tôt », « l'Aura préparée d'avance », « la taille de la phrase change en douceur »)
 sont jugés sur le Mac seulement ; sur la CI, ils tournent dans le job non bloquant.
 
+**⚑ 16 déc. 2026 (chef de chantier) — LA PORTE EN DEUX TEMPS.** **La porte rapide** (`npm run porte:rapide`, `promi/outils/porte-rapide.sh`, 45 min au
+plus) **autorise l'installation** : vérifier, construire, les tests au pixel et au geste des écrans touchés et de leurs voisins (la liste `ECRANS`, écrite
+dans le script et mise à jour à chaque lot), leurs durées, un échantillon écrit du socle (`SOCLE`), leurs sondes. **La porte complète** (`npm run porte`)
+passe la nuit, sous `caffeinate`, 2 ouvriers au plus, jamais pendant la compilation d'un autre projet ; son résultat ouvre le rapport du lendemain. Une
+porte rouge n'autorise pas l'installation. **Jamais rm** : `vérifier` porte le contrôle `tests/unitaires/sans-rm.test.ts` (rm -r, rm hors d'un chemin
+temporaire, `shutil.rmtree` : rouge).
+
 ## La tâche « dette » de la CI (Tom, 15 déc. 2026)
 
 Un test instable dont la cause n'est pas nommée quitte la CI bloquante : marqué `@dette`, il tourne dans le job `dette` (non bloquant) ; son état se lit
