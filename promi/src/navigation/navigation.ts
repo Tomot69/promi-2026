@@ -1,8 +1,9 @@
 /**
  * LA NAVIGATION — la seule porte d'un écran à un autre. Un écran ne s'ouvre jamais lui-même : il le demande ici, et l'écran destinataire
  * s'y inscrit (`poser`) quand il est porté. Portés : la page + (lot 2a), la fiche (lot 3a), l'Index, le Fil, une personne (lot 4), l'Aura, son aide,
- * Partager (lot 6), le Studio (lot 7a), les Réglages et le compte (lot 8). Pas encore (l'offre, Soutenir : lot 8 ; les pages des Réglages) : la demande est notée et
- * rien ne s'ouvre. Le journal des demandes sert les tests (toucher une dalle demande SA fiche).
+ * Partager (lot 6), le Studio (lot 7a), les Réglages, le compte, Soutenir et l'offre (lot 8), les pages des Réglages et la présentation rejouée
+ * (lot 8b). Une destination sans porte (aucune aujourd'hui) : la demande est notée et rien ne s'ouvre. Le journal des demandes sert les tests
+ * (toucher une dalle demande SA fiche).
  */
 export type Destination =
   | 'fiche'

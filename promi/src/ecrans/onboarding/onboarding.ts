@@ -21,7 +21,9 @@
  *  · Le trait (× 2, C-174 ; l'onde à 0,5) : le doigt trace sa moitié ; arrivé au milieu, la parole est plantée par le code de la page +
  *    (`magasin.planter`, `facade.planterUne`, la dalle d'avance du moteur, `planteNait` : la naissance et le vol, mêmes temps) ; lâché avant,
  *    le trait revient en 300 ms et rien n'est planté.
- * ⚠ ÉTAPE 2b : « Promi planté ! » et le compte ne sont pas encore portés — la dalle posée, l'accueil reparaît en flaques et l'onboarding est fini.
+ *  · « Promi planté ! » pas à pas (2c, `finPas`), puis le panneau du compte (2d, `compte`), puis l'accueil arrive (`arrivee`).
+ *  · Le rejeu (lot 8b, `o.rejeu` : « Revoir la présentation ») : les données de Tom restent — la Toile se tait, la page du prénom est sautée, au
+ *    trait toutes les dalles reviennent, « Promi planté ! » dit le texte du rejeu (C-159).
  */
 import { estClair } from '../../etat/mode.ts';
 import './onboarding.css';
