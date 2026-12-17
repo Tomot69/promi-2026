@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "lot8-inerte-ouvre",
+    "test": "lot 8, gestes : les Réglages — rangées inertes, Soutenir, Ma Parole !, le compte, tout effacer",
+    "defaut": "la rangée « Notifications » ouvre un écran"
+  },
+  {
+    "nom": "lot8-arrondi",
+    "test": "lot 8, gestes : Soutenir — un montant payé, « Autre montant » arrondi et écrit avant la confirmation",
+    "defaut": "le champ montre le montant tapé, pas le montant payé"
+  },
+  {
+    "nom": "lot8-achete",
+    "test": "lot 8, gestes : Ma Parole ! — « Avant d’acheter » se referme et rien n’est acheté (écart achat-ma-parole)",
+    "defaut": "un monde est acquis après « Acheter sans compte »"
+  }
+]

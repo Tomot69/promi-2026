@@ -66,8 +66,9 @@ body {
   display: block;
 }
 /* un écran qui couvre tout l'appareil (la page +, `.couvre`) le déclare (`.couvert`) : ce qui est dessous ne se voit plus et ne prend plus le
-   doigt ; le grain (`::after`) reste ; la feuille de confirmation et le bandeau « Annuler » (src/ecrans/feuilles) passent au-dessus de lui */
-.device.couvert > :not(.couvre, .v16-conf, .v16-toast, .promi-toast, #entierVue) {
+   doigt ; le grain (`::after`) reste ; la feuille de confirmation, le bandeau « Annuler » (src/ecrans/feuilles) et le panneau du compte
+   (`#accRappelCompte`, ouvert depuis les Réglages ou Ma Parole !, lot 8) passent au-dessus de lui */
+.device.couvert > :not(.couvre, .v16-conf, .v16-toast, .promi-toast, #entierVue, #accRappelCompte) {
   visibility: hidden;
 }
 

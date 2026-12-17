@@ -14,9 +14,11 @@
 set -u
 SEUIL=8
 cd "$(dirname "$0")/.." || exit 2
-# ── LE LOT DU 16 DÉC. (soir) : la source unique du mode (C-390) — tous les écrans qui lisaient le mode ; Partager ; leurs voisins : le Studio ──
-ECRANS="tests/rendu/mode.spec.ts tests/rendu/partager.spec.ts tests/rendu/partager-identite.spec.ts tests/rendu/aura.spec.ts tests/rendu/personne.spec.ts tests/rendu/studio.spec.ts"
-SONDES_DE="mode partager partager-identite studio"
+# ── LE LOT 8 (17 déc.) : les Réglages, Soutenir, Ma Parole ! (leurs preuves au pixel, leurs gestes, les capitales composées) ; leurs voisins :
+#    l'Aura (le grain du visage a changé de fichier), l'onboarding entier et le bandeau du compte (le panneau du compte en est sorti), l'accueil
+#    (ses portes), la fiche (le visage de « Toi »), une personne, le mode ──
+ECRANS="tests/rendu/reglages-lot8.spec.ts tests/rendu/lot8-gestes.spec.ts tests/rendu/capitales.spec.ts tests/rendu/aura.spec.ts tests/rendu/onboarding.spec.ts tests/rendu/accueil.spec.ts tests/rendu/guide.spec.ts tests/rendu/personne.spec.ts tests/rendu/fiche.spec.ts tests/rendu/mode.spec.ts"
+SONDES_DE="reglages-lot8 lot8-gestes capitales aura onboarding accueil guide personne fiche mode"
 SOCLE="couleurs : chaque écran porté|joignable : chaque élément|écrans : chaque écran porté|flash : rien ne paraît|superposition : deux textes|aspect A : chaque morceau|changements secs : aucun texte|le contrôle qui touche|aucun bouton n’attend"
 D=porte-resultats
 mkdir -p "$D"
