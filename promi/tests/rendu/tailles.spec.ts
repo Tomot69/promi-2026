@@ -27,6 +27,54 @@ const TAILLES = [
  * « écran · défaut » ; valeur : la date, le lot qui le reprendra, les tailles où il paraît (`*` : toutes celles hors de la référence).
  */
 const ECARTS: Record<string, { date: string; lot: string; tailles: string }> = {
+  // lot 8b (17 déc. 2026) — Ma Parole ! est posé aux cotes du prototype (390 × 844) et ne défile pas : sous 390 de large ou 800 de haut, le bas de
+  // l'écran (le prix, l'essai, l'option, la mention légale) sort de l'appareil. Mesuré, dit au chef de chantier ; rien n'est réduit.
+  'Ma Parole ! · coupé : b': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568',
+  },
+  'Ma Parole ! · coupé : div.mp-legal': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568,360x800,375x667',
+  },
+  'Ma Parole ! · coupé : div.mp-sub': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568',
+  },
+  'Ma Parole ! · coupé : i': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568',
+  },
+  'Ma Parole ! · coupé : span': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568,375x667',
+  },
+  'Ma Parole ! · coupé : span.mp-an': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568',
+  },
+  'Ma Parole ! · coupé : span.mp-go': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568,375x667',
+  },
+  'Ma Parole ! · coupé : span.mp-lb': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '320x568,375x667',
+  },
+  'Ma Parole ! · zone sûre : #mpOption': {
+    date: '2026-12-17',
+    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    tailles: '360x800',
+  },
+
   'Aura · coupé : #auPartage': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
   'Aura · coupé : div.au-mot': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
   'Aura · coupé : h3': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
@@ -279,6 +327,8 @@ for (const theme of ['clair', 'sombre'] as const)
         for (const x of lu.d) vus.push(`${e.nom} · ${x}`);
       }
       const attendus = Object.entries(ECARTS)
+        // (une passe restreinte, `PROMI_ECRANS` : les écarts des seuls écrans passés)
+        .filter(([k]) => ECRANS_PORTES.some((e) => k.startsWith(`${e.nom} · `)))
         .filter(([, v]) =>
           v.tailles === '*' ? !(w === 390 && h === 844) : v.tailles.split(',').includes(`${String(w)}x${String(h)}`),
         )

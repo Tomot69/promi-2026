@@ -1,3 +1,5 @@
+/** un tour de teinte, en degrés (la jauge du Studio : `teinte / TOUR_TEINTE`) — une mesure d'angle, pas une durée */
+export const TOUR_TEINTE = 360;
 /**
  * LES COULEURS DE LA PELOTE (lot 6) — ce qui DÉCIDE des couleurs de l'Aura, sans rien peindre : le ton du poil (le sol), celui du corps, celui de
  * « PARTAGER MA PELOTE », le fond de la sphère, et ce qui décide de la lisibilité d'une île (la cession de teinte du chantier 59, la hauteur de

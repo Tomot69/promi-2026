@@ -584,7 +584,10 @@ export const STUDIO_MUR: EcranPorte = {
     await figerApercu(p);
   },
 };
-export const ECRANS_PORTES: EcranPorte[] = [
+/** lot 8, 8b : un écran ouvert depuis les Réglages, dans le prototype (le vrai chemin : les Réglages, puis la rangée) */
+const DEPUIS_REGLAGES = (carte: string): string =>
+  `(() => { document.getElementById('settingsBtn').click(); setTimeout(() => document.getElementById('${carte}').click(), 800); })()`;
+const TOUS_LES_ECRANS: EcranPorte[] = [
   { nom: 'accueil', ouvrir: async () => {}, prototype: async () => {} },
   { nom: 'accueil, menu du + ouvert', ouvrir: ouvrirPlus, prototype: ouvrirPlus },
   ...PAGES_PLUS,
@@ -618,7 +621,43 @@ export const ECRANS_PORTES: EcranPorte[] = [
   // lot 7a : le Studio, sur le monde de la Toile, puis sur un monde de Ma Parole ! (Ramage, par sa barrette)
   STUDIO,
   STUDIO_MUR,
+  // lot 8 : les Réglages, Soutenir, Ma Parole ! ; lot 8b : les pages des rangées — leur structure se juge au pixel (reglages-lot8.spec)
+  {
+    ...LISTE(
+      'Réglages',
+      'settingsScreen',
+      // (« Inviter » ouvre la feuille du téléphone : comptée, comme sur Partager)
+      `${FEUILLE}${P_}.nav.ouvrir('reglages')`,
+      `document.getElementById('settingsBtn').click()`,
+    ),
+    reposAuPixel: true,
+  },
+  {
+    ...LISTE('Soutenir', 'soutienScreen', `${P_}.nav.ouvrir('soutien')`, DEPUIS_REGLAGES('soutienCard')),
+    reposAuPixel: true,
+  },
+  { ...LISTE('Ma Parole !', 'maParoleScreen', `${P_}.nav.ouvrir('offre')`, `ouvreCercle()`), reposAuPixel: true },
+  {
+    ...LISTE('Notifications', 'notifScreen', `${P_}.nav.ouvrir('notifications')`, DEPUIS_REGLAGES('notifCard')),
+    reposAuPixel: true,
+  },
+  {
+    ...LISTE('Vie privée', 'privScreen', `${P_}.nav.ouvrir('viePrivee')`, DEPUIS_REGLAGES('privCard')),
+    reposAuPixel: true,
+  },
+  {
+    ...LISTE('Légal', 'legalScreen', `${P_}.nav.ouvrir('conditions')`, DEPUIS_REGLAGES('cguCard')),
+    reposAuPixel: true,
+  },
+  {
+    ...LISTE('À propos', 'aboutScreen', `${P_}.nav.ouvrir('aPropos')`, DEPUIS_REGLAGES('aboutCard')),
+    reposAuPixel: true,
+  },
 ];
+/** les écrans portés ; `PROMI_ECRANS` (une expression régulière sur le nom) les restreint pour une passe locale — la porte les passe tous */
+export const ECRANS_PORTES: EcranPorte[] = process.env['PROMI_ECRANS']
+  ? TOUS_LES_ECRANS.filter((e) => new RegExp(process.env['PROMI_ECRANS']!).test(e.nom))
+  : TOUS_LES_ECRANS;
 
 /**
  * LES ÉCARTS ADMIS AU PROTOTYPE, décidés par Tom (les mêmes que les tests d'identité, `ECARTS_ADMIS`) — une propriété d'un texte :
@@ -731,7 +770,7 @@ export async function fermerIndex(page: Page): Promise<void> {
   // l'Aura touchée mais encore en préparation (R1 : elle ne glisse qu'ensuite) : son ouverture est annulée, sinon elle arriverait plus tard
   const ouvert = (await page.evaluate(`(() => { let o = false;
     if (${P_}.aura && ${P_}.aura() && !${P_}.aura().ouvert()) ${P_}.aura().fermer();
-    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()], ['shareScreen', ${P_}.partager && ${P_}.partager()], ['studioScreen', ${P_}.studio && ${P_}.studio()]]) { const e = document.getElementById(id);
+    for (const [id, f] of [['auraHelp', ${P_}.aideAura && ${P_}.aideAura()], ['indexSheet', ${P_}.index()], ['feedView', ${P_}.fil()], ['auraScreen', ${P_}.aura && ${P_}.aura()], ['shareScreen', ${P_}.partager && ${P_}.partager()], ['studioScreen', ${P_}.studio && ${P_}.studio()], ['settingsScreen', ${P_}.reglages && ${P_}.reglages()]]) { const e = document.getElementById(id);
       if (e && !e.hidden && !e.classList.contains('ix-bas') && f) { f.fermer(); o = true; } }
     return o; })()`)) as boolean;
   if (ouvert) await page.waitForTimeout(450);

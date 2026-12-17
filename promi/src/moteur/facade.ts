@@ -300,6 +300,31 @@ export function creerFacade(magasin: Magasin): Facade {
     if (e.utilisateur.graine != null) localStorage.setItem('promi_graine', String(e.utilisateur.graine));
   }
 
+  /**
+   * UN MONDE DEMANDÉ SE DÉCLARE (lot 8b) — l'Aura (v34), la bande d'un Cercle (C-231), la Toile de vente (les douze mondes payants, v74) et « La dalle
+   * d'origine » d'une fiche (v117–v118, Q365) demandent au moteur une dalle dans un autre monde que celui du Studio (`o.monde` de `_rendDalle`). La
+   * demande est déclarée (`__mondeDemande`) le temps du rendu — y compris quand le moteur la rend de nouveau en fond (sa réchauffe rappelle
+   * `window._rendDalle`) : le juge de la découpe (famille H) les exempte, et prend toute autre dalle peinte hors du monde du Studio.
+   */
+  function declarerMonde(): void {
+    const rd = w['_rendDalle'] as (((...a: unknown[]) => unknown) & { __declare?: number }) | undefined;
+    if (!rd || rd.__declare) return;
+    const g = Object.assign(
+      (...a: unknown[]): unknown => {
+        if (!(a[3] as { monde?: unknown } | undefined)?.monde) return rd(...a);
+        const avant = w['__mondeDemande'];
+        w['__mondeDemande'] = 1;
+        try {
+          return rd(...a);
+        } finally {
+          w['__mondeDemande'] = avant;
+        }
+      },
+      { __declare: 1 },
+    );
+    w['_rendDalle'] = g;
+  }
+
   /** le moteur a noté des places (`_placeNote` → `saveState()`) et figé des couleurs (`_dalleFigee`, Q213 ; `NUEDALLE`) : le magasin les
    * garde — sans quoi une parole plantée changeait de couleur au rechargement */
   function rendrePlaces(): void {
@@ -464,6 +489,7 @@ export function creerFacade(magasin: Magasin): Facade {
       poserGlobaux(magasin.etat());
     },
     planterTout() {
+      declarerMonde();
       const e = magasin.etat();
       poserGlobaux(e);
       const T = toile();
@@ -824,10 +850,12 @@ export function creerFacade(magasin: Magasin): Facade {
     poserDalle(g, id, x, y, l, h, o, themeAppareil) {
       const f = w['_poseDalle'] as
         ((...a: unknown[]) => { x: number; y: number; w: number; h: number } | null) | undefined;
+      declarerMonde();
       const r = f ? (themeAppareil ? f(g, id, x, y, l, h, o) : enSombre(() => f(g, id, x, y, l, h, o))) : null;
       return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null;
     },
     rendreDalle(id, tw, th, o) {
+      declarerMonde();
       const f = w['_rendDalle'] as
         ((...a: unknown[]) => (HTMLCanvasElement & { __dalleInfo?: { lum?: number } }) | null) | undefined;
       const cv = f ? (o ? f(id, tw, th, o) : f(id, tw, th)) : null;

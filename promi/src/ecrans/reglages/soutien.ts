@@ -19,6 +19,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import { RANGEE_SOUTIEN, PALIERS_SUGGERES, lireMontant } from '../../metier/achats.ts';
 import { el, surToucher } from '../commun.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { PLIE } from '../../animation/plie.ts';
 import { chargerTrace } from '../../animation/trace/trace.ts';
 import { champExemple, ouvrirClavier } from '../../animation/trace/retour.ts';
 import { monterPage } from './page.ts';
@@ -241,7 +242,8 @@ export function monterSoutien(
     }
     const ntx = tx.getBoundingClientRect();
     const npm = pm.getBoundingClientRect();
-    const DUR = 360;
+    // (le prototype, C-319 : 360 ms — la durée unique de ce qui se plie, `PLIE.duree`)
+    const DUR = PLIE.duree;
     const EZ = 'cubic-bezier(.33,0,.67,1)';
     const copie = (r: DOMRect, t: string): HTMLElement => {
       const c = el('div', { class: 'so-m so-copie', 'aria-hidden': 'true' });

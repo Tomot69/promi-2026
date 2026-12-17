@@ -408,7 +408,8 @@ function releverDansPage(): Releve {
       ps,
     });
     // VOLUME (redteam_volume, au rendu)
-    if (floue(c.boxShadow, 3)) volumes.push(cle(e) + ' box-shadow ' + c.boxShadow);
+    // EXCEPTION NOMMÉE (lot 8, reprise du prototype : reglages-lot8.spec) : le visage des Réglages (`#setAva`), son modelé et son ombre portée
+    if (floue(c.boxShadow, 3) && e.id !== 'setAva') volumes.push(cle(e) + ' box-shadow ' + c.boxShadow);
     if (floue(c.textShadow, 3)) volumes.push(cle(e) + ' text-shadow ' + c.textShadow);
     // EXCEPTION NOMMÉE (Q627, la même qu'aux sources) : le visage d'une personne (`fondVisage` de mots.ts : le `_blobBg` du prototype, quatre
     // taches en dégradé radial) — sur la fiche d'une personne (`.ps-vis`)
@@ -417,13 +418,25 @@ function releverDansPage(): Releve {
       /gradient\(/.test(c.backgroundImage) &&
       !e.classList.contains('ps-vis') &&
       !e.classList.contains('au-vis') &&
-      e.id !== 'auPeloteOmbre'
+      e.id !== 'auPeloteOmbre' &&
+      e.id !== 'setAva'
     )
       volumes.push(cle(e) + ' ' + c.backgroundImage.slice(0, 60));
     if (/drop-shadow\(/.test(c.filter)) volumes.push(cle(e) + ' filter ' + c.filter);
     // JOIGNABLE (redteam_joignable, A) : au CENTRE de l'élément, le doigt le trouve
     const ec = (e as unknown as { __ec?: string }).__ec;
-    if (e !== dv && e.id !== 'app' && (ec || e.matches(INTER))) {
+    // lot 8b : ce qui est ENTIÈREMENT hors d'une boîte qui rogne est caché, pas injoignable (les paliers repliés de Soutenir : une boîte de 0 pt) ;
+    // EXCEPTION NOMMÉE : un réglage réservé de la page Notifications (`.nt-mur`) est un mur de Ma Parole !, flou et sans prise, comme le prototype
+    // (l. 40828 : `pointer-events:none`) — sa phrase de mur : ECART-PROTOTYPE.md § 17
+    let replie = false;
+    for (let x = e.parentElement; x && x !== dv; x = x.parentElement) {
+      const k = getComputedStyle(x);
+      if (!/hidden|clip/.test(k.overflow + k.overflowX + k.overflowY)) continue;
+      const q = x.getBoundingClientRect();
+      if (r.left >= q.right || r.right <= q.left || r.top >= q.bottom || r.bottom <= q.top) replie = true;
+      break;
+    }
+    if (e !== dv && e.id !== 'app' && (ec || e.matches(INTER)) && !replie && !e.closest('.nt-mur')) {
       interactifs.push(cle(e));
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
@@ -1336,6 +1349,16 @@ test('écrans : l’accueil — la Toile, le Fil et sa pastille, l’anneau du +
 const VOLUME_BLANCHE: string[] = [
   'src/ecrans/fiche/mots.ts : radial-gradient(',
   'src/ecrans/aura/aura.css : radial-gradient(',
+  // EXCEPTIONS NOMMÉES, reprises du prototype au pixel (lots 7a et 8 ; nommées au lot 8b, 18 déc. 2026, quand la CI les a prises) :
+  //  · le Studio (6ff275d, studio.spec) : la jauge de teinte (le spectre, v7) et sa variante noir et blanc (v90), les disques mi-sombre mi-clair
+  //    (`linear-gradient(90deg, … 50%, … 50%)` : une coupe franche, pas un dégradé), le pouce de la jauge (son ombre et son modelé) ;
+  'src/ecrans/studio/studio.css : linear-gradient(',
+  'src/ecrans/studio/studio.css : radial-gradient(',
+  'src/ecrans/studio/studio.css : box-shadow:\n    0 2px 6px',
+  //  · la Toile de vente (lot-CERCLE-TOILE, l. 34102) : la cascade — un masque d'alpha en diagonale qui découvre le pavage (420 ms), pas une couleur ;
+  'src/ecrans/ma-parole/toile-vente.ts : createLinearGradient',
+  //  · le visage des Réglages (`.prof-ava`, reglages-lot8.spec : ses styles calculés égaux à ceux du prototype) : son ombre portée
+  'src/ecrans/reglages/reglages.css : box-shadow: 0 6px 20px',
 ];
 
 test('volume : l’exception de l’Aura est bornée à l’ombre de la Pelote et au visage d’un Noyau (Tom, 29 nov. 2026)', () => {
@@ -1970,22 +1993,28 @@ test('emoji : aucun champ de saisie d’un écran porté n’accepte un emoji (t
           return x.isContentEditable ? (x.textContent ?? '') : (x as HTMLInputElement).value;
         }, sel);
       await vider();
+      // lot 8b : un champ de chiffres (« Autre montant » de Soutenir, C-318 : chiffres seuls, comme le prototype) reçoit des chiffres et des emoji
+      const num = (await page.evaluate(
+        (s) => document.querySelector<HTMLInputElement>(s)?.inputMode === 'numeric',
+        sel,
+      )) as boolean;
       for (const [m, emoji] of [
-        ['marcher ', false],
+        [num ? '12' : 'marcher ', false],
         [EMO[0]!, true],
-        [' une ', false],
+        [num ? '34' : ' une ', false],
         [EMO[1]!, true],
-        [' heure ', false],
+        [num ? '5' : ' heure ', false],
         [EMO[4]!, true],
       ] as const)
         await (emoji ? page.keyboard.insertText(m) : page.keyboard.type(m, { delay: 15 }));
       const v1 = await valeur();
-      if (
-        EMO.join('')
-          .split('')
-          .some((c) => c.trim() && v1.includes(c)) ||
-        !/marcher.*une.*heure/.test(v1)
-      )
+      // (un champ de chiffres : le « 1 » du clavier « 1️⃣ » est un chiffre, il reste — ses signes, eux, jamais : on lit les signes hors des chiffres)
+      const reste = num
+        ? [...v1].some((c) => (c.codePointAt(0) ?? 0) >= 0x2000)
+        : EMO.join('')
+            .split('')
+            .some((c) => c.trim() && v1.includes(c));
+      if (reste || !(num ? /12.*34.*5/ : /marcher.*une.*heure/).test(v1))
         fautes.push(`${e.nom} ${sel} au clavier : ${JSON.stringify(v1)}`);
       await vider();
       const v2 = (await page.evaluate(
@@ -2002,9 +2031,17 @@ test('emoji : aucun champ de saisie d’un écran porté n’accepte un emoji (t
           }
           return x.isContentEditable ? (x.textContent ?? '') : (x as HTMLInputElement).value;
         },
-        [sel, `lire ${EMO[2]!} Proust ${EMO[3]!} ce ${EMO[5]!} soir ${EMO[6]!}`] as const,
+        [
+          sel,
+          num
+            ? `12 ${EMO[2]!} 34 ${EMO[3]!} 5 ${EMO[5]!} 6 ${EMO[6]!}`
+            : `lire ${EMO[2]!} Proust ${EMO[3]!} ce ${EMO[5]!} soir ${EMO[6]!}`,
+        ] as const,
       )) as string;
-      if ([...v2].some((c) => (c.codePointAt(0) ?? 0) >= 0x2000 && !'’…'.includes(c)) || !/Proust.*soir/.test(v2))
+      if (
+        [...v2].some((c) => (c.codePointAt(0) ?? 0) >= 0x2000 && !'’…'.includes(c)) ||
+        !(num ? /12.*34/ : /Proust.*soir/).test(v2)
+      )
         fautes.push(`${e.nom} ${sel} au collage : ${JSON.stringify(v2)}`);
     }
     await ctx.close();

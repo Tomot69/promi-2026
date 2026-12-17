@@ -15,6 +15,7 @@ import type { Facade } from '../../moteur/facade.ts';
 import type { Magasin } from '../../etat/magasin.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { el, surToucher } from '../commun.ts';
+import { TOUR_TEINTE } from '../../metier/pelote-couleurs.ts';
 
 const TXT = {
   retour: '← Retour',
@@ -116,7 +117,7 @@ export function monterPanneau(
     nb.setAttribute('aria-pressed', String(n.on));
     if (!tient && rf == null) {
       teinte = facade.teinteCourante();
-      p = n.on ? n.j : Math.max(0, Math.min(1, teinte / 360));
+      p = n.on ? n.j : Math.max(0, Math.min(1, teinte / TOUR_TEINTE));
     }
     poserPouce();
   }
@@ -139,18 +140,18 @@ export function monterPanneau(
       return;
     }
     // la teinte suit, une fois par image (v158, C-175 : le doigt donne jusqu'à 120 mouvements par seconde, Safari ne les regroupe pas)
-    pouce.style.setProperty('--hc', `hsl(${String(Math.round(p * 360))},72%,54%)`);
+    pouce.style.setProperty('--hc', `hsl(${String(Math.round(p * TOUR_TEINTE))},72%,54%)`);
     if (img != null) return;
     img = horloge().image(() => {
       img = null;
-      teinte = p * 360;
+      teinte = p * TOUR_TEINTE;
       facade.teinter(teinte);
     });
   }
   function garder(): void {
     const n = etatNB();
     if (n.on) magasin.choisirNoirBlanc(true, p);
-    else magasin.choisirPalette(facade.paletteCourante(), p * 360);
+    else magasin.choisirPalette(facade.paletteCourante(), p * TOUR_TEINTE);
   }
   function glisse(): void {
     rf = null;

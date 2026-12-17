@@ -113,5 +113,10 @@
     "nom": "pose-non-relue",
     "test": "la place gardée est celle où la dalle s’est posée, lâchée pendant et après la pose (C-377) — mondes ",
     "defaut": "la place d'une dalle lâchée n'est jamais relue sur sa graine : celle notée au lâcher reste (le défaut de C-377)"
+  },
+  {
+    "nom": "decoupe-monde",
+    "test": "une dalle n'est jamais une image découpée (22 sept., v29) : hors du moteur, aucun canevas de dalle ou de Toile n'est rogné, redimensionné, relu",
+    "defaut": "une dalle peinte sous Touffe, le Studio sous Pixel, sans monde demandé (famille H)"
   }
 ]

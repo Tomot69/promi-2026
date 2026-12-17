@@ -374,8 +374,11 @@ const PIEGE_DECOUPE = (lo: number, hi: number): string => `(() => {
       try { if (cv && nom === 'dalleTrame') cv.__enCours = 1; r = f.apply(this, arguments); } finally { try { if (cv) cv.__enCours = 0; } catch (_) {} }
       // H · le monde (v34) : « tout suit le Studio » — hors de l'Aura, une dalle se peint dans le monde COURANT, sauf un aperçu qui le déclare (« courant »).
       // EXCEPTION NOMMÉE : l'Aura (lot 6) — les îles de la Pelote et « Ce que tu as tenu » gardent le monde de plantation ; elles passent par la seule
-      // « facade.dalleIle », qui le déclare sur le canevas AVANT de le peindre (« __aura »)
-      try { if (nom === 'dalleTrame' && r && cv.__dalleInfo && cv.__dalleInfo.monde && !cv.__dalleInfo.courant && !cv.__aura && avant) { const M = cv.__dalleInfo.monde;
+      // « facade.dalleIle », qui le déclare sur le canevas AVANT de le peindre (« __aura »). Lot 8b : un monde DEMANDÉ à « facade.rendreDalle » (l'Aura,
+      // la bande d'un Cercle — C-231 —, la Toile de vente — les douze mondes payants, v74) ou à « facade.poserDalle » (« La dalle d'origine » d'une fiche,
+      // v117–v118, Q365) est déclaré le temps du rendu (« __mondeDemande ») ; la Toile
+      // de vente bâtit sa collection au repos, sur l'accueil (le prototype, lot-CERCLE-TOILE) : c'est elle que ce juge a prise au lot 8
+      try { if (nom === 'dalleTrame' && r && cv.__dalleInfo && cv.__dalleInfo.monde && !cv.__dalleInfo.courant && !cv.__aura && !window.__mondeDemande && avant) { const M = cv.__dalleInfo.monde;
         if (avant.m !== M.m || avant.p !== M.p || (+avant.h || 0) !== (+M.h || 0)) note('H·monde', ligne(), { m: 'MONDE', cible: 'Studio ' + [avant.m, avant.p, +avant.h || 0].join('/') + ' · peinte ' + [M.m, M.p, +M.h || 0].join('/') }); } } catch (_) {}
       try { if (cv && (nom !== 'dalleTrame' || r)) { cv[PEINT[nom]] = 1; if (nom === 'dalleTrame') { cv.__toile = 0; cv.__porte = 0; } } } catch (_) {}
       return r; };
@@ -414,6 +417,10 @@ test("une dalle n'est jamais une image découpée (22 sept., v29) : hors du mote
       await page.evaluate(
         "(() => { const c = document.createElement('canvas'); c.width = 100; c.height = 100; c.getContext('2d').drawImage(document.getElementById('toileCv'), 0, 0, 200, 200, 0, 0, 100, 100); })()",
       );
+    if (sonde('decoupe-monde'))
+      // une dalle peinte dans un autre monde que celui du Studio, sans demande déclarée (la faute H, v34)
+      await page.evaluate(`(() => { const p = Toile_lecture().graines.find((g) => g.pid != null);
+        Toile.dalleTrame(document.createElement('canvas'), p.pid, 1, { m: 'touffe', p: 'signal', h: 0 }); })()`);
     if (sonde('decoupe-affichage'))
       // une dalle seule affichée par le CSS à une autre taille que celle où elle a été peinte (la faute G, v29)
       await page.evaluate(`(() => { const c = document.createElement('canvas'); const p = Toile_lecture().graines.find((g) => g.pid != null);

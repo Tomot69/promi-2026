@@ -363,6 +363,7 @@ if (q.get('banc') != null) {
     aideAura: () => aideAura,
     partager: () => partager,
     studio: () => studio,
+    reglages: () => reglages,
     demarrer,
     // le banc des capitales accentuées (lot 8) : le composant lui-même
     capitales: composerCapitales,

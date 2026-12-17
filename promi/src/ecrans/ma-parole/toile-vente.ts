@@ -15,6 +15,7 @@ import type { Magasin } from '../../etat/magasin.ts';
 import type { Parole } from '../../donnees/schema.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { estClair } from '../../etat/mode.ts';
+import { palette } from '../../design/jetons.ts';
 
 const CADW = 346;
 const CADH = 206;
@@ -317,10 +318,11 @@ export function monterToileVente(facade: Facade, magasin: Magasin, repos: () => 
       const H = cv.height;
       const gd = g.createLinearGradient(0, 0, W, H);
       const q = e * 1.35;
-      gd.addColorStop(0, 'rgba(0,0,0,1)');
-      gd.addColorStop(Math.max(0, Math.min(1, q - 0.18)), 'rgba(0,0,0,1)');
-      gd.addColorStop(Math.max(0, Math.min(1, q)), 'rgba(0,0,0,0)');
-      gd.addColorStop(1, 'rgba(0,0,0,0)');
+      // (un masque d'alpha : le noir plein garde, le transparent efface — le prototype écrit rgba(0,0,0,1) et rgba(0,0,0,0), les mêmes valeurs)
+      gd.addColorStop(0, palette.noir00);
+      gd.addColorStop(Math.max(0, Math.min(1, q - 0.18)), palette.noir00);
+      gd.addColorStop(Math.max(0, Math.min(1, q)), 'transparent');
+      gd.addColorStop(1, 'transparent');
       g.fillStyle = gd;
       g.fillRect(0, 0, W, H);
       g.restore();
