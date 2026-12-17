@@ -22,6 +22,13 @@
 > - ⚠ **Le prototype vivant n'est pas une référence au pixel sur l'état de Tom** (son démarrage en temps réel varie) : la preuve au pixel se fait par le protocole
 >   de `banc_rendu` (`promi/tests/rendu/banc-rendu.spec.ts`), en neutralisant côté prototype les travaux de fond des écrans pas encore portés.
 
+> ## ⚑ LA CADENCE ET LA PORTE COMPLÈTE — RÈGLE PERMANENTE (Tom, 17 déc. 2026). ELLE S'APPLIQUE À CHAQUE LOT.
+> - **CADENCE. On ne rapporte que dans trois cas** : un écran est installé et testable sur l'iPhone ; on est bloqué sur une décision qui n'appartient
+>   qu'à Tom ou au chef de chantier ; une règle a été enfreinte. Entre les deux, on travaille et on commite, en silence — les allers-retours coûtent
+>   du temps à Tom pour zéro avancée.
+> - **LA PORTE COMPLÈTE NE TOURNE JAMAIS PENDANT QU'ON CONSTRUIT.** Elle se lance la nuit qui SUIT la livraison d'un lot. (La nuit du 16 au 17 déc. a
+>   fait l'inverse : toute la session est passée en « écrit, non vérifié ».)
+
 > ## ⚑ QUATRE RÈGLES DE MÉTHODE — RÈGLE PERMANENTE (chef de chantier, 19 nov. 2026, v211). ELLES S'APPLIQUENT À CHAQUE LOT.
 > - **R1. Annuler une modification, c'est `git revert` des commits visés.** JAMAIS repartir d'un ancien fichier en réappliquant les corrections à la main : on perd ce qui a été validé entre-temps.
 > - **R2. Toute régression se cherche par bissection (`git bisect`), avec un juge qui la reproduit.** La cause est nommée dans le rapport, avec le commit fautif. (Une bissection se fait dans un
