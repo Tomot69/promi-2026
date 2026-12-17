@@ -7,6 +7,7 @@
 import './page.css';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
+import { relever } from '../../animation/releve.ts';
 
 export interface PageReglages {
   page: HTMLElement;
@@ -50,10 +51,16 @@ export function monterPage(
   void document.fonts.ready.then(() => {
     if (!page.hidden) poserEncart();
   });
+  // R3 : les images de l'ouverture et de la fermeture, relevées sur l'iPhone (comme Partager)
   const fermer = (): void => {
     G.fermer();
     o.apres?.();
+    relever(`${o.titre} : fermeture`, 800);
+  };
+  const ouvrir = (): void => {
+    G.ouvrir();
+    relever(`${o.titre} : ouverture`, 800);
   };
   surToucher(croix, fermer);
-  return { page, corps, ouvrir: G.ouvrir, fermer, ouvert: G.ouvert };
+  return { page, corps, ouvrir, fermer, ouvert: G.ouvert };
 }

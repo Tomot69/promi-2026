@@ -26,6 +26,7 @@ import { fondVisageMoi, grain } from '../fiche/mots.ts';
 import { annulable, confirmer } from '../feuilles/feuilles.ts';
 import { reduirePhoto } from '../../metier/photo-profil.ts';
 import { horloge } from '../../animation/horloge.ts';
+import { relever } from '../../animation/releve.ts';
 import { ajuste, kaki, vive } from '../../metier/pelote-couleurs.ts';
 import { champSansEmoji } from '../../metier/emoji.ts';
 import { palette } from '../../design/jetons.ts';
@@ -386,10 +387,13 @@ export function monterReglages(
     poserSauvegarde();
     tirerGarder();
     G.ouvrir();
+    // R3 : les images de l'ouverture, relevées sur l'iPhone (comme Partager)
+    relever('Réglages : ouverture', 800);
   }
   function fermer(): void {
     if (document.activeElement === nom) nom.blur();
     G.fermer();
+    relever('Réglages : fermeture', 800);
   }
   surToucher(croix, fermer);
   nav.poser('reglages', ouvrir);

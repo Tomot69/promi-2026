@@ -14,6 +14,7 @@
  */
 import './ma-parole.css';
 import type { Navigation } from '../../navigation/navigation.ts';
+import { relever } from '../../animation/releve.ts';
 import type { PorteCompte } from '../compte/compte.ts';
 import { PRIX_AFFICHE as PRIX } from '../../metier/ma-parole.ts';
 import { el, surToucher } from '../commun.ts';
@@ -127,8 +128,14 @@ export function monterMaParole(
   const fermer = (): void => {
     G.fermer();
     o.toileVente?.arreter();
+    relever('Ma Parole ! : fermeture', 800);
+  };
+  // R3 : les images de l'ouverture et de la fermeture, relevées sur l'iPhone (comme Partager)
+  const ouvrir = (): void => {
+    G.ouvrir();
+    relever('Ma Parole ! : ouverture', 800);
   };
   surToucher(croix, fermer);
-  nav.poser('offre', G.ouvrir);
-  return { ouvrir: G.ouvrir, fermer, ouvert: G.ouvert };
+  nav.poser('offre', ouvrir);
+  return { ouvrir, fermer, ouvert: G.ouvert };
 }
