@@ -213,7 +213,22 @@ export function encart(
 } {
   const plateau = el('div', { class: 'enh' });
   const titre = el('h2', { class: 'scr-ti enh-t' });
-  titre.textContent = tiX ? texte.slice(0, -1) : texte;
+  // v35 : PromiLate n'a pas de « É » — en capitales, il se compose : un E, l'apostrophe de PromiLate posée en accent (`.v35-e`, `.v35-acc`) ;
+  // le lecteur d'écran lit le mot entier
+  const corps = tiX ? texte.slice(0, -1) : texte;
+  const morceaux = corps.split(/[éÉ]/);
+  morceaux.forEach((m, i) => {
+    if (m) titre.appendChild(document.createTextNode(m));
+    if (i < morceaux.length - 1) {
+      const e = el('span', { class: 'v35-e' });
+      e.textContent = 'E';
+      const acc = el('span', { class: 'v35-acc', 'aria-hidden': 'true' });
+      acc.textContent = '\u2019';
+      e.appendChild(acc);
+      titre.appendChild(e);
+    }
+  });
+  if (morceaux.length > 1) titre.setAttribute('aria-label', texte);
   if (tiX && texte) {
     const x = el('span', { class: 'ti-x' });
     x.textContent = texte.slice(-1);

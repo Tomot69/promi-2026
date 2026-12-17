@@ -47,6 +47,25 @@ export function fondVisage(graine: string): string {
   return L.join(',') + `,radial-gradient(circle at 50% 50%,${base} 0%,${base} 100%)`;
 }
 
+/** le grain d'un visage (`_NOISE` : un bruit 96 × 96, tiré au hasard une fois par lancement, comme le prototype) */
+let grainUrl = '';
+export function grain(): string {
+  if (grainUrl) return grainUrl;
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  if (!g) return '';
+  const im = g.createImageData(96, 96);
+  for (let i = 0; i < im.data.length; i += 4) {
+    const v = 140 + Math.random() * 115;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+    im.data[i + 3] = Math.random() * 24;
+  }
+  g.putImageData(im, 0, 0);
+  grainUrl = c.toDataURL();
+  return grainUrl;
+}
+
 /** la date d'un mot (`_noms.date`) : « à l’instant », « il y a 5 min », « il y a 2 h », « hier », « 3 nov. » (l'année au-delà d'un an) */
 export function dateMot(iso: string, maintenant: number): string {
   const d = new Date(iso);

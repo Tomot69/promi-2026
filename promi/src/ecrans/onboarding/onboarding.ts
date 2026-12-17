@@ -43,6 +43,7 @@ import type { Magasin } from '../../etat/magasin.ts';
 import type { Facade } from '../../moteur/facade.ts';
 import { el, surToucher } from '../commun.ts';
 import { TEXTES_ONBOARDING as T } from '../../textes/onboarding.ts';
+import { panneauCompte, imageToile as imageToileDe, rectDe as rectDeDans } from '../compte/compte.ts';
 
 export interface Onboarding {
   /** l'onboarding est à l'écran */
@@ -67,9 +68,6 @@ type Page = 'prenom' | 'parole' | 'fin' | 'compte' | 'fini';
 /** l'arrivée : la Toile se découvre en 1,1 s (C-141) ; la sortie sur l'accueil : 0,9 s (C-141 ⑤) */
 const NAISSANCE = 1100;
 const SORTIE = 900;
-/** le logo d'Apple du bouton « Continuer avec Apple » (le prototype, `compte`) */
-const POMME =
-  'M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.68 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.4 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.87.69 1.18-.02 1.93-1.08 2.66-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.49zM14.2 6.4c.6-.73 1.01-1.75.9-2.76-.87.03-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.07 1.96-.49 2.56-1.21z';
 
 /**
  * LE TRAIT DE L'ONBOARDING (v157, C-174 ; v163 : l'onde à 0,5, figée) — celui d'une fiche par défaut, × 2 vers le bas : épaisseur, chevron, points (rayon
@@ -1195,32 +1193,11 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   let sortant = false;
   /** l'image de la Toile telle qu'elle est (le canevas du moteur, aux cotes de l'appareil) : la couverture d'un passage en flaques (v148, C-141) */
   function imageToile(): HTMLCanvasElement | null {
-    const cv = facade.toileCanevas();
-    if (!cv) return null;
-    const W = dv.offsetWidth || REF_L;
-    const Hd = dv.offsetHeight || REF_H;
-    const s = k_();
-    const dens = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * s));
-    const im = document.createElement('canvas');
-    im.width = Math.round(W * dens);
-    im.height = Math.round(Hd * dens);
-    const D = dv.getBoundingClientRect();
-    const R = cv.getBoundingClientRect();
-    im.getContext('2d')!.drawImage(
-      cv,
-      ((R.left - D.left) / s) * dens,
-      ((R.top - D.top) / s) * dens,
-      (R.width / s) * dens,
-      (R.height / s) * dens,
-    );
-    return im;
+    return imageToileDe(dv, facade);
   }
   /** la boîte d'un élément en pt de l'appareil, agrandie de `m` */
   function rectDe(e: HTMLElement, m: number): [number, number, number, number] {
-    const s = k_();
-    const D = dv.getBoundingClientRect();
-    const r = e.getBoundingClientRect();
-    return [(r.left - D.left) / s - m, (r.top - D.top) / s - m, r.width / s + 2 * m, r.height / s + 2 * m];
+    return rectDeDans(dv, e, m);
   }
 
   // ── « Garder ta Toile » (2d, le prototype : `compte`, v148 C-141 §10.1) : le bloc final recouvert en flaques par la Toile, le panneau naît en
@@ -1242,74 +1219,8 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
         },
       });
     else fin.style.display = 'none';
-    const p = mk('div', 'onbv-compte');
-    p.dataset['onb'] = 'compte';
-    const pil = (k: 'apple' | 'google', txt: string, pleine: boolean): HTMLElement => {
-      const b = mk('div', pleine ? 'pil pleine' : 'pil');
-      b.dataset['k'] = k;
-      b.setAttribute('role', 'button');
-      if (k === 'apple') {
-        const ns = 'http://www.w3.org/2000/svg';
-        const sv = document.createElementNS(ns, 'svg');
-        sv.setAttribute('viewBox', '0 0 24 24');
-        sv.setAttribute('fill', 'currentColor');
-        sv.setAttribute('aria-hidden', 'true');
-        const pa = document.createElementNS(ns, 'path');
-        pa.setAttribute('d', POMME);
-        sv.append(pa);
-        b.append(sv);
-      }
-      b.append(txt);
-      return b;
-    };
-    const tard = mk('div', 'tard', T.tard);
-    tard.dataset['onb'] = 'plus-tard';
-    tard.setAttribute('role', 'button');
-    const legal = mk('div', 'legal');
-    legal.append(T.legalAvant, mk('u', '', T.conditions), T.legalEt, mk('u', '', T.politique), T.legalFin);
-    p.append(
-      mk('div', 'lab', T.compteLab),
-      mk('div', 'tx', T.compteTx),
-      pil('apple', T.apple, true),
-      pil('google', T.google, false),
-      tard,
-      legal,
-    );
-    v.append(p);
-    if (im && !reduit())
-      passageFlaques(v, { mode: 'ouvre', devant: true, z: 30, rect: rectDe(p, 4), image: im, duree: 800 });
-    let clos = false;
-    const ferme = (k: 'apple' | 'google' | null): void => {
-      if (clos) return;
-      clos = true;
-      magasin.noterCompte(k);
-      const imP = imageToile();
-      if (imP && !reduit())
-        passageFlaques(v, {
-          mode: 'couvre',
-          devant: true,
-          z: 30,
-          rect: rectDe(p, 4),
-          image: imP,
-          duree: 500,
-          fin: (c) => {
-            p.remove();
-            c.canevas.remove();
-            terminer();
-          },
-        });
-      else {
-        p.remove();
-        terminer();
-      }
-    };
-    surToucher(tard, () => {
-      ferme(null);
-    });
-    for (const b of p.querySelectorAll<HTMLElement>('.pil'))
-      surToucher(b, () => {
-        ferme(b.dataset['k'] === 'google' ? 'google' : 'apple');
-      });
+    // le panneau : un seul code avec la porte `compte` des Réglages et du bandeau de l'accueil (src/ecrans/compte/compte.ts)
+    panneauCompte({ dv, facade, magasin, hote: v, apres: terminer });
   }
   /** v147 (C-141, transitions 2 à 4) : le plateau descend du haut, la barre monte du bas (0,8 s, doux aux deux bouts) */
   function arrivee(): void {

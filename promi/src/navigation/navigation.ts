@@ -1,7 +1,7 @@
 /**
  * LA NAVIGATION — la seule porte d'un écran à un autre. Un écran ne s'ouvre jamais lui-même : il le demande ici, et l'écran destinataire
  * s'y inscrit (`poser`) quand il est porté. Portés : la page + (lot 2a), la fiche (lot 3a), l'Index, le Fil, une personne (lot 4), l'Aura, son aide,
- * Partager (lot 6), le Studio (lot 7a). Pas encore (les Réglages, l'offre : lot 8 ; le compte : lot 9) : la demande est notée et
+ * Partager (lot 6), le Studio (lot 7a), les Réglages et le compte (lot 8). Pas encore (l'offre, Soutenir : lot 8 ; les pages des Réglages) : la demande est notée et
  * rien ne s'ouvre. Le journal des demandes sert les tests (toucher une dalle demande SA fiche).
  */
 export type Destination =
@@ -17,7 +17,16 @@ export type Destination =
   | 'partager'
   | 'reglages'
   | 'offre'
-  | 'compte';
+  | 'compte'
+  // les portes des Réglages (lot 8) : Soutenir (étape 2), la présentation, les notifications, la vie privée, le légal, à propos — demandées
+  // par leur rangée, ouvertes quand leur écran est porté
+  | 'soutien'
+  | 'presentation'
+  | 'notifications'
+  | 'viePrivee'
+  | 'conditions'
+  | 'politique'
+  | 'aPropos';
 
 export interface Demande {
   vers: Destination;

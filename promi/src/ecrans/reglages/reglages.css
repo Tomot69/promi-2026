@@ -1,0 +1,246 @@
+/* LES RÉGLAGES (lot 8, étape 1) — les cotes du prototype RENDU (relevé du 17 déc. 2026, WebKit, l'appareil 390 × 844, clair et sombre :
+   planche-lot8-reglages/reg-proto-*.json). Le corps d'écran est celui de l'Index (C-314 : #EAD9B9 en clair, #050302 en sombre) ; l'encart du haut est
+   celui de tous les écrans (C-301) ; le contenu défile dans `#stScroll`, qui commence sous l'encart (100) et rogne — rien ne monte au-dessus de lui.
+   Les rangées sont en flux de BLOC, comme le prototype : la marge d'une rangée (14) et celle d'un libellé de groupe (18) fusionnent. */
+.ecran-liste.ecran-reglages {
+  color: var(--c-creme95-2);
+}
+.device.light .ecran-liste.ecran-reglages {
+  color: var(--c-brun08-2);
+}
+/* le « s » de RÉGLAGES : le bleu exact de la palette de base, qui clignote (C-281) */
+.ecran-reglages .enh-t .ti-x {
+  color: var(--c-bleu45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ecran-reglages .enh-t .ti-x {
+    animation: promiBlink 1.15s steps(1, end) infinite;
+  }
+}
+#stScroll {
+  position: absolute;
+  top: calc(var(--ancre-haut) + 60px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 19.3px var(--marge-d) 70px var(--marge-g);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#stScroll::-webkit-scrollbar {
+  display: none;
+}
+.ecran-reglages .grouplab {
+  margin: 18px 0 12px 2px;
+  font: 500 15.8px var(--f-texte);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-mauve75);
+}
+.device.light .ecran-reglages .grouplab {
+  color: var(--c-bleu08);
+}
+
+/* ── TOI : le visage (78) et son appareil photo, le prénom et son crayon ── */
+.ecran-reglages .prof-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 16px;
+  margin-bottom: 14px;
+}
+.ecran-reglages .prof-ava-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+}
+.ecran-reglages .prof-ava {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  /* le prototype (`.prof-ava`) : une ombre portée sous le visage — gardée telle quelle (« identique au prototype ») */
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c-noir00) 35%, transparent);
+}
+.ecran-reglages .prof-grain {
+  position: absolute;
+  inset: 0;
+  background-size: 88px 88px;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ecran-reglages .prof-cam {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 23px;
+  height: 23px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--c-brun12-2);
+  border-radius: 50%;
+  background: var(--c-brun12-2);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-blanc100) 12%, transparent);
+  pointer-events: none;
+}
+.device.light .ecran-reglages .prof-cam {
+  border-color: var(--c-creme97);
+  background: var(--c-creme97);
+}
+.ecran-reglages .prof-cam svg,
+.ecran-reglages .prof-pen svg {
+  display: block;
+}
+.ecran-reglages .prof-name-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 44px;
+}
+.ecran-reglages .prof-name-input {
+  height: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 4px 2px 4px 4px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  background: transparent;
+  font: 700 20px var(--f-libelle);
+  letter-spacing: -0.01em;
+  text-align: right;
+  color: var(--c-creme92);
+  -webkit-text-fill-color: var(--c-creme92);
+  max-width: 240px;
+  -webkit-tap-highlight-color: transparent;
+}
+.device.light .ecran-reglages .prof-name-input {
+  color: var(--c-brun09);
+  -webkit-text-fill-color: var(--c-brun09);
+}
+.ecran-reglages .prof-pen {
+  width: 12px;
+  height: 12px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ── l'encart « Découvre Ma Parole ! » (C-315, C-317 : 342 × 90, rayon 26 ; « Découvre » à l'encre opposée de la pastille, « Ma Parole ! » au bleu) ── */
+.ecran-reglages .set-cercle {
+  height: 90px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  margin-bottom: 14px;
+  border-radius: 26px;
+  background: var(--c-creme95);
+  cursor: pointer;
+}
+.device.light .ecran-reglages .set-cercle {
+  background: var(--c-brun09);
+}
+.ecran-reglages .sc-t {
+  font: 700 25px/25px var(--f-libelle);
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--c-bleu45);
+}
+.ecran-reglages .sc-dec {
+  color: var(--c-seiche10);
+}
+.device.light .ecran-reglages .sc-dec {
+  color: var(--c-creme95);
+}
+
+/* ── les rangées (342 × 64, trait 3, rayon 22 ; « Revoir la présentation » : trait 2, rayon 32, comme le prototype) ── */
+.ecran-reglages .scard {
+  height: 64px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  border: 3px solid var(--c-creme95);
+  border-radius: 22px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.device.light .ecran-reglages .scard {
+  border-color: var(--c-brun09);
+  background: var(--c-creme95);
+}
+.ecran-reglages .scard[hidden] {
+  display: none;
+}
+.ecran-reglages #replayOnb {
+  border-width: 2px;
+  border-radius: 32px;
+}
+.ecran-reglages .scard .k {
+  font: 500 13px/13px var(--f-texte);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-mauve75);
+}
+.device.light .ecran-reglages .scard .k {
+  color: var(--c-bleu08);
+}
+/* « Soutenir Promi » (C-217 : Atkinson 700, #82AEF8 dans les deux thèmes) ; « Garder ta Toile » (v124 : gras, sa teinte posée par reglages.ts) */
+.ecran-reglages #soutienCard .k,
+.device.light .ecran-reglages #soutienCard .k {
+  font-weight: 700;
+  color: var(--c-bleu45);
+}
+.ecran-reglages #compteCard .k {
+  font-weight: 700;
+}
+.ecran-reglages .scard .v {
+  font: 700 18px/1.1 var(--f-libelle);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--c-creme95);
+}
+.device.light .ecran-reglages .scard .v {
+  color: var(--c-brun09);
+}
+/* la sauvegarde : le libellé, l'état dessous (`v16-pile`, 70,8) ; elle ne se touche pas */
+.ecran-reglages .scard.v16-pile {
+  height: 70.8px;
+  display: block;
+  padding: 14.49px 12px 0;
+  cursor: default;
+}
+.ecran-reglages .v16-pile .k,
+.ecran-reglages .v16-pile .v {
+  display: block;
+}
+.ecran-reglages .v16-pile .v {
+  margin-top: 4.51px;
+}
+.ecran-reglages .set-pied {
+  margin-top: 22px;
+  font: 400 13px/1.6 var(--f-texte);
+  color: var(--c-pied-reglages);
+}
+
+/* « Tout effacer » (C-233) : l'aplat d'ouverture de l'onboarding, posé avant le rechargement */
+.aplat-efface {
+  position: absolute;
+  inset: 0;
+  z-index: 400;
+  background: var(--c-toile-fond-clair);
+}

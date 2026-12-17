@@ -205,6 +205,11 @@ export interface Magasin extends Actions {
   /** C-160 : les échéances recomptées contre aujourd'hui (au retour au premier plan) ; rien ne s'écrit si rien ne change */
   recompter(): void;
   abonner(f: Abonne): () => void;
+  /** l'heure (ms) du dernier enregistrement réussi de cette séance, ou null (les Réglages : « Sauvegarde locale », le prototype `updateSaveStatus`) ;
+   *  `false` : le stockage refuse d'écrire (« indisponible ici ») */
+  dernierEnregistrement(): number | null | false;
+  /** « Tout effacer » (C-195, C-233) : tout l'état de l'appareil est effacé ; plus rien ne s'écrit ensuite (l'app se recharge) */
+  effacerTout(): void;
 }
 
 /** la clé d'un mot : sa date, son auteur, son texte (un mot n'a pas d'identifiant) */
@@ -220,6 +225,8 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     return { ...x, paroles: recompterEcheances(x.paroles, aujourdhui()) };
   }
   const abonnes = new Set<Abonne>();
+  let ecritA: number | null | false = null;
+  let efface = false;
 
   function lire(): Etat {
     const t = stockage.lire();
@@ -236,7 +243,14 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     // C-160 : et sa DATE d'échéance, posée le jour où ses jours sont choisis (le prototype : `saveState` enveloppé par `noteTout`, lot-V151-ECHEANCE)
     // — sans elle, la date n'était posée qu'à la relecture suivante, comptée depuis ce jour-là : une échéance ne passait jamais
     e = { ...suivant, paroles: poserCles(recompterEcheances(suivant.paroles, aujourdhui())) };
-    stockage.ecrire(JSON.stringify(e));
+    if (efface) return;
+    try {
+      stockage.ecrire(JSON.stringify(e));
+      ecritA = Date.now();
+    } catch (x) {
+      ecritA = false;
+      throw x;
+    }
     for (const f of abonnes) f(e, action);
   }
 
@@ -250,6 +264,11 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     abonner(f) {
       abonnes.add(f);
       return () => abonnes.delete(f);
+    },
+    dernierEnregistrement: () => ecritA,
+    effacerTout() {
+      efface = true;
+      stockage.effacer();
     },
     importer(x) {
       valider('importer', relire(migrer(x)));

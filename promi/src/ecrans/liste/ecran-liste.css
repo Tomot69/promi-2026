@@ -105,6 +105,21 @@
   line-height: 1.06em;
   text-align: center;
 }
+/* v35 : le « É » composé de PromiLate (un E, l'apostrophe en accent : 0,2 em au-dessus, décalée de 30 % de sa largeur) */
+.ecran-liste .v35-e {
+  position: relative;
+  display: inline-block;
+  text-transform: none;
+}
+.ecran-liste .v35-acc {
+  position: absolute;
+  left: 50%;
+  top: -0.2em;
+  transform: translateX(-30%);
+  line-height: 1;
+  text-transform: none;
+  pointer-events: none;
+}
 .device.light .ecran-liste .enh {
   border-color: var(--c-brun09);
   background: var(--c-creme95);

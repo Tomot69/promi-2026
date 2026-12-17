@@ -21,7 +21,7 @@ import type { Parole } from '../../donnees/schema.ts';
 import { palette } from '../../design/jetons.ts';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
-import { fondVisage } from '../fiche/mots.ts';
+import { fondVisage, grain } from '../fiche/mots.ts';
 import { relever } from '../../animation/releve.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { donneesAura, type DonneesAura } from '../../metier/aura.ts';
@@ -596,23 +596,4 @@ export function monterAura(
     pelote: () => pel,
     colonne: () => col,
   };
-}
-
-/** le grain d'un visage (`_NOISE` : un bruit 96 × 96, tiré au hasard une fois par lancement, comme le prototype) */
-let grainUrl = '';
-function grain(): string {
-  if (grainUrl) return grainUrl;
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const g = c.getContext('2d');
-  if (!g) return '';
-  const im = g.createImageData(96, 96);
-  for (let i = 0; i < im.data.length; i += 4) {
-    const v = 140 + Math.random() * 115;
-    im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
-    im.data[i + 3] = Math.random() * 24;
-  }
-  g.putImageData(im, 0, 0);
-  grainUrl = c.toDataURL();
-  return grainUrl;
 }

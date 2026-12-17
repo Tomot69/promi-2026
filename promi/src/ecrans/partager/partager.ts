@@ -41,6 +41,8 @@ import { brancherTourner, type IlesPartage } from './tourner.ts';
 
 export interface Partager {
   ouvrir(arg?: string | number): void;
+  /** l'invitation (le même chemin que le bouton « Inviter » de Partager) */
+  inviter(): void;
   fermer(): void;
   ouvert(): boolean;
   /** le juge : l'image du partage, telle qu'elle partira ; et où en est sa préparation */
@@ -903,11 +905,13 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   surToucher(ligne, () => {
     ouvrirPanneau(!panneauOuvert);
   });
-  surToucher(bInviter, () => {
+  // « Inviter » : le bouton de Partager et la rangée des Réglages (le prototype : `#setInvite` clique `#shInviteBtn`) — un seul chemin
+  function inviter(): void {
     partagerTexte(TXT.invitation, () => {
       toast(dv, TXT.invitationPrete);
     });
-  });
+  }
+  surToucher(bInviter, inviter);
   // la feuille ne s'ouvre qu'ici, dans le geste : l'image prête (au repos), sinon peinte à l'instant
   surToucher(bPartager, () => {
     relever('Partager : la feuille', 400);
@@ -1006,6 +1010,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     changer();
   });
   return {
+    inviter,
     ouvrir,
     fermer,
     ouvert: G.ouvert,
