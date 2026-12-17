@@ -48,7 +48,10 @@ for (const theme of ['clair', 'sombre'] as const)
           writeFileSync(join(RES, `${theme}-${E.nom}-ECHEC-${u}-prototype.png`), ip);
           writeFileSync(join(RES, `${theme}-${E.nom}-ECHEC-${u}-app.png`), ia);
         }
-        expect({ n: e.n, boite: e.boite }, `${E.nom} (bords lissés : ${String(e.bords)})`).toEqual({ n: 0, boite: null });
+        expect({ n: e.n, boite: e.boite }, `${E.nom} (bords lissés : ${String(e.bords)})`).toEqual({
+          n: 0,
+          boite: null,
+        });
         expect(erreurs).toEqual([]);
       } finally {
         await Promise.all([P.context().close(), A.context().close()]);
