@@ -12,7 +12,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 const ICI = import.meta.dirname;
 const DOSSIER = join(ICI, '..', 'tests', 'rendu');
@@ -68,29 +68,69 @@ if (process.argv.includes('--plan')) process.exit(0); // `--plan` : la répartit
 const echappe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const lignes: string[] = [];
 let ratees = 0;
+// LA BORNE (Tom, 17 déc. 2026 ; ARCHITECTURE.md g sexies) : une sonde a 3 × sa durée prévue, 15 min au plus ; au-delà, tout son groupe de
+// processus est arrêté (npx, Playwright, ses navigateurs — `detached` : la sonde est seule dans son groupe), et la porte échoue en la nommant.
+// Sans elle, `app-erreur` a tenu une part 582 min (la porte du 16 déc.).
+// (`PROMI_BORNE_MAX_S` : la sonde de la borne elle-même, qui la rabat à quelques secondes pour la voir mordre)
+const BORNE_MAX_S = Number(process.env['PROMI_BORNE_MAX_S'] ?? 900);
+const borne = (s: Sonde): number => Math.min(3 * duree(s), BORNE_MAX_S);
+function rejoue(s: Sonde): Promise<{ status: number | null; sortie: string; horsTemps: boolean }> {
+  return new Promise((fin) => {
+    const c = spawn(
+      'npx',
+      [
+        'playwright',
+        'test',
+        s.fichier,
+        '-g',
+        echappe(s.test),
+        '--workers=1',
+        '--retries=0',
+        '--max-failures=1',
+        '--reporter=line',
+      ],
+      { cwd: join(ICI, '..'), env: { ...process.env, PROMI_SONDE: s.nom }, detached: true },
+    );
+    let sortie = '';
+    let horsTemps = false;
+    c.stdout.on('data', (d: Buffer) => (sortie += d.toString()));
+    c.stderr.on('data', (d: Buffer) => (sortie += d.toString()));
+    const groupe = (sig: NodeJS.Signals): void => {
+      try {
+        if (c.pid) process.kill(-c.pid, sig);
+      } catch {
+        /* le groupe est déjà parti */
+      }
+    };
+    const t1 = setTimeout(
+      () => {
+        horsTemps = true;
+        groupe('SIGTERM');
+        setTimeout(() => {
+          groupe('SIGKILL');
+        }, 5000).unref();
+      },
+      borne(s) * 1000,
+    );
+    c.on('close', (status) => {
+      clearTimeout(t1);
+      groupe('SIGKILL'); // ce qui resterait du groupe (un navigateur orphelin) part avec lui
+      fin({ status, sortie, horsTemps });
+    });
+  });
+}
 for (const s of choix) {
   const t0 = Date.now();
-  const r = spawnSync(
-    'npx',
-    [
-      'playwright',
-      'test',
-      s.fichier,
-      '-g',
-      echappe(s.test),
-      '--workers=1',
-      '--retries=0',
-      '--max-failures=1',
-      '--reporter=line',
-    ],
-    { cwd: join(ICI, '..'), env: { ...process.env, PROMI_SONDE: s.nom }, encoding: 'utf8' },
-  );
-  const sortie = (r.stdout ?? '') + (r.stderr ?? '');
-  const aucun = /No tests found|0 passed/.test(sortie) && !/failed/.test(sortie);
-  const prise = r.status !== 0 && !aucun;
+  const r = await rejoue(s);
+  const aucun = /No tests found|0 passed/.test(r.sortie) && !/failed/.test(r.sortie);
+  const prise = !r.horsTemps && r.status !== 0 && !aucun;
   if (!prise) ratees++;
+  const etat = r.horsTemps ? 'HORS-TEMPS' : prise ? 'PRISE ' : 'RATÉE ';
+  const borneTxt = r.horsTemps
+    ? `  (arrêtée à ${String(borne(s))} s : 3 × ${String(duree(s))} s prévues, 15 min au plus)`
+    : '';
   lignes.push(
-    `${prise ? 'PRISE ' : 'RATÉE '} ${s.nom.padEnd(28)} ${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s  ${s.fichier} › ${s.test}${aucun ? '  (aucun test trouvé)' : ''}`,
+    `${etat} ${s.nom.padEnd(28)} ${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s  ${s.fichier} › ${s.test}${aucun ? '  (aucun test trouvé)' : ''}${borneTxt}`,
   );
   console.log(lignes.at(-1));
 }

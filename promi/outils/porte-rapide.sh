@@ -98,7 +98,7 @@ cm=$(cat "$CMAX")
 if [ $s = 0 ]; then v=VERT
 elif awk -v c="$cm" -v s=$SEUIL 'BEGIN{exit !(c > 2 * s)}'; then v="NON JUGÉE (charge $cm)"; nonjugee="les sondes"
 else v=ROUGE; rouge=1; fi
-dire "les sondes de ces écrans (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées)"
+dire "les sondes de ces écrans (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées, $(cat "$J".sondes-* | grep -c '^HORS-TEMPS') hors temps$(cat "$J".sondes-* | grep '^HORS-TEMPS' | awk '{printf " : %s", $2}'))"
 [ -f "$D/.etat-embarque-avant.json" ] && mv "$D/.etat-embarque-avant.json" "$E"
 M=$(( ($(date +%s) - T0) / 60 ))
 [ "$M" -gt 45 ] && dire "⚠ au-delà de 45 min ($M min)"

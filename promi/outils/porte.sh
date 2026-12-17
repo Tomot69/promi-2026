@@ -49,10 +49,14 @@ etape "les durées (@duree), seules, 1 ouvrier (charge au départ $(charge))" np
 etape "banc de rendu" npx playwright test tests/rendu/banc-rendu.spec.ts --workers=1 --retries=0
 # toutes les sondes, en quatre parts à la fois — les deux serveurs démarrés ici, une fois (quatre parts qui les démarrent ensemble se les disputent)
 t=$(date +%s)
+# chaque serveur dans SON groupe de processus (`set -m`) : on l'arrête par son groupe, enfant de npx compris — jamais par un port ni par un nom (C-394,
+# le garde-fou 12 : `kill $(lsof …)` visait ce qui écoute sur un port, y compris ce qui n'est pas à nous)
+set -m
 npx vite preview --port 5180 --strictPort >> "$J.detail" 2>&1 &
 SV1=$!
 python3 -m http.server 8753 --bind 127.0.0.1 --directory .. >> "$J.detail" 2>&1 &
 SV2=$!
+set +m
 n=0
 until curl -s -o /dev/null http://127.0.0.1:5180/ && curl -s -o /dev/null http://127.0.0.1:8753/app.html; do sleep 1; n=$((n + 1)); [ $n -ge 60 ] && break; done
 P=""
@@ -64,10 +68,10 @@ done
 s=0
 for p in $P; do wait "$p" || s=1; done
 for k in 1 2 3 4; do tail -1 "$J.sondes-$k" >> "$J.detail"; done
-kill "$SV1" "$SV2" 2>/dev/null
-for q in 5180 8753; do kill $(lsof -nP -iTCP:$q -sTCP:LISTEN -t) 2>/dev/null; done   # (npx laisse son enfant)
+# le groupe entier : npx et son enfant
+kill -TERM -- -"$SV1" -"$SV2" 2>/dev/null
 [ $s = 0 ] && v=VERT || { v=ROUGE; rouge=1; }
-dire "sondes, toutes (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées)"
+dire "sondes, toutes (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées, $(cat "$J".sondes-* | grep -c '^HORS-TEMPS') hors temps$(cat "$J".sondes-* | grep '^HORS-TEMPS' | awk '{printf " : %s", $2}'))"
 [ -f "$D/.etat-embarque-avant.json" ] && mv "$D/.etat-embarque-avant.json" "$E"
 dire "PORTE $([ $rouge = 0 ] && echo VERTE || echo ROUGE) — $(( ($(date +%s) - T0) / 60 )) min"
 exit $rouge

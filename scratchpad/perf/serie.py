@@ -8,5 +8,5 @@ for b in B:
         ko=[l for l in L if re.search(r'\bKO\b|✗|❌|DEBORDE|ÉCART|Traceback|Error',l)]
         print('===',b,'(%.0f s)'%(time.time()-t)); print('\n'.join(ko[-15:])); print('  →',L[-1] if L else '(rien)', flush=True)
     except subprocess.TimeoutExpired:
-        print('===',b,'→ BLOQUÉ (20 min)', flush=True); subprocess.run(['pkill','-f','chrome-headless-shell'])
+        print('===',b,'→ BLOQUÉ (20 min)', flush=True)   # garde-fou 12 (Tom, 17 déc. 2026) : plus aucun arrêt par un nom de processus
 print('FIN SÉRIE', flush=True)
