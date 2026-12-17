@@ -52,7 +52,10 @@ export function fondVisage(graine: string): string {
  * `'u' + graine`). Un seul propriétaire pour tous les endroits qui me dessinent : les Réglages, mon Noyau de l'Aura, mes mots. `photo` : vrai si
  * c'est une photo (le grain ne s'y pose pas : `.ava-p`, sans `.ava-blob::after`).
  */
-export function fondVisageMoi(u: { graine: number | null; photo?: string | undefined }): { fond: string; photo: boolean } {
+export function fondVisageMoi(u: { graine: number | null; photo?: string | undefined }): {
+  fond: string;
+  photo: boolean;
+} {
   // guillemets simples : ce fond s'écrit aussi dans un attribut entre guillemets doubles (les mots) ; une image `data:` base64 n'en contient aucun
   if (u.photo) return { fond: `center / cover no-repeat url('${u.photo}')`, photo: true };
   return { fond: fondVisage('u' + String(u.graine ?? 0)), photo: false };

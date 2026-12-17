@@ -3,6 +3,7 @@
    celui de `.ecran-liste`. Toutes les couleurs sont des jetons du prototype (`--pc-ink` brun08 / creme95, `--pc-sub` beige53 / beige65-2, `--pc-filet`
    creme85-3 / mauve17, le lilas du titre mauve12-txt, le bouton framboise54). */
 .ecran-maparole {
+  --mp-haut-titre: calc(var(--ancre-haut) + 296px);
   --mp-ink: var(--c-creme95);
   --mp-sub: var(--c-beige65-2);
   --mp-filet: var(--c-mauve17);
@@ -48,7 +49,7 @@
   width: 291px;
 }
 .ecran-maparole .mp-h {
-  top: calc(var(--ancre-haut) + 296px);
+  top: var(--mp-haut-titre);
   font: 400 32px/38px var(--f-titre);
   text-transform: uppercase;
   color: var(--mp-ink);
@@ -59,7 +60,7 @@
   -webkit-text-fill-color: var(--c-mauve12-txt);
 }
 .ecran-maparole .mp-sub {
-  top: calc(var(--ancre-haut) + 342px);
+  top: calc(var(--mp-haut-titre) + 46px); /* le prototype : 46 pt sous le haut du titre */
   font: 500 15px/22px var(--f-texte);
   white-space: nowrap;
   color: var(--mp-sub);
@@ -192,11 +193,8 @@
   -webkit-text-fill-color: var(--mp-sub);
 }
 /* sans la Toile (le prototype : `pc-sans`) : tout remonte */
-.ecran-maparole.mp-sans .mp-h {
-  top: calc(var(--ancre-haut) + 58px);
-}
-.ecran-maparole.mp-sans .mp-sub {
-  top: calc(var(--ancre-haut) + 104px);
+.ecran-maparole.mp-sans {
+  --mp-haut-titre: calc(var(--ancre-haut) + 58px);
 }
 .ecran-maparole.mp-sans .mp-a1 {
   top: calc(var(--ancre-haut) + 156px);

@@ -132,7 +132,13 @@ export function monterReglages(
   const cam = el('span', { class: 'prof-cam', 'aria-hidden': 'true' });
   cam.innerHTML = CAM;
   // le ✕ qui retire la photo (le prototype : `#setDelPhoto`, montré seulement s'il y a une photo) ; le sélecteur du système, caché
-  const del = el('button', { id: 'setDelPhoto', class: 'prof-del', type: 'button', title: TXT.retirerPhoto, 'aria-label': TXT.retirerPhoto });
+  const del = el('button', {
+    id: 'setDelPhoto',
+    class: 'prof-del',
+    type: 'button',
+    title: TXT.retirerPhoto,
+    'aria-label': TXT.retirerPhoto,
+  });
   del.textContent = '✕';
   const choix = el('input', { id: 'setPhotoInput', type: 'file', accept: 'image/*', hidden: '' });
   avW.append(ava, cam, del, choix);

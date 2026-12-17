@@ -20,7 +20,7 @@ import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
 
 const TXT = {
-  titre: 'Ma Parole !',
+  titre: 'Ma Parole\u00a0!',
   h1: 'Ma ',
   h2: 'Parole',
   h3: ' !',

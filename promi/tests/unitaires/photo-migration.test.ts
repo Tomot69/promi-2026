@@ -16,7 +16,11 @@ const TOM = join(RACINE, 'etats', 'app-iphone-2026-12-17-avant-mode', 'promi.eta
 const empreinte = (t: string): string => createHash('sha256').update(t).digest('hex').slice(0, 16);
 
 function etatV4(): string {
-  const paroles = Array.from({ length: 6 }, (_, i) => ({ id: 100 + i, title: `parole ${String(i)}`, status: 'encours' }));
+  const paroles = Array.from({ length: 6 }, (_, i) => ({
+    id: 100 + i,
+    title: `parole ${String(i)}`,
+    status: 'encours',
+  }));
   return JSON.stringify({
     schema: 4,
     paroles,
@@ -46,7 +50,10 @@ describe('la migration 4 → 5 : la photo du profil, en ajout seulement', () => 
     expect(JSON.stringify({ ...m, schema: 4 })).not.toBe(t);
   });
   for (const [nom, source] of [
-    ['l’état de Tom exporté de son iPhone (le Mac seulement)', existsSync(TOM) ? readFileSync(TOM, 'utf8').trim() : null],
+    [
+      'l’état de Tom exporté de son iPhone (le Mac seulement)',
+      existsSync(TOM) ? readFileSync(TOM, 'utf8').trim() : null,
+    ],
     ['un état v4 de six paroles et deux Cercles', etatV4()],
   ] as const)
     it(`${nom} : 6 paroles, 2 Cercles, intacts au caractère près ; aucune photo posée`, () => {

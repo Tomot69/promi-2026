@@ -20,8 +20,6 @@
   display: none;
 }
 .ecran-soutien .v16-corps.so-corps {
-  right: auto;
-  width: 342px;
   top: calc(var(--ancre-haut) + 288px);
 }
 .ecran-soutien.so-sans .v16-corps.so-corps {

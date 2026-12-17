@@ -1215,7 +1215,11 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   // ── LES MOTS ET LA JONCTION (mots.ts, jonction.ts) ──
   const mots = monterMots({
     dans: defile,
-    moi: () => ({ nom: moiNom(), graine: magasin.etat().utilisateur.graine ?? 0, photo: magasin.etat().utilisateur.photo }),
+    moi: () => ({
+      nom: moiNom(),
+      graine: magasin.etat().utilisateur.graine ?? 0,
+      photo: magasin.etat().utilisateur.photo,
+    }),
     tous: () => {
       const S = new Set<string>();
       const aj = (v: string | null | undefined): void => {

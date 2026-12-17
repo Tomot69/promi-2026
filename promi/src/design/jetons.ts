@@ -287,7 +287,8 @@ export const palette = {
   "folioJour": "#E8D3B0",
   "qrEncre": "#1C1402",
   "toileFondClair": "#DFCAA4",
-  "lilasGuideClair": "#8363AA"
+  "lilasGuideClair": "#8363AA",
+  "piedReglages": "#7B7163"
 } as const;
 export type CouleurFixe = keyof typeof palette;
 export const familles = {

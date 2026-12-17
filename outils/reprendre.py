@@ -71,10 +71,17 @@ if _ecart:
 if not os.path.exists(_dst2) or open(_dst2, 'rb').read() != _pel:
     diff.append(_dst2)
     if '--verifie' not in sys.argv: open(_dst2, 'wb').write(_pel)
+# les écarts de COMPORTEMENT nommés (`_ecarts-comportement` : une décision, le fichier qui la porte, sa marque) ne sont pas des pièces : on les
+# garde tels qu'écrits (le chef de chantier, 17 déc. 2026 : « l'achat de Ma Parole ! ne débloque rien en v1 »)
+try:
+    for _k, _v in json.load(open('promi/src/repris.json', encoding='utf-8')).items():
+        if _k.startswith('_'): man[_k] = _v
+except Exception: pass
 txt = json.dumps(man, ensure_ascii=False, indent=1) + '\n'
 f = 'promi/src/repris.json'
 if not os.path.exists(f) or open(f, encoding='utf-8').read() != txt:
     diff.append(f)
     if '--verifie' not in sys.argv: open(f, 'w', encoding='utf-8').write(txt)
-for k, v in man.items(): print('%-42s %s %7d o' % (k, v['sha256'][:12], v['octets']))
+for k, v in man.items():
+    if not k.startswith('_'): print('%-42s %s %7d o' % (k, v['sha256'][:12], v['octets']))
 if '--verifie' in sys.argv and diff: print('DIFFÈRE :', diff); sys.exit(1)

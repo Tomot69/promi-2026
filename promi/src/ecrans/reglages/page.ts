@@ -11,9 +11,9 @@ import { encart, glissiere } from '../liste/ecran-liste.ts';
 export interface PageReglages {
   page: HTMLElement;
   corps: HTMLElement;
-  ouvrir(): void;
-  fermer(): void;
-  ouvert(): boolean;
+  ouvrir: () => void;
+  fermer: () => void;
+  ouvert: () => boolean;
 }
 
 export function monterPage(

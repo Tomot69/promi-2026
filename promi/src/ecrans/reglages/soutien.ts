@@ -121,7 +121,7 @@ export function monterSoutien(
     const h1 = ouvre ? pal.offsetHeight : 0;
     autres.style.transition = 'none';
     autres.style.height = `${String(net || reduit() ? h1 : h0)}px`;
-    void autres.offsetHeight;
+    autres.getBoundingClientRect(); // une mise en page entre les deux : la transition part de la hauteur d'avant
     autres.style.transition = '';
     if (!(net || reduit())) autres.style.height = `${String(h1)}px`;
     const j = ++jeu;
@@ -145,11 +145,7 @@ export function monterSoutien(
   }
 
   // ── le champ (C-318) : chiffres seuls ; au toucher, le clavier dans le geste (C-336) et les paliers en suggestion ──
-  const chiffres = (): string =>
-    (ch.value || '')
-      .replace(/\D/g, '')
-      .replace(/^0+/, '')
-      .slice(0, 6);
+  const chiffres = (): string => (ch.value || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 6);
   let garde = 0;
   surToucher(ch, () => {
     if (s.classList.contains('so-paye')) return;
@@ -288,8 +284,16 @@ export function monterSoutien(
       c.classList.add('so-glisse');
       const an = c.animate(
         [
-          { left: `${String((rsrc.left - R.left) / k)}px`, top: `${String((rsrc.top - R.top) / k)}px`, width: `${String(rsrc.width / k)}px` },
-          { left: `${String((npm.left - R.left) / k)}px`, top: `${String((npm.top - R.top) / k)}px`, width: `${String(npm.width / k)}px` },
+          {
+            left: `${String((rsrc.left - R.left) / k)}px`,
+            top: `${String((rsrc.top - R.top) / k)}px`,
+            width: `${String(rsrc.width / k)}px`,
+          },
+          {
+            left: `${String((npm.left - R.left) / k)}px`,
+            top: `${String((npm.top - R.top) / k)}px`,
+            width: `${String(npm.width / k)}px`,
+          },
         ],
         { duration: DUR, easing: EZ, fill: 'forwards' },
       );

@@ -302,8 +302,8 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
       valider('choisirPrenom', { ...e, utilisateur: { ...e.utilisateur, prenom } });
     },
     choisirPhoto(photo, graine) {
-      const { photo: _ancienne, ...u } = e.utilisateur;
-      void _ancienne;
+      const u = { ...e.utilisateur };
+      delete u.photo;
       const suivant = photo ? { ...u, photo } : u;
       valider('choisirPhoto', { ...e, utilisateur: graine == null ? suivant : { ...suivant, graine } });
     },

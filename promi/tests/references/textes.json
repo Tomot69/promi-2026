@@ -42,6 +42,12 @@
     "îles : bâtir",
     "îles : dalles"
   ],
+  "src/ecrans/compte/compte.ts": [
+    "Acheter sans compte",
+    "Avant d’acheter",
+    "Sans compte, ton achat reste sur ce téléphone : si tu en changes ou supprimes l’app, il est perdu.",
+    "http://www.w3.org/2000/svg"
+  ],
   "src/ecrans/fiche/cercle.ts": ["Planter dans le Cercle", "Un Chiche", "Un Promi"],
   "src/ecrans/fiche/dessin-fiche.ts": ["Afficher le dessin", "Masquer le dessin"],
   "src/ecrans/fiche/fiche.ts": [
@@ -109,7 +115,16 @@
     "avec +"
   ],
   "src/ecrans/liste/ecran-liste.ts": ["NE MONTRER QUE", "Trier et filtrer"],
-  "src/ecrans/onboarding/onboarding.ts": ["http://www.w3.org/2000/svg"],
+  "src/ecrans/ma-parole/ma-parole.ts": [
+    "Chaque parole se peaufine",
+    "Douze mondes de plus, les couleurs du dessin",
+    "L’autre moitié de ta Toile",
+    "Ma Parole !",
+    "Retourne ta Toile",
+    "Sans engagement · résiliable à tout moment",
+    "Ta Toile change de matière",
+    "récurrence, rappel, importance, mémoire"
+  ],
   "src/ecrans/page-plus/continu.ts": ["|liste"],
   "src/ecrans/page-plus/dessin.ts": [
     ", choisie : glisser une photo la déplace, pincer change sa taille. Toucher de nouveau pour en importer une autre",
@@ -152,6 +167,42 @@
     "Le dessin en entier",
     "Voir la photo en entier",
     "Voir le dessin en entier"
+  ],
+  "src/ecrans/reglages/reglages.ts": [
+    "Conditions d’utilisation",
+    "Données",
+    "Découvre",
+    "Garder ta Toile",
+    "Légal",
+    "Ma Parole !",
+    "Photo retirée",
+    "Politique de confidentialité",
+    "Privé par défaut, partagé quand tu le choisis. Pas de pub.",
+    "Retirer la photo",
+    "Revoir la présentation",
+    "Réglages",
+    "Sauvegarde locale",
+    "Se déconnecter",
+    "Soutenir Promi",
+    "Tes Promi perso restent sur ton appareil.",
+    "Tes Promi, tes Cercles et tes réglages seront effacés de cet appareil.",
+    "Toucher pour changer la photo",
+    "Tout effacer",
+    "Tout effacer ?",
+    "Vie privée",
+    "active ✓",
+    "enregistré ",
+    "privé & partagé ›",
+    "rejouer ›",
+    "vérification…",
+    "À propos"
+  ],
+  "src/ecrans/reglages/soutien.ts": [
+    "Autre montant",
+    "Autre montant, en euros",
+    "Promi est fait à la main, par une seule personne. Si l’app t’est chère, tu peux l’aider à grandir.",
+    "Soutenir Promi",
+    "Un grand"
   ],
   "src/ecrans/studio/geste-couleur.ts": ["reste appuyé pour changer de couleur"],
   "src/ecrans/studio/palettes.ts": ["Noir et blanc", "Revenir au menu", "← Retour"],
@@ -217,6 +268,7 @@
   ],
   "src/metier/fil.ts": ["à l'instant"],
   "src/metier/index.ts": ["EN COURS", "GARDÉ DE CÔTÉ", "LANCÉ", "TENU À DEUX", "gardé de côté", "à moi"],
+  "src/metier/ma-parole.ts": ["Bon, allez d’accord — 39 € / an", "Essayer 14 jours", "soit 3,25 €/⁠mois"],
   "src/metier/partage.ts": ["9:19.5 · immersif", "Plein écran", "Post carré", "Édito"],
   "src/moteur/pelote-etat.ts": [
     "état",
