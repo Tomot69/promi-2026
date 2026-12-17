@@ -1,0 +1,30 @@
+/* LA PAGE D'UNE RANGÉE DES RÉGLAGES (le prototype : lot-V16, `.v16-page`, `.v16-corps` l. 37811–37832 ; les cotes moins les 16 du `.screen` qui déborde
+   l'appareil) : le corps 24 / 124, jusqu'en bas, qui défile ; le fond et l'encre de l'écran de la page (Soutenir : v174). */
+.ecran-liste.v16-page {
+  background: var(--c-brun09);
+  color: var(--c-creme95);
+}
+.device.light .ecran-liste.v16-page {
+  background: var(--c-creme95);
+  color: var(--c-brun09);
+}
+.v16-page .v16-corps {
+  position: absolute;
+  left: var(--marge-g);
+  right: var(--marge-d);
+  top: calc(var(--ancre-haut) + 84px);
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 0 0 48px;
+  font: 16px/1.5 var(--f-texte);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.v16-page .v16-corps::-webkit-scrollbar {
+  display: none;
+}
+.v16-page .v16-corps p {
+  margin: 0 0 14px;
+}

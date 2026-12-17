@@ -1,0 +1,44 @@
+/**
+ * LA PAGE D'UNE RANGÉE DES RÉGLAGES (le prototype : `page()` de lot-V16 — `.screen.s-set.fond.v16-page` : l'encart et son X, un corps qui défile,
+ * `.v16-corps`, 40 / 140 dans le `.screen` qui déborde l'appareil de 16, soit 24 / 124 ici). Un seul composant pour toutes ces pages : Soutenir
+ * (lot 8), puis les Notifications, la Vie privée, le légal, À propos. Elle monte du bas par-dessus les Réglages (la glissière des écrans) ; son X la
+ * redescend et rend les Réglages, d'où l'on vient (C-193).
+ */
+import './page.css';
+import { el, surToucher } from '../commun.ts';
+import { encart, glissiere } from '../liste/ecran-liste.ts';
+
+export interface PageReglages {
+  page: HTMLElement;
+  corps: HTMLElement;
+  ouvrir(): void;
+  fermer(): void;
+  ouvert(): boolean;
+}
+
+export function monterPage(
+  dv: HTMLElement,
+  o: { id: string; titre: string; classe?: string; avant?: () => void; apres?: () => void },
+): PageReglages {
+  const page = el('div', { id: o.id, class: `ecran-liste v16-page${o.classe ? ' ' + o.classe : ''}`, role: 'dialog' });
+  page.hidden = true;
+  const { plateau, croix, poserEncart } = encart(o.titre);
+  const corps = el('div', { class: 'v16-corps' });
+  corps.setAttribute('data-glisse', '1');
+  page.append(plateau, corps);
+  dv.appendChild(page);
+  const G = glissiere(page, dv, false, () => {
+    corps.scrollTop = 0;
+    o.avant?.();
+    poserEncart();
+  });
+  void document.fonts.ready.then(() => {
+    if (!page.hidden) poserEncart();
+  });
+  const fermer = (): void => {
+    G.fermer();
+    o.apres?.();
+  };
+  surToucher(croix, fermer);
+  return { page, corps, ouvrir: G.ouvrir, fermer, ouvert: G.ouvert };
+}

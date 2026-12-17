@@ -1,0 +1,144 @@
+/* SOUTENIR PROMI (lot 8, étape 2) — le prototype, lot-V174-SOUTIEN-css (l. 44733–44768), ses cotes moins les 16 du `.screen` qui déborde l'appareil :
+   la Toile 22 / 116, 346 × 188, rayon 28 ; le corps 24 / 328 (112 sans la Toile), 342 de large. Grammaire des contours : 2 px, rayon = h ÷ 2. */
+.ecran-soutien .so-toile {
+  position: absolute;
+  left: calc(var(--marge-g) - 2px);
+  top: calc(var(--ancre-haut) + 76px);
+  width: 346px;
+  height: 188px;
+  border-radius: 28px;
+  overflow: hidden;
+  display: block;
+  background: var(--c-mauve17);
+  box-shadow: 0 0 0 2px var(--c-mauve17);
+}
+.device.light .ecran-soutien .so-toile {
+  background: var(--c-creme85-3);
+  box-shadow: 0 0 0 2px var(--c-creme85-3);
+}
+.ecran-soutien.so-sans .so-toile {
+  display: none;
+}
+.ecran-soutien .v16-corps.so-corps {
+  right: auto;
+  width: 342px;
+  top: calc(var(--ancre-haut) + 288px);
+}
+.ecran-soutien.so-sans .v16-corps.so-corps {
+  top: calc(var(--ancre-haut) + 72px);
+}
+.ecran-soutien .so-tx {
+  font: 400 18px/1.45 var(--f-texte);
+  margin: 0 0 24px;
+}
+.ecran-soutien .so-mts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 16px;
+  margin: 0 0 20px;
+}
+.ecran-soutien .so-m {
+  min-width: 0;
+  height: 62px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 31px;
+  background: transparent;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+  font: 700 22px var(--f-libelle);
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* « Autre montant » (C-313, C-318) : un champ, au dessin exact des montants ; son texte d'exemple à l'encre pleine, comme un libellé */
+.ecran-soutien .so-m.so-autre {
+  display: block;
+  width: 100%;
+  margin: 0 0 20px;
+}
+.ecran-soutien input.so-m.so-autre {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: center;
+  outline: none;
+  caret-color: currentColor;
+  box-shadow: none;
+  line-height: 58px;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ecran-soutien input.so-m.so-autre::placeholder {
+  color: currentColor;
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+}
+.ecran-soutien .so-autres {
+  height: 0;
+  overflow: hidden;
+  transition: height 360ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.ecran-soutien .so-autres .so-mts {
+  padding-top: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecran-soutien .so-autres {
+    transition: none;
+  }
+}
+/* payé (C-319) : les montants, le champ et les paliers retirés (refermés en douceur par le script) ; le prix payé seul, centré ; « Un grand » (Gilbert)
+   « Merci » (PromiLate), 24 pt dessous */
+.ecran-soutien .so-fin {
+  display: none;
+}
+.ecran-soutien.so-paye .so-mts,
+.ecran-soutien.so-paye .so-autre,
+.ecran-soutien.so-paye .so-autres {
+  display: none !important;
+}
+.ecran-soutien.so-paye .so-fin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+}
+.ecran-soutien .so-paye-m {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 150px;
+  padding: 0 36px;
+  cursor: default;
+}
+.ecran-soutien .so-copie {
+  position: absolute !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+  z-index: 5;
+  box-sizing: border-box;
+}
+.ecran-soutien .so-merci {
+  font: 400 32px/1.1 var(--f-marque);
+  min-height: 36px;
+  visibility: hidden;
+}
+.ecran-soutien .so-fin .so-merci {
+  margin-top: 24px;
+  text-align: center;
+  min-height: 0;
+  font-size: 34px;
+}
+.ecran-soutien .so-fin .so-mg {
+  font: 700 24px var(--f-libelle);
+  letter-spacing: 0.01em;
+}
+.ecran-soutien .so-fin .so-mm {
+  font: 400 34px var(--f-marque);
+}

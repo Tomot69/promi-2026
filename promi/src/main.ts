@@ -30,6 +30,8 @@ import { monterPartager, type Partager } from './ecrans/partager/partager.ts';
 import { monterStudio, type Studio } from './ecrans/studio/studio.ts';
 import { monterReglages, type Reglages } from './ecrans/reglages/reglages.ts';
 import { monterCompte } from './ecrans/compte/compte.ts';
+import { monterSoutien } from './ecrans/reglages/soutien.ts';
+import { achatsLocaux } from './natif/achats.ts';
 import { creerNavigation } from './navigation/navigation.ts';
 import { chargerPolices } from './design/polices.ts';
 import { chargerTrace } from './animation/trace/trace.ts';
@@ -229,6 +231,9 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       },
     });
     monterCompte(facade.appareil(), facade, magasin, nav);
+    // lot 8, étape 2 : Soutenir (les achats : l'implémentation locale tant que les comptes payants de Tom ne sont pas ouverts — RevenueCat ensuite)
+    const achats = achatsLocaux();
+    monterSoutien(facade.appareil(), nav, achats, {});
     // le guide de fin de parcours (lot 9, étape 3) : l'onboarding fini l'appelle ; il reprend au lancement s'il n'a pas été vu (« studio ») ; `?guide=1`
     const ac = accueil;
     const st = studio;
