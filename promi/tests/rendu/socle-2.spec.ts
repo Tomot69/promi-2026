@@ -1547,8 +1547,6 @@ const SIGNATURE = `(() => { const W = innerWidth, H = innerHeight; const mots = 
  * bouton de cette liste qui a un effet aussi (sa ligne se retire avec son lot).
  */
 const EN_ATTENTE: ReadonlyArray<[ecran: RegExp, bouton: string, lot: string]> = [
-  [/^accueil$/, 'span « Ma Parole ! »', '8'], // l'offre
-  [/^accueil$/, '#settingsBtn', '8'], // les Réglages
   // EXCEPTION NOMMÉE ET DATÉE (6 déc. 2026), JUSQU'AU LOT 7b : « Adopte ce design pour 4 € / 6 € » (les achats)
   [/^Studio, monde de Ma Parole !$/, '#stLockBuy', '7b'],
 ];
