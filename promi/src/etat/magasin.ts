@@ -24,6 +24,9 @@ export interface Actions {
   /** le noir et blanc du Studio (v89, Q348 : `promi_nb`, `promi_nb_j`, les clés du prototype) */
   choisirNoirBlanc(on: boolean, j: number): void;
   choisirTheme(theme: 'clair' | 'sombre'): void;
+  /** la bascule « Mes paroles datées » de la page Notifications (lot 8b ; le prototype : `datees` de `promi_notifs2`, lu d'abord sur `promi_notifs`,
+   *  lot-V109-NOTIFS l. 40836 — ici `reglages.notifOn`, déjà dans le schéma) */
+  choisirNotifs(on: boolean): void;
   /** « avec texte » / « sans texte » (le Studio, lot 7a ; le prototype : `#txToggle`) : les titres sur les dalles de la Toile */
   choisirTexte(labels: boolean): void;
   /**
@@ -292,6 +295,10 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     choisirTheme(theme) {
       if (e.reglages.theme === theme) return;
       valider('choisirTheme', { ...e, reglages: { ...e.reglages, theme } });
+    },
+    choisirNotifs(on) {
+      if (e.reglages.notifOn === on) return;
+      valider('choisirNotifs', { ...e, reglages: { ...e.reglages, notifOn: on } });
     },
     choisirTexte(labels) {
       if (e.reglages.labels === labels) return;

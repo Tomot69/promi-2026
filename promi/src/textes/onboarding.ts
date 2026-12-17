@@ -29,6 +29,8 @@ export const TEXTES_ONBOARDING = {
   plante: ' planté\u00a0!',
   tonAvant: 'Ton premier ',
   tonApres: ', ta première dalle sur ta Toile. Plus qu’à le tenir.',
+  /** v151 (Tom, C-159) : la Toile portait déjà une dalle avant cette plantation (une parole, ou un Cercle) — le rejeu */
+  tonNouvelle: 'Une nouvelle dalle sur ta Toile, félicitations. Plus qu’à le tenir.',
   primo: 'Primo,',
   primoSuite: ', c’est ta parole donnée.',
   deuxio: 'Deuxio,',

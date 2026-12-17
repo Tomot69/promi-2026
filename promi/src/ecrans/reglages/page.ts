@@ -18,15 +18,26 @@ export interface PageReglages {
 
 export function monterPage(
   dv: HTMLElement,
-  o: { id: string; titre: string; classe?: string; avant?: () => void; apres?: () => void },
+  o: {
+    id: string;
+    titre: string;
+    classe?: string;
+    /** le titre en PromiLate capitales, comme les autres encarts (le prototype : `#privScreen`, `#aboutScreen`, `#legalScreen`, l. 37806 et
+     *  40176) — sinon en Gilbert, sans capitales (Soutenir, les Notifications) */
+    marque?: boolean;
+    avant?: () => void;
+    apres?: () => void;
+  },
 ): PageReglages {
   const page = el('div', { id: o.id, class: `ecran-liste v16-page${o.classe ? ' ' + o.classe : ''}`, role: 'dialog' });
   page.hidden = true;
   const { plateau, titre, croix, poserEncart } = encart(o.titre);
   // le titre d'une page des Réglages (le prototype, `.v16-page h2.scr-t`) : Gilbert, gras, sans capitales — donc sans capitale composée
-  titre.classList.add('v16-titre');
-  titre.textContent = o.titre;
-  titre.removeAttribute('aria-label');
+  if (!o.marque) {
+    titre.classList.add('v16-titre');
+    titre.textContent = o.titre;
+    titre.removeAttribute('aria-label');
+  }
   const corps = el('div', { class: 'v16-corps' });
   corps.setAttribute('data-glisse', '1');
   page.append(plateau, corps);

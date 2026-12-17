@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "rejeu-vide",
+    "test": "« Revoir la présentation » : la présentation se rejoue sans toucher aux paroles ni aux Cercles",
+    "defaut": "la présentation rejouée vide les paroles et les Cercles (comme au premier lancement)"
+  }
+]

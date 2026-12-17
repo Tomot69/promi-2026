@@ -158,9 +158,19 @@
    "marque": "ÉCART NOMMÉ « achat-ma-parole »"
   },
   "prix-ma-parole": {
-   "decision": "Prix 49 €/an, décision de Tom du 17 déc. 2026 (C-090) ; le prototype figé affiche 39 €/an et 3,25 €/mois ; l'app s'en écarte volontairement, ce n'est pas un défaut. Les textes : « 49 € / », « AN », « soit 4,08 €/mois » (49 ÷ 12), « Essayer 14 jours » (inchangé), « Bon, allez d'accord — 49 € / an ».",
+   "decision": "prix 49 €/an, décision de Tom du 17 déc. 2026 (C-090) ; le prototype figé affiche 39 €/an et 3,25 €/mois ; l'app s'en écarte volontairement, ce n'est pas un défaut. Les textes : « 49 € / », « AN », « soit 4,08 €/mois » (49 ÷ 12), « Essayer 14 jours » (inchangé), « Bon, allez d’accord — 49 € / an ».",
    "fichier": "metier/ma-parole.ts",
    "marque": "ÉCART NOMMÉ (repris.json, « _ecarts-comportement » → « prix-ma-parole »"
+  },
+  "version-a-propos": {
+   "decision": "Lot 8b (17 déc. 2026) : la dernière ligne de la page « À propos » dit « Promi · » et la version de l'app (le commit construit). Le prototype y affiche « Promi · [object Object] » : `window.PROMI_VERSION`, une chaîne en v16, est devenu un objet en v145 — un défaut du prototype, pas une décision. Le reste de la page est celui du prototype, au pixel.",
+   "fichier": "ecrans/reglages/pages.ts",
+   "marque": "ÉCART NOMMÉ « version-a-propos »"
+  },
+  "notifs-permission": {
+   "decision": "Lot 8b (17 déc. 2026) : la bascule « Mes paroles datées » de la page Notifications écrit `reglages.notifOn` et ne demande aucune permission. Le prototype appelle `Notification.requestPermission`, qui n'existe pas dans la WebView d'iOS : sur l'iPhone il ne demandait donc rien non plus. Les rappels eux-mêmes (R-020 à R-026 : la question « Je te le rappelle ? », la permission après un « oui », l'envoi) attendent leur lot (ECART-PROTOTYPE.md).",
+   "fichier": "ecrans/reglages/pages.ts",
+   "marque": "ÉCART NOMMÉ « notifs-permission »"
   }
  }
 }

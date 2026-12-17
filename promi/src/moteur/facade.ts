@@ -49,6 +49,11 @@ export interface Facade {
   /** donne au moteur les paroles du magasin et les plante (`Toile.sync`) */
   planterTout(): void;
   /**
+   * « Revoir la présentation » (le prototype : `demarrer(true)`, v22) — la Toile se tait : `sync` sans aucune parole, les Cercles retirés DE LA
+   * TOILE le temps de l'appel (`sync` plante une dalle par Cercle nommé) ; les données ne bougent pas. `planterTout` rend toutes les dalles.
+   */
+  taire(): void;
+  /**
    * redonne au moteur l'état du magasin (ses globales : `promises`, `NUE`…) sans rien planter : le moteur lit les paroles à chaque image (le titre
    * écrit sur une dalle, sa clé de plantation, son état) — après chaque écriture, il lit celles du magasin
    */
@@ -467,6 +472,16 @@ export function creerFacade(magasin: Magasin): Facade {
       if (T.getTheme() !== e.studio.monde) T.setTheme(e.studio.monde);
       T.sync(paroles.filter((p) => !p.draft).map((p) => p.id));
       rendrePlaces();
+    },
+    taire() {
+      const T = toile();
+      const nue = w['NUE'];
+      w['NUE'] = {};
+      try {
+        T.sync([]);
+      } finally {
+        w['NUE'] = nue;
+      }
     },
     choisirMonde(monde) {
       toile().setTheme(monde);

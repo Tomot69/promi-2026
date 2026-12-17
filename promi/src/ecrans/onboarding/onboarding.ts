@@ -121,7 +121,18 @@ function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 }
 
-export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Facade, fini: () => void): Onboarding {
+export function monterOnboarding(
+  dv: HTMLElement,
+  magasin: Magasin,
+  facade: Facade,
+  fini: () => void,
+  /**
+   * « Revoir la présentation » (les Réglages ; le prototype : `obReplay` → `demarrer(true)`, l. 39982–40009) : les données restent — la Toile se tait
+   * (`facade.taire`) ; le prénom déjà donné, la page du prénom est sautée ; au trait, toutes les dalles reviennent (`planterTout`) ; pas de voisines
+   */
+  o: { rejeu?: boolean } = {},
+): Onboarding {
+  const rejeu = !!o.rejeu;
   const h = horloge();
   const trace = (): TraceLettres | null => {
     try {
@@ -974,6 +985,14 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
     const E = Math.min(2, window.devicePixelRatio || 1) * k;
     const w0 = 241;
     const pre = facade.dalleAvenir(id, w0 * E, 1e5, { chiche: false, title: titre, who: 'moi' });
+    // v151 (Tom, C-159) : « dès que la Toile compte au moins une dalle avant cette plantation » (une parole, ou un Cercle nommé hors « soi »), le texte de
+    // Tom, mot pour mot — au premier lancement la Toile est vide : le texte d'origine (le prototype, l. 39655–39661)
+    const e0 = magasin.etat();
+    const avant = e0.paroles.filter((p) => !p.draft).length + Object.keys(e0.cercles).filter((c) => c !== 'soi').length;
+    if (avant > 0) {
+      fTon.textContent = T.tonNouvelle;
+      fTon.dataset['onbTon'] = 'nouvelle';
+    } else fTon.dataset['onbTon'] = 'premier';
     magasin.planter(
       {
         titre,
@@ -1003,11 +1022,13 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
       },
       Date.now(),
     );
-    facade.planterUne(id);
+    // le rejeu : toutes les dalles reviennent au trait (le prototype : `Toile.sync(ids)`, toutes les paroles) ; sinon la seule parole plantée
+    if (rejeu) facade.planterTout();
+    else facade.planterUne(id);
     finId = id;
     // v141, v148 (C-124 §9.3) : la vue amène la dalle à 647 pt (sur 844) ; v127 : sept voisines, des cellules vides teintes (rien n'est écrit dans les données)
     facade.vueVers(id, FIN_C0 / REF_H);
-    if (!reduit())
+    if (!reduit() && !rejeu)
       voisines = !!facade.voisines(7, {
         natures: [1, 2, 2, 1, 2, 1, 2],
         haut: Math.max(0.5, FIN_C0 / REF_H - 0.115),
@@ -1309,6 +1330,18 @@ export function monterOnboarding(dv: HTMLElement, magasin: Magasin, facade: Faca
   }
 
   // ── l'arrivée : la Toile se découvre en flaques, puis le mot-marque et la phrase s'écrivent ──
+  // (le rejeu, le prénom connu : la Toile se tait sous les yeux — le moteur replie ses dalles —, le mot-marque est là, la page de la parole s'écrit)
+  const prenomConnu = rejeu ? (magasin.etat().utilisateur.prenom ?? '').trim() : '';
+  if (rejeu) facade.taire();
+  if (prenomConnu) {
+    prenom = prenomConnu;
+    peindre();
+    allerParole();
+    return {
+      actif: () => v.isConnected || sortant,
+      etat: () => ({ page, prenom, parole, pose, invite, plantee, pas: fPas, enCours: pasEnCours, vu: finVu, y: finY }),
+    };
+  }
   peindre();
   for (const e of [mm, ph]) e.style.visibility = 'hidden';
   const montre = (): void => {

@@ -1,8 +1,8 @@
 [
   {
-    "nom": "lot8-inerte-ouvre",
-    "test": "lot 8, gestes : les Réglages — rangées inertes, Soutenir, Ma Parole !, le compte, tout effacer",
-    "defaut": "la rangée « Notifications » ouvre un écran"
+    "nom": "lot8-rangee-inerte",
+    "test": "lot 8, gestes : les Réglages — les pages des rangées",
+    "defaut": "la rangée « Vie privée » n'ouvre plus sa page"
   },
   {
     "nom": "lot8-arrondi",

@@ -31,6 +31,8 @@ import { monterStudio, type Studio } from './ecrans/studio/studio.ts';
 import { monterReglages, type Reglages } from './ecrans/reglages/reglages.ts';
 import { monterCompte } from './ecrans/compte/compte.ts';
 import { monterSoutien } from './ecrans/reglages/soutien.ts';
+import { monterPagesReglages } from './ecrans/reglages/pages.ts';
+import { versPrototype } from './donnees/migrations/prototype.ts';
 import { monterMaParole } from './ecrans/ma-parole/ma-parole.ts';
 import { composerCapitales } from './ecrans/liste/ecran-liste.ts';
 import { achatsLocaux } from './natif/achats.ts';
@@ -240,6 +242,24 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
     const toileVente = monterToileVente(facade, magasin, repos);
     monterSoutien(facade.appareil(), nav, achats, { toileVente });
     monterMaParole(facade.appareil(), nav, porteCompte, { toileVente });
+    // lot 8b : les pages des rangées des Réglages (le légal, À propos, la Vie privée, les Notifications)
+    monterPagesReglages(facade.appareil(), nav, {
+      version: __PROMI_VERSION__,
+      nbParoles: () => magasin.etat().paroles.length,
+      exporter: () => {
+        // l'export du prototype (`#pvExport`, l. 3642) : `{promises, NUE, NUEEMEM, PEOPLE}`, indenté de 2
+        const st = JSON.parse(versPrototype(magasin.etat())['promi_state'] ?? '{}') as Record<string, unknown>;
+        return JSON.stringify(
+          { promises: st['promises'], NUE: st['NUE'], NUEEMEM: st['NUEEMEM'], PEOPLE: st['PEOPLE'] },
+          null,
+          2,
+        );
+      },
+      notifs: () => magasin.etat().reglages.notifOn,
+      choisirNotifs: (on) => {
+        magasin.choisirNotifs(on);
+      },
+    });
     // le guide de fin de parcours (lot 9, étape 3) : l'onboarding fini l'appelle ; il reprend au lancement s'il n'a pas été vu (« studio ») ; `?guide=1`
     const ac = accueil;
     const st = studio;
@@ -272,6 +292,23 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
       partagerVu: () => document.getElementById('shareScreen')?.hidden === false,
     });
     const g = guide;
+    // lot 8b : « Revoir la présentation » (le prototype : `#replayOnb` → `obReplay`, `demarrer(true)`) — la présentation rejouée sur les données de
+    // Tom, sans en rien retirer ; la fin rejoue le guide (`_guide.attend(true)`). Les Réglages se referment d'abord (le prototype : `closeAll`)
+    nav.poser('presentation', () => {
+      if (onboarding?.actif()) return;
+      reglages?.fermer();
+      onboarding = monterOnboarding(
+        facade.appareil(),
+        magasin,
+        facade,
+        () => {
+          g.attend(true);
+        },
+        { rejeu: true },
+      );
+      const o3 = onboarding;
+      if (q.get('banc') == null) releverPendant('Onboarding : présentation revue', () => o3.actif());
+    });
     if (onb) {
       onboarding = monterOnboarding(facade.appareil(), magasin, facade, () => {
         g.attend();

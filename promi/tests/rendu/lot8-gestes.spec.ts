@@ -1,7 +1,8 @@
 /**
  * LOT 8 — LES GESTES DES TROIS ÉCRANS, AU VRAI DOIGT (WebKit, `touchscreen.tap`), écran par écran — ce que les tests au pixel ne jugent pas.
- *  · LES RÉGLAGES : ils s'ouvrent depuis l'accueil ; les rangées inertes (la présentation, les notifications, la vie privée, le légal, à propos)
- *    n'ouvrent RIEN (la demande est notée, aucun écran ne paraît) ; « Se déconnecter » est caché sans compte ; « Soutenir Promi » ouvre Soutenir et
+ *  · LES RÉGLAGES : ils s'ouvrent depuis l'accueil ; lot 8b — les rangées des pages (les notifications, la vie privée, le légal, à propos) ouvrent
+ *    CHACUNE SA PAGE et son X rend les Réglages ; la bascule « Mes paroles datées » s'allume et s'éteint au doigt (la présentation rejouée :
+ *    presentation.spec) ; « Se déconnecter » est caché sans compte ; « Soutenir Promi » ouvre Soutenir et
  *    son X rend les Réglages ; « Découvre Ma Parole ! » ouvre Ma Parole ! ; « Garder ta Toile » ouvre le panneau du compte, « Plus tard » le
  *    referme ; « Tout effacer » demande d'abord, « Garder » n'efface rien.
  *  · SOUTENIR : un montant touché est payé (l'achat local) et il ne reste que lui et le merci ; « Autre montant » déroule les paliers au toucher, un
@@ -32,7 +33,7 @@ const ouverts = (pg: Page): Promise<string[]> =>
   );
 const attendre = (pg: Page, f: string, t = 8000): Promise<unknown> => pg.waitForFunction(f, undefined, { timeout: t });
 
-test('lot 8, gestes : les Réglages — rangées inertes, Soutenir, Ma Parole !, le compte, tout effacer', async ({
+test('lot 8, gestes : les Réglages — les pages des rangées, Soutenir, Ma Parole !, le compte, tout effacer', async ({
   browser,
 }) => {
   test.setTimeout(180000);
@@ -42,28 +43,46 @@ test('lot 8, gestes : les Réglages — rangées inertes, Soutenir, Ma Parole !,
     await attendre(pg, `!!document.querySelector('#settingsScreen.couvre')`);
     // « Se déconnecter » : caché sans compte
     expect(await pg.evaluate(() => document.getElementById('logoutCard')?.hidden ?? null)).toBe(true);
-    // les rangées inertes : la demande est notée, rien ne paraît
-    const inertes = ['replayOnb', 'notifCard', 'privCard', 'cguCard', 'polCard', 'aboutCard'];
-    if (sonde('lot8-inerte-ouvre'))
+    // lot 8b : chaque rangée ouvre sa page (le légal : un seul écran, son titre de section suit la rangée), son X rend les Réglages
+    const pages = [
+      ['notifCard', 'notifScreen', null],
+      ['privCard', 'privScreen', null],
+      ['cguCard', 'legalScreen', 'Conditions d’utilisation'],
+      ['polCard', 'legalScreen', 'Politique de confidentialité'],
+      ['aboutCard', 'aboutScreen', 'À propos'],
+    ] as const;
+    // la sonde : une rangée qui n'ouvre plus rien (sa porte retirée de la navigation)
+    if (sonde('lot8-rangee-inerte'))
       await pg.evaluate(() => {
-        const n = (window as unknown as { __promi: { nav: { poser(v: string, f: () => void): void } } }).__promi.nav;
-        n.poser('notifications', () => {
-          const d = document.createElement('div');
-          d.id = 'sondeNotif';
-          d.className = 'ecran-liste couvre';
-          document.querySelector('.device, #device')!.appendChild(d);
-        });
+        (window as unknown as { __promi: { nav: { poser(v: string, f: () => void): void } } }).__promi.nav.poser(
+          'viePrivee',
+          () => undefined,
+        );
       });
-    for (const id of inertes) {
-      await pg.evaluate((i) => document.getElementById(i)!.scrollIntoView({ block: 'center' }), id);
+    for (const [carte, page, h3] of pages) {
+      await pg.evaluate((i) => document.getElementById(i)!.scrollIntoView({ block: 'center' }), carte);
       await pg.waitForTimeout(250);
-      await tap(pg, `#${id}`);
-      await pg.waitForTimeout(700);
-      expect(await ouverts(pg), `la rangée ${id} n'ouvre rien`).toEqual(['settingsScreen']);
+      await tap(pg, `#${carte}`);
+      await attendre(pg, `!!document.querySelector('#${page}.couvre')`);
+      expect(await ouverts(pg), `la rangée ${carte} ouvre ${page}`).toEqual(['settingsScreen', page]);
+      if (h3)
+        expect(await pg.evaluate((p) => document.querySelector(`#${p} .v16-corps h3`)?.textContent, page)).toBe(h3);
+      // la bascule « Mes paroles datées » (notifOn) : allumée puis éteinte au doigt
+      if (page === 'notifScreen') {
+        const lit = (): Promise<unknown> => pg.evaluate(`${P_}.magasin.etat().reglages.notifOn`);
+        const a0 = await lit();
+        await tap(pg, '#notifScreen .nt-row');
+        expect(await lit()).toBe(!a0);
+        expect(await pg.evaluate(() => document.querySelector('#notifScreen .nt-tog')!.classList.contains('on'))).toBe(
+          !a0,
+        );
+        await tap(pg, '#notifScreen .nt-row');
+        expect(await lit()).toBe(a0);
+      }
+      await tap(pg, `#${page} .closeb`);
+      await attendre(pg, `!document.querySelector('#${page}.couvre')`);
+      expect(await ouverts(pg)).toEqual(['settingsScreen']);
     }
-    const journal = await pg.evaluate(`${P_}.nav.journal().map((d) => d.vers)`);
-    for (const v of ['presentation', 'notifications', 'viePrivee', 'conditions', 'politique', 'aPropos'])
-      expect(journal as string[]).toContain(v);
     // Soutenir, puis son X
     await pg.evaluate(() => document.getElementById('soutienCard')!.scrollIntoView({ block: 'center' }));
     await pg.waitForTimeout(250);
