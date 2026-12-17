@@ -51,10 +51,20 @@ export function monterSoutien(
   dv: HTMLElement,
   nav: Navigation,
   achats: Achats,
-  o: { toileVente?: (cv: HTMLCanvasElement, hote: HTMLElement) => boolean },
+  o: { toileVente?: { sur(cv: HTMLCanvasElement, hote: HTMLElement): boolean; arreter(): void } },
 ): Soutien {
   const toile = el('canvas', { class: 'so-toile', 'aria-hidden': 'true' });
-  const P = monterPage(dv, { id: 'soutienScreen', titre: TXT.titre, classe: 'ecran-soutien', avant: () => remettre() });
+  const P = monterPage(dv, {
+    id: 'soutienScreen',
+    titre: TXT.titre,
+    classe: 'ecran-soutien',
+    avant: () => {
+      remettre();
+    },
+    apres: () => {
+      o.toileVente?.arreter();
+    },
+  });
   const s = P.page;
   const co = P.corps;
   co.classList.add('so-corps');
@@ -301,7 +311,7 @@ export function monterSoutien(
     co.scrollTop = 0;
     let avec = false;
     try {
-      avec = !!o.toileVente?.(toile, s);
+      avec = !!o.toileVente?.sur(toile, s);
     } catch {
       avec = false;
     }
