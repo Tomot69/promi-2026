@@ -20,6 +20,17 @@ while [ "$(charge | awk '{print ($1 > 8)}')" = 1 ]; do
   sleep 30
   attendu=$((attendu + 30))
 done
+# (C-392, 18 déc. 2026) la nuit du 16 au 17, le Mac s'est arrêté à 2 h 26 sur une panique du noyau du pilote graphique Intel (IGGuC.cpp :
+# « Submission on work queue 39 failed due to insufficient space ») ; la tâche en faute : le simulateur iOS d'une AUTRE session (SimMetalHost,
+# « ENTRE iPhone 17 »), pendant que la porte faisait tourner WebKit sur le même GPU. La porte ne part donc pas tant qu'un simulateur tourne (on ne
+# le ferme jamais : il n'est pas à nous) — elle attend, puis s'arrête et le dit ; et le Mac ne se met pas en veille tant qu'elle tourne.
+attendu=0
+while pgrep -x SimMetalHost >/dev/null 2>&1; do
+  [ "$attendu" -ge "${PORTE_ATTENTE:-600}" ] && { dire "un simulateur iOS tourne (SimMetalHost) depuis $((attendu / 60)) min : porte NON PASSÉE (le GPU partagé, C-392)"; exit 3; }
+  sleep 30
+  attendu=$((attendu + 30))
+done
+caffeinate -i -w $$ &
 dire "porte · $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' + modifs') · $(date '+%d/%m %H:%M') · charge $(charge)"
 T0=$(date +%s)
 rouge=0
