@@ -13,7 +13,7 @@ import type { Navigation } from '../../navigation/navigation.ts';
 import type { Parole } from '../../donnees/schema.ts';
 import { palette } from '../../design/jetons.ts';
 import { el, surToucher } from '../commun.ts';
-import { fondVisage } from '../fiche/mots.ts';
+import { fondVisage, fondVisageMoi } from '../fiche/mots.ts';
 import { motEtat, motQui } from '../../metier/index.ts';
 import { ajusterEtat, ajusterTitre, carte, deux, etatParole, type Densite } from '../index/carte.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
@@ -88,7 +88,10 @@ export function monterPersonne(facade: Facade, magasin: Magasin, nav: Navigation
     });
     w.innerHTML = s + '</svg>';
     const v = el('div', { class: 'ps-vis' });
-    v.style.background = fondVisage(nom);
+    // moi (le prototype, lot-FICHE-PERSONNE : `_isMe`) : ma photo, sinon les taches de MA graine — comme partout où je parais (fondVisageMoi)
+    const u = magasin.etat().utilisateur;
+    const moi = /^moi$/i.test(nom.trim()) || (u.prenom != null && nom.trim() === u.prenom.trim());
+    v.style.background = moi ? fondVisageMoi(u).fond : fondVisage(nom);
     w.appendChild(v);
     return w;
   }

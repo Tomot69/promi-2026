@@ -106,7 +106,7 @@
   text-align: center;
 }
 /* les capitales accentuées de PromiLate (composerCapitales) : la lettre, et l'apostrophe « ’ » de PromiLate posée en signe — l'aigu du prototype (v35 :
-   0,2 em au-dessus, décalée de 30 %), le grave retourné (v166, le « À » du guide : décalé de 70 %, à la hauteur de l'aigu), la cédille sous la lettre */
+   0,2 em au-dessus, décalée de 30 %), le grave retourné (v166, le « À » du guide : décalé de 70 %, à la hauteur de l'aigu) */
 .ecran-liste .cap-acc {
   position: relative;
   display: inline-block;
@@ -126,10 +126,6 @@
 .ecran-liste .cap-grave {
   top: -0.2em;
   transform: translateX(-70%) scaleX(-1);
-}
-.ecran-liste .cap-cedille {
-  top: 0.72em;
-  transform: translateX(-50%);
 }
 .device.light .ecran-liste .enh {
   border-color: var(--c-brun09);

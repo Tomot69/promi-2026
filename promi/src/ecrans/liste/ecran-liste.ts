@@ -204,11 +204,12 @@ export function monterEcranListe<T extends string, F extends string>(
  * LES CAPITALES ACCENTUÉES DE PromiLate (Tom, 17 déc. 2026 : « résous-les en général, dans le composant commun des titres, une seule fois »).
  * PromiLate n'a que 66 glyphes (A–Z, a–z, 0–9, l'espace, l'apostrophe, « ’ », « é ») : aucune capitale accentuée, aucune virgule. Une capitale
  * accentuée se COMPOSE de la lettre et de l'apostrophe de PromiLate « ’ », jamais d'un glyphe d'une autre police :
- *  · É : E et « ’ » posée en accent (le prototype, v35) ; È, À : « ’ » retournée en accent grave (le prototype, v166 : le « À » du guide) ;
- *  · Ç : C et « ’ » posée sous la lettre (le prototype n'a jamais eu ce cas : à juger au pixel par Tom).
+ *  · É : E et « ’ » posée en accent (le prototype, v35) ; È, À : « ’ » retournée en accent grave (le prototype, v166 : le « À » du guide).
+ * Le Ç n'a aucun précédent dans le prototype, et aucun titre de Promi n'en porte : il n'est pas composé (Tom, 17 déc. 2026) — il reviendra avec sa
+ * preuve au pixel le jour où un titre en aura besoin.
  * Le lecteur d'écran lit le mot entier (`aria-label`).
  */
-const SIGNES: Record<string, [string, string]> = { é: ['E', 'aigu'], è: ['E', 'grave'], à: ['A', 'grave'], ç: ['C', 'cedille'] };
+const SIGNES: Record<string, [string, string]> = { é: ['E', 'aigu'], è: ['E', 'grave'], à: ['A', 'grave'] };
 export function composerCapitales(titre: HTMLElement, corps: string, lu: string): void {
   let compose = false;
   let tampon = '';
