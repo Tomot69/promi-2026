@@ -156,6 +156,11 @@
    "decision": "Chef de chantier, 17 déc. 2026 (décision B) : en v1 l'achat ne débloque rien ; les achats sont le lot 7b ; C-090 (le prix et le modèle) non tranché. Les deux boutons de l'écran « Ma Parole ! » font ce que le prototype fait AVANT le paiement — le bouton s'enfonce, « Avant d'acheter » paraît (C-170, C-190) — puis rien n'est acheté et aucun état de membre n'existe (le prototype posait setPremium(true) pour la séance). Aucun produit n'est déclaré au fichier StoreKit de test.",
    "fichier": "ecrans/ma-parole/ma-parole.ts",
    "marque": "ÉCART NOMMÉ « achat-ma-parole »"
+  },
+  "prix-ma-parole": {
+   "decision": "Prix 49 €/an, décision de Tom du 17 déc. 2026 (C-090) ; le prototype figé affiche 39 €/an et 3,25 €/mois ; l'app s'en écarte volontairement, ce n'est pas un défaut. Les textes : « 49 € / », « AN », « soit 4,08 €/mois » (49 ÷ 12), « Essayer 14 jours » (inchangé), « Bon, allez d'accord — 49 € / an ».",
+   "fichier": "metier/ma-parole.ts",
+   "marque": "ÉCART NOMMÉ (repris.json, « _ecarts-comportement » → « prix-ma-parole »"
   }
  }
 }

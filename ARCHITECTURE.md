@@ -229,6 +229,22 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   dimanche ; ≈ 4 h la semaine). **Seuil : on ne le tire que si la porte complète repasse au-dessus de 7 h**, et sur décision de Tom — on ne troque
   pas de la couverture contre un temps dont on n'a pas besoin.
 
+## g septies) Le prix de Ma Parole ! : 49 €/an — un écart VOULU au prototype (Tom, 17 déc. 2026, C-090)
+
+- **Prix 49 €/an, décision de Tom du 17 déc. 2026 (C-090) ; le prototype figé affiche 39 €/an et 3,25 €/mois ; l'app s'en écarte volontairement,
+  ce n'est pas un défaut.** Ne rétablissez jamais 39 € en croyant corriger une régression. Les textes affichés (un seul endroit :
+  `promi/src/metier/ma-parole.ts`) : « 49 € / », « AN », « soit 4,08 €/mois » (49 ÷ 12, arrondi au centime), « Essayer 14 jours » (inchangé),
+  « Bon, allez d'accord — 49 € / an ». Écart nommé dans `promi/src/repris.json` (`_ecarts-comportement` → `prix-ma-parole`) ; le test au pixel
+  de l'écran excepte la zone du prix et la juge contre ces textes.
+- L'achat lui-même, l'essai et le modèle ne sont pas tranchés ici : les achats sont le lot 7b (écart nommé `achat-ma-parole` : en v1 l'achat ne
+  débloque rien).
+
+## g octies) Quitter Ma Parole ! ramène toujours exactement d'où l'on vient (Tom, 17 déc. 2026)
+
+- **Quitter Ma Parole ! ramène toujours exactement d'où l'on vient, dans l'état où on l'a laissé, la veille comprise.** Sa croix, comme toute
+  sortie (le panneau « Avant d'acheter » refermé, la veille quittée), rend l'écran d'origine tel quel : le même écran, le même défilement, les mêmes
+  choix ouverts, la même saisie — jamais l'accueil par défaut, jamais un écran rebâti (C-193, la pile de retour du prototype).
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme
