@@ -33,6 +33,9 @@ export interface Actions {
   studioInviteFaite(): void;
   /** le prénom donné à l'onboarding (le prototype : `promi_prenom`, `USER.name`) — il donne le visage (`_grainePropre`) */
   choisirPrenom(prenom: string): void;
+  /** la photo du profil (v5) : une image déjà réduite (src/metier/photo-profil.ts), ou null pour la retirer — le prototype tire alors une graine
+   *  neuve (un autre visage) ; `graine` la donne (et « Annuler » rend l'ancienne) */
+  choisirPhoto(photo: string | null, graine?: number): void;
   /** l'onboarding est fini : il ne reparaîtra plus (le prototype : `promi_onb`, `ob_fini` — le verrou, C-073) */
   finirOnboarding(): void;
   /** « Garder ta Toile » (la fin de l'onboarding) : le choix noté — Apple, Google (demandés : la connexion vient avec la Synchro, 1.1) ou « Plus tard » */
@@ -297,6 +300,12 @@ export function creerMagasin(stockage: Stockage, aujourdhui: () => Date = () => 
     choisirPrenom(prenom) {
       if (e.utilisateur.prenom === prenom) return;
       valider('choisirPrenom', { ...e, utilisateur: { ...e.utilisateur, prenom } });
+    },
+    choisirPhoto(photo, graine) {
+      const { photo: _ancienne, ...u } = e.utilisateur;
+      void _ancienne;
+      const suivant = photo ? { ...u, photo } : u;
+      valider('choisirPhoto', { ...e, utilisateur: graine == null ? suivant : { ...suivant, graine } });
     },
     finirOnboarding() {
       if (e.autres['promi_onb'] === '1' && e.autres['ob_fini'] === '1') return;

@@ -47,6 +47,17 @@ export function fondVisage(graine: string): string {
   return L.join(',') + `,radial-gradient(circle at 50% 50%,${base} 0%,${base} 100%)`;
 }
 
+/**
+ * MON visage (le prototype : `avatarHTML` / `renderProfile` — « moi » avec une photo : la photo, `center/cover` ; sans : les taches de MA graine,
+ * `'u' + graine`). Un seul propriétaire pour tous les endroits qui me dessinent : les Réglages, mon Noyau de l'Aura, mes mots. `photo` : vrai si
+ * c'est une photo (le grain ne s'y pose pas : `.ava-p`, sans `.ava-blob::after`).
+ */
+export function fondVisageMoi(u: { graine: number | null; photo?: string | undefined }): { fond: string; photo: boolean } {
+  // guillemets simples : ce fond s'écrit aussi dans un attribut entre guillemets doubles (les mots) ; une image `data:` base64 n'en contient aucun
+  if (u.photo) return { fond: `center / cover no-repeat url('${u.photo}')`, photo: true };
+  return { fond: fondVisage('u' + String(u.graine ?? 0)), photo: false };
+}
+
 /** le grain d'un visage (`_NOISE` : un bruit 96 × 96, tiré au hasard une fois par lancement, comme le prototype) */
 let grainUrl = '';
 export function grain(): string {
@@ -87,7 +98,7 @@ export interface HoteMots {
   /** le conteneur où vivent le titre et la liste (la couche qui défile) */
   dans: HTMLElement;
   /** mon prénom et ma graine (un mot de « moi » : mon nom, mon visage) */
-  moi(): { nom: string; graine: number };
+  moi(): { nom: string; graine: number; photo?: string | undefined };
   /** les prénoms connus, pour couper un nom trop long à la lettre qui le distingue (`_noms.court`) */
   tous(): string[];
   maintenant(): number;
@@ -131,7 +142,7 @@ export function monterMots(h: HoteMots): Mots {
     const deMoi = /^moi$/i.test(String(m.by || 'moi'));
     const qui = deMoi ? me.nom : m.by;
     const estMoi = deMoi || qui === me.nom;
-    const fond = fondVisage(deMoi ? 'u' + String(me.graine) : String(m.by));
+    const fond = deMoi ? fondVisageMoi(me).fond : fondVisage(String(m.by));
     // un mot NEUF (C-253) : écrit par un autre, pas encore vu — la pastille « pas encore vu » (`.s4-att`) au bout de sa rangée
     const neuf = motNeuf(m, me.nom);
     return (

@@ -200,6 +200,41 @@ export function monterEcranListe<T extends string, F extends string>(
   };
 }
 
+/**
+ * LES CAPITALES ACCENTUÉES DE PromiLate (Tom, 17 déc. 2026 : « résous-les en général, dans le composant commun des titres, une seule fois »).
+ * PromiLate n'a que 66 glyphes (A–Z, a–z, 0–9, l'espace, l'apostrophe, « ’ », « é ») : aucune capitale accentuée, aucune virgule. Une capitale
+ * accentuée se COMPOSE de la lettre et de l'apostrophe de PromiLate « ’ », jamais d'un glyphe d'une autre police :
+ *  · É : E et « ’ » posée en accent (le prototype, v35) ; È, À : « ’ » retournée en accent grave (le prototype, v166 : le « À » du guide) ;
+ *  · Ç : C et « ’ » posée sous la lettre (le prototype n'a jamais eu ce cas : à juger au pixel par Tom).
+ * Le lecteur d'écran lit le mot entier (`aria-label`).
+ */
+const SIGNES: Record<string, [string, string]> = { é: ['E', 'aigu'], è: ['E', 'grave'], à: ['A', 'grave'], ç: ['C', 'cedille'] };
+export function composerCapitales(titre: HTMLElement, corps: string, lu: string): void {
+  let compose = false;
+  let tampon = '';
+  const vider = (): void => {
+    if (tampon) titre.appendChild(document.createTextNode(tampon));
+    tampon = '';
+  };
+  for (const ch of corps) {
+    const s = SIGNES[ch.toLowerCase()];
+    if (!s) {
+      tampon += ch;
+      continue;
+    }
+    vider();
+    const e = el('span', { class: 'cap-acc' });
+    e.textContent = s[0];
+    const signe = el('span', { class: `cap-signe cap-${s[1]}`, 'aria-hidden': 'true' });
+    signe.textContent = '\u2019';
+    e.appendChild(signe);
+    titre.appendChild(e);
+    compose = true;
+  }
+  vider();
+  if (compose) titre.setAttribute('aria-label', lu);
+}
+
 /** l'encart du haut d'un écran (24 / 40, 342 × 60 : lot-V210-ENCART, C-301) : son titre, son X ; posé une fois les polices là */
 export function encart(
   texte: string,
@@ -213,22 +248,7 @@ export function encart(
 } {
   const plateau = el('div', { class: 'enh' });
   const titre = el('h2', { class: 'scr-ti enh-t' });
-  // v35 : PromiLate n'a pas de « É » — en capitales, il se compose : un E, l'apostrophe de PromiLate posée en accent (`.v35-e`, `.v35-acc`) ;
-  // le lecteur d'écran lit le mot entier
-  const corps = tiX ? texte.slice(0, -1) : texte;
-  const morceaux = corps.split(/[éÉ]/);
-  morceaux.forEach((m, i) => {
-    if (m) titre.appendChild(document.createTextNode(m));
-    if (i < morceaux.length - 1) {
-      const e = el('span', { class: 'v35-e' });
-      e.textContent = 'E';
-      const acc = el('span', { class: 'v35-acc', 'aria-hidden': 'true' });
-      acc.textContent = '\u2019';
-      e.appendChild(acc);
-      titre.appendChild(e);
-    }
-  });
-  if (morceaux.length > 1) titre.setAttribute('aria-label', texte);
+  composerCapitales(titre, tiX ? texte.slice(0, -1) : texte, texte);
   if (tiX && texte) {
     const x = el('span', { class: 'ti-x' });
     x.textContent = texte.slice(-1);

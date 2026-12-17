@@ -9,7 +9,7 @@
  * Vocabulaire (CLAUDE.md §2) : le code du prototype dit `nuee`, l'écran dit Cercle ; `draft` = gardé de côté.
  */
 
-export const VERSION_SCHEMA = 4 as const;
+export const VERSION_SCHEMA = 5 as const;
 
 /** v173 (C-210) : deux états. `rate` n'existe plus (la migration le rend « en cours »). */
 export type EtatParole = 'encours' | 'tenu';
@@ -153,7 +153,8 @@ export interface Etat {
   partageMasque: Record<string, unknown>;
   reglages: Reglages;
   studio: Studio;
-  utilisateur: { prenom: string | null; graine: number | null };
+  /** v5 (Tom, 17 déc. 2026) : `photo`, facultative — l'image du profil, réduite (256 px au plus, JPEG 0,85), en `data:` ; jamais l'original */
+  utilisateur: { prenom: string | null; graine: number | null; photo?: string };
   compteurs: { nid: number; fid: number };
   /**
    * Les autres clés de l'appareil du prototype (onboarding, guide, Pelote, notifications, murs, phrases suggérées…), gardées telles

@@ -22,8 +22,9 @@ import type { Navigation, Destination } from '../../navigation/navigation.ts';
 import { estClair } from '../../etat/mode.ts';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
-import { fondVisage, grain } from '../fiche/mots.ts';
-import { confirmer } from '../feuilles/feuilles.ts';
+import { fondVisageMoi, grain } from '../fiche/mots.ts';
+import { annulable, confirmer } from '../feuilles/feuilles.ts';
+import { reduirePhoto } from '../../metier/photo-profil.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { ajuste, kaki, vive } from '../../metier/pelote-couleurs.ts';
 import { champSansEmoji } from '../../metier/emoji.ts';
@@ -33,6 +34,9 @@ const TXT = {
   titre: 'Réglages',
   toi: 'Toi',
   photo: 'Toucher pour changer la photo',
+  retirerPhoto: 'Retirer la photo',
+  photoRetiree: 'Photo retirée',
+  annuler: 'Annuler',
   decouvre: 'Découvre',
   maParole: 'Ma Parole !',
   soutenir: 'Soutenir Promi',
@@ -127,7 +131,11 @@ export function monterReglages(
   ava.appendChild(gr);
   const cam = el('span', { class: 'prof-cam', 'aria-hidden': 'true' });
   cam.innerHTML = CAM;
-  avW.append(ava, cam);
+  // le ✕ qui retire la photo (le prototype : `#setDelPhoto`, montré seulement s'il y a une photo) ; le sélecteur du système, caché
+  const del = el('button', { id: 'setDelPhoto', class: 'prof-del', type: 'button', title: TXT.retirerPhoto, 'aria-label': TXT.retirerPhoto });
+  del.textContent = '✕';
+  const choix = el('input', { id: 'setPhotoInput', type: 'file', accept: 'image/*', hidden: '' });
+  avW.append(ava, cam, del, choix);
   const nomR = el('div', { class: 'prof-name-row' });
   const nom = el('input', { id: 'setNameInput', class: 'prof-name-input', spellcheck: 'false', maxlength: '24' });
   champSansEmoji(nom);
@@ -210,9 +218,38 @@ export function monterReglages(
 
   // ── le visage et le prénom ──
   function poserVisage(): void {
-    ava.style.background = fondVisage('u' + String(magasin.etat().utilisateur.graine ?? 0));
-    gr.style.backgroundImage = `url(${grain()})`;
+    const v = fondVisageMoi(magasin.etat().utilisateur);
+    ava.style.background = v.fond;
+    gr.style.backgroundImage = v.photo ? '' : `url(${grain()})`;
+    gr.hidden = v.photo;
+    del.hidden = !v.photo;
   }
+  // ── la photo (v5, Tom 17 déc. : elle survit au rechargement) : toucher le visage ouvre le sélecteur du système (dans le geste) ; la photo choisie
+  // est réduite (256 px, JPEG 0,85) puis rangée — jamais l'original ; le ✕ la retire et tire une graine neuve (un autre visage, le prototype),
+  // « Annuler » rend la photo et la graine d'avant ──
+  surToucher(ava, () => {
+    choix.value = '';
+    choix.click();
+  });
+  choix.addEventListener('change', () => {
+    const f = choix.files?.[0];
+    if (!f) return;
+    void reduirePhoto(f).then((p) => {
+      if (p) magasin.choisirPhoto(p);
+    });
+  });
+  surToucher(del, () => {
+    const u = magasin.etat().utilisateur;
+    const avant = { photo: u.photo ?? null, graine: u.graine ?? 0 };
+    magasin.choisirPhoto(null, (Math.random() * 1e9) | 0);
+    annulable(dv, {
+      mot: TXT.photoRetiree,
+      annuler: TXT.annuler,
+      defaire: () => {
+        magasin.choisirPhoto(avant.photo, avant.graine);
+      },
+    });
+  });
   /** le champ prend la largeur de son texte (lot-V16 `tailleNom` : la mesure, la chasse de chaque lettre, ses marges, 3 de jeu ; 240 au plus) */
   let cvN: HTMLCanvasElement | null = null;
   function tailleNom(): void {
@@ -296,8 +333,10 @@ export function monterReglages(
         TXT.enregistre + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
   }
-  magasin.abonner(() => {
-    if (!sh.hidden) poserSauvegarde();
+  magasin.abonner((_e, action) => {
+    if (sh.hidden) return;
+    poserSauvegarde();
+    if (action === 'choisirPhoto') poserVisage();
   });
 
   // ── « Tout effacer » (C-233) : l'aplat de l'onboarding posé, l'état de l'appareil effacé, puis l'app se recharge UNE FOIS L'APLAT PEINT (deux

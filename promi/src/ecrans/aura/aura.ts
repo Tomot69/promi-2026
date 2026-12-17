@@ -21,7 +21,7 @@ import type { Parole } from '../../donnees/schema.ts';
 import { palette } from '../../design/jetons.ts';
 import { el, surToucher } from '../commun.ts';
 import { encart, glissiere } from '../liste/ecran-liste.ts';
-import { fondVisage, grain } from '../fiche/mots.ts';
+import { fondVisage, fondVisageMoi, grain } from '../fiche/mots.ts';
 import { relever } from '../../animation/releve.ts';
 import { horloge } from '../../animation/horloge.ts';
 import { donneesAura, type DonneesAura } from '../../metier/aura.ts';
@@ -202,10 +202,14 @@ export function monterAura(
   function visage(d: number, nom: string, moi: boolean): HTMLElement {
     const w = el('div', { class: 'au-vis' });
     w.style.width = w.style.height = `${String(d)}px`;
-    w.style.background = fondVisage(moi ? 'u' + String(magasin.etat().utilisateur.graine ?? 0) : nom);
-    const g = el('div', { class: 'au-grain' });
-    g.style.backgroundImage = `url(${grain()})`;
-    w.appendChild(g);
+    const v = moi ? fondVisageMoi(magasin.etat().utilisateur) : { fond: fondVisage(nom), photo: false };
+    w.style.background = v.fond;
+    // le grain sur les taches seulement ; une photo s'affiche telle quelle (le prototype : `.ava-p`)
+    if (!v.photo) {
+      const g = el('div', { class: 'au-grain' });
+      g.style.backgroundImage = `url(${grain()})`;
+      w.appendChild(g);
+    }
     return w;
   }
   /** un Noyau du §2.9 : deux arcs d'état au plus, n arcs et n jours identiques, le jour centré sur midi ; en sombre, le filet crème de chaque arc */

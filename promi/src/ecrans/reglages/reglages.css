@@ -134,6 +134,33 @@
   pointer-events: none;
 }
 
+/* le ✕ qui retire la photo (le prototype : `.prof-del` — 22 × 22 à −3 / −3, cerné du fond des encarts, l'orange du départ, 10 px) */
+.ecran-reglages .prof-del {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid var(--c-brun12-2);
+  border-radius: 50%;
+  background: var(--c-orange-depart);
+  color: var(--c-blanc100);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.device.light .ecran-reglages .prof-del {
+  border-color: var(--c-creme97);
+}
+.ecran-reglages .prof-del[hidden],
+.ecran-reglages .prof-grain[hidden] {
+  display: none;
+}
 /* ── l'encart « Découvre Ma Parole ! » (C-315, C-317 : 342 × 90, rayon 26 ; « Découvre » à l'encre opposée de la pastille, « Ma Parole ! » au bleu) ── */
 .ecran-reglages .set-cercle {
   height: 90px;

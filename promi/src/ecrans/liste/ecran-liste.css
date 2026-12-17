@@ -105,20 +105,31 @@
   line-height: 1.06em;
   text-align: center;
 }
-/* v35 : le « É » composé de PromiLate (un E, l'apostrophe en accent : 0,2 em au-dessus, décalée de 30 % de sa largeur) */
-.ecran-liste .v35-e {
+/* les capitales accentuées de PromiLate (composerCapitales) : la lettre, et l'apostrophe « ’ » de PromiLate posée en signe — l'aigu du prototype (v35 :
+   0,2 em au-dessus, décalée de 30 %), le grave retourné (v166, le « À » du guide : décalé de 70 %, à la hauteur de l'aigu), la cédille sous la lettre */
+.ecran-liste .cap-acc {
   position: relative;
   display: inline-block;
   text-transform: none;
 }
-.ecran-liste .v35-acc {
+.ecran-liste .cap-signe {
   position: absolute;
   left: 50%;
-  top: -0.2em;
-  transform: translateX(-30%);
   line-height: 1;
   text-transform: none;
   pointer-events: none;
+}
+.ecran-liste .cap-aigu {
+  top: -0.2em;
+  transform: translateX(-30%);
+}
+.ecran-liste .cap-grave {
+  top: -0.2em;
+  transform: translateX(-70%) scaleX(-1);
+}
+.ecran-liste .cap-cedille {
+  top: 0.72em;
+  transform: translateX(-50%);
 }
 .device.light .ecran-liste .enh {
   border-color: var(--c-brun09);
