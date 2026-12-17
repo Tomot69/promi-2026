@@ -31,6 +31,7 @@ import { monterStudio, type Studio } from './ecrans/studio/studio.ts';
 import { monterReglages, type Reglages } from './ecrans/reglages/reglages.ts';
 import { monterCompte } from './ecrans/compte/compte.ts';
 import { monterSoutien } from './ecrans/reglages/soutien.ts';
+import { monterMaParole } from './ecrans/ma-parole/ma-parole.ts';
 import { achatsLocaux } from './natif/achats.ts';
 import { monterToileVente } from './ecrans/ma-parole/toile-vente.ts';
 import { creerNavigation } from './navigation/navigation.ts';
@@ -231,12 +232,13 @@ async function demarrer(o: { accueil?: boolean } = {}): Promise<void> {
         pa.inviter();
       },
     });
-    monterCompte(facade.appareil(), facade, magasin, nav);
+    const porteCompte = monterCompte(facade.appareil(), facade, magasin, nav);
     // lot 8, étape 2 : Soutenir (les achats : l'implémentation locale tant que les comptes payants de Tom ne sont pas ouverts — RevenueCat ensuite)
     const achats = achatsLocaux();
     // la Toile de vente (lot-CERCLE-TOILE) : une seule, portée par Soutenir et par Ma Parole ! ; son bâti de fond ne tourne qu'au repos
     const toileVente = monterToileVente(facade, magasin, repos);
     monterSoutien(facade.appareil(), nav, achats, { toileVente });
+    monterMaParole(facade.appareil(), nav, porteCompte, { toileVente });
     // le guide de fin de parcours (lot 9, étape 3) : l'onboarding fini l'appelle ; il reprend au lancement s'il n'a pas été vu (« studio ») ; `?guide=1`
     const ac = accueil;
     const st = studio;

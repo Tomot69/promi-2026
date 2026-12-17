@@ -238,7 +238,12 @@ export function monterToileVente(facade: Facade, magasin: Magasin, repos: () => 
         const lm = parM[ms[Math.floor(Math.random() * ms.length)]!]!;
         const k = lm[Math.floor(Math.random() * lm.length)]!;
         const d = COLL[k]!;
-        poses.push({ k, x: Math.random() * CADW - d.w / 2, y: Math.random() * CADH - d.h / 2, r: Math.random() * 6.2832 });
+        poses.push({
+          k,
+          x: Math.random() * CADW - d.w / 2,
+          y: Math.random() * CADH - d.h / 2,
+          r: Math.random() * 6.2832,
+        });
       }
     };
     couche(PLEIN.concat(LIGNE), N_PLEIN + N_LIGNE);

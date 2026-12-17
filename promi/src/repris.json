@@ -150,5 +150,12 @@
     ]
    ]
   }
+ },
+ "_ecarts-comportement": {
+  "achat-ma-parole": {
+   "decision": "Chef de chantier, 17 déc. 2026 (décision B) : en v1 l'achat ne débloque rien ; les achats sont le lot 7b ; C-090 (le prix et le modèle) non tranché. Les deux boutons de l'écran « Ma Parole ! » font ce que le prototype fait AVANT le paiement — le bouton s'enfonce, « Avant d'acheter » paraît (C-170, C-190) — puis rien n'est acheté et aucun état de membre n'existe (le prototype posait setPremium(true) pour la séance). Aucun produit n'est déclaré au fichier StoreKit de test.",
+   "fichier": "ecrans/ma-parole/ma-parole.ts",
+   "marque": "ÉCART NOMMÉ « achat-ma-parole »"
+  }
  }
 }

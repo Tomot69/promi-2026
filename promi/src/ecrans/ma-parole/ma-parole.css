@@ -1,0 +1,226 @@
+/* L'ÉCRAN « MA PAROLE ! » (lot 8, étape 3) — les cotes RELEVÉES au rendu du prototype (planche-lot8-reglages/mp-proto-*.json : `#pcCadre`, lot-CERCLE-TOILE
+   et les lots qui le recouvrent), en points de l'appareil, le haut compté depuis l'encart (40 → `--ancre-haut`). Le fond : le corps d'écran (C-314),
+   celui de `.ecran-liste`. Toutes les couleurs sont des jetons du prototype (`--pc-ink` brun08 / creme95, `--pc-sub` beige53 / beige65-2, `--pc-filet`
+   creme85-3 / mauve17, le lilas du titre mauve12-txt, le bouton framboise54). */
+.ecran-maparole {
+  --mp-ink: var(--c-creme95);
+  --mp-sub: var(--c-beige65-2);
+  --mp-filet: var(--c-mauve17);
+  --mp-lb: var(--c-seiche10);
+}
+.device.light .ecran-maparole {
+  --mp-ink: var(--c-brun08);
+  --mp-sub: var(--c-beige53);
+  --mp-filet: var(--c-creme85-3);
+  --mp-lb: var(--c-brun09);
+}
+.ecran-maparole > :not(.enh) {
+  position: absolute;
+  margin: 0;
+  box-sizing: border-box;
+}
+.ecran-maparole .mp-toile {
+  left: calc(var(--marge-g) - 2px);
+  top: calc(var(--ancre-haut) + 76px);
+  width: 346px;
+  height: 188px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--mp-filet);
+  box-shadow: 0 0 0 2px var(--mp-filet);
+}
+.ecran-maparole .mp-toile canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 346px;
+  height: 206px;
+  display: block;
+}
+.ecran-maparole.mp-sans .mp-toile {
+  display: none;
+}
+.ecran-maparole .mp-h,
+.ecran-maparole .mp-sub,
+.ecran-maparole .mp-arg,
+.ecran-maparole .mp-prix {
+  left: calc(var(--marge-g) + 25.5px);
+  width: 291px;
+}
+.ecran-maparole .mp-h {
+  top: calc(var(--ancre-haut) + 296px);
+  font: 400 32px/38px var(--f-titre);
+  text-transform: uppercase;
+  color: var(--mp-ink);
+  -webkit-text-fill-color: var(--mp-ink);
+}
+.ecran-maparole .mp-h .mp-h2 {
+  color: var(--c-mauve12-txt);
+  -webkit-text-fill-color: var(--c-mauve12-txt);
+}
+.ecran-maparole .mp-sub {
+  top: calc(var(--ancre-haut) + 342px);
+  font: 500 15px/22px var(--f-texte);
+  white-space: nowrap;
+  color: var(--mp-sub);
+  -webkit-text-fill-color: var(--mp-sub);
+}
+.ecran-maparole .mp-a1 {
+  top: calc(var(--ancre-haut) + 394px);
+}
+.ecran-maparole .mp-a2 {
+  top: calc(var(--ancre-haut) + 448px);
+}
+.ecran-maparole .mp-a3 {
+  top: calc(var(--ancre-haut) + 502px);
+}
+.ecran-maparole .mp-arg b {
+  display: block;
+  font: 700 17px/22px var(--f-libelle);
+  letter-spacing: -0.01em;
+  color: var(--mp-ink);
+  -webkit-text-fill-color: var(--mp-ink);
+}
+.ecran-maparole .mp-arg i {
+  display: block;
+  font: 400 13px/18px var(--f-texte);
+  font-style: normal;
+  color: var(--mp-sub);
+  -webkit-text-fill-color: var(--mp-sub);
+}
+.ecran-maparole .mp-prix {
+  top: calc(var(--ancre-haut) + 572px);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ecran-maparole .mp-prix b {
+  white-space: nowrap;
+  font: 400 36px/40px var(--f-titre);
+  color: var(--mp-ink);
+  -webkit-text-fill-color: var(--mp-ink);
+}
+.ecran-maparole .mp-prix .mp-an {
+  font-size: 16px;
+  line-height: 1;
+  vertical-align: baseline;
+  letter-spacing: 0.04em;
+}
+.ecran-maparole .mp-prix i {
+  text-align: right;
+  margin-left: 12px;
+  min-width: 64px;
+  font: 400 13px var(--f-texte);
+  font-style: normal;
+  color: var(--mp-sub);
+  -webkit-text-fill-color: var(--mp-sub);
+}
+/* « Essayer 14 jours › » : 346 × 58, rayon 29, l'aplat framboise ; il se pose à l'ouverture (520 ms) et s'enfonce de 4 pt sous le doigt */
+.ecran-maparole .mp-essai {
+  left: calc(var(--marge-g) - 2px);
+  top: calc(var(--ancre-haut) + 640px);
+  width: 346px;
+  height: 58px;
+  border: 0;
+  border-radius: 29px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  background: var(--c-framboise54);
+  font: 700 17px var(--f-libelle);
+  letter-spacing: -0.01em;
+  color: var(--mp-lb);
+  -webkit-text-fill-color: var(--mp-lb);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.11s linear;
+}
+.ecran-maparole .mp-essai:active {
+  transform: translateY(4px);
+}
+.ecran-maparole .mp-essai.mp-pose {
+  animation: mpPose 0.52s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes mpPose {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: none;
+  }
+}
+.ecran-maparole .mp-essai .mp-go {
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+/* « Bon, allez d'accord — 39 € / an » : 346 × 44, rayon 22, trait 2 à l'encre ; la crème en clair, rien dessous en sombre */
+.ecran-maparole .mp-option {
+  left: calc(var(--marge-g) - 2px);
+  top: calc(var(--ancre-haut) + 716px);
+  width: 346px;
+  height: 44px;
+  border: 2px solid var(--mp-ink);
+  border-radius: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+  font: 700 13px var(--f-libelle);
+  letter-spacing: -0.15px;
+  color: var(--mp-ink);
+  -webkit-text-fill-color: var(--mp-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.device.light .ecran-maparole .mp-option {
+  background: var(--c-creme95);
+}
+.ecran-maparole .mp-legal {
+  left: calc(var(--marge-g) - 2px);
+  top: calc(var(--ancre-haut) + 788px);
+  width: 346px;
+  text-align: center;
+  font: 400 13px/14px var(--f-texte);
+  color: var(--mp-sub);
+  -webkit-text-fill-color: var(--mp-sub);
+}
+/* sans la Toile (le prototype : `pc-sans`) : tout remonte */
+.ecran-maparole.mp-sans .mp-h {
+  top: calc(var(--ancre-haut) + 58px);
+}
+.ecran-maparole.mp-sans .mp-sub {
+  top: calc(var(--ancre-haut) + 104px);
+}
+.ecran-maparole.mp-sans .mp-a1 {
+  top: calc(var(--ancre-haut) + 156px);
+}
+.ecran-maparole.mp-sans .mp-a2 {
+  top: calc(var(--ancre-haut) + 210px);
+}
+.ecran-maparole.mp-sans .mp-a3 {
+  top: calc(var(--ancre-haut) + 264px);
+}
+.ecran-maparole.mp-sans .mp-prix {
+  top: calc(var(--ancre-haut) + 334px);
+}
+.ecran-maparole.mp-sans .mp-essai {
+  top: calc(var(--ancre-haut) + 402px);
+}
+.ecran-maparole.mp-sans .mp-option {
+  top: calc(var(--ancre-haut) + 478px);
+}
+.ecran-maparole.mp-sans .mp-legal {
+  top: calc(var(--ancre-haut) + 550px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecran-maparole .mp-essai.mp-pose {
+    animation: none;
+  }
+}

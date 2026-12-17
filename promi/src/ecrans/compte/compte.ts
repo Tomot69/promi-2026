@@ -184,9 +184,21 @@ export function panneauCompte(o: {
  * ÉCART NOMMÉ : le voile paraît et part EN FLAQUES, comme la feuille de confirmation (C-130, C-271 : jamais d'un coup, jamais un fondu) ; le prototype
  * le posait d'un coup.
  */
-export function monterCompte(dv: HTMLElement, facade: Facade, magasin: Magasin, nav: Navigation): void {
+/** « Avant d'acheter » (le prototype, l. 3205 ; v159, C-170, C-190) : le panneau du compte, dans sa variante d'achat */
+export const TEXTES_AVANT_ACHAT = {
+  lab: 'Avant d’acheter',
+  tx: 'Sans compte, ton achat reste sur ce téléphone : si tu en changes ou supprimes l’app, il est perdu.',
+  tard: 'Acheter sans compte',
+} as const;
+
+export interface PorteCompte {
+  /** « Avant d'acheter », par-dessus l'écran courant ; `apres` reçoit le choix (`renonce` : rien n'est acheté) */
+  avantAcheter(apres: (k: ChoixCompte) => void): void;
+}
+
+export function monterCompte(dv: HTMLElement, facade: Facade, magasin: Magasin, nav: Navigation): PorteCompte {
   let ouvert = false;
-  nav.poser('compte', () => {
+  const ouvrir = (achat?: (k: ChoixCompte) => void): void => {
     if (ouvert) return;
     ouvert = true;
     const h = el('div', { id: 'accRappelCompte' });
@@ -197,10 +209,12 @@ export function monterCompte(dv: HTMLElement, facade: Facade, magasin: Magasin, 
       facade,
       magasin,
       hote: h,
-      apres: () => {
+      ...(achat ? { textes: TEXTES_AVANT_ACHAT, achat: true } : {}),
+      apres: (k) => {
         const fin = (): void => {
           h.remove();
           ouvert = false;
+          achat?.(k);
         };
         if (reduit()) fin();
         else {
@@ -209,5 +223,13 @@ export function monterCompte(dv: HTMLElement, facade: Facade, magasin: Magasin, 
         }
       },
     });
+  };
+  nav.poser('compte', () => {
+    ouvrir();
   });
+  return {
+    avantAcheter: (apres) => {
+      ouvrir(apres);
+    },
+  };
 }

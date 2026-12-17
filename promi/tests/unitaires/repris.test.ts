@@ -12,8 +12,22 @@ const man = JSON.parse(readFileSync(join(SRC, 'repris.json'), 'utf8')) as Record
 >;
 const sha = (f: string): string => createHash('sha256').update(readFileSync(f)).digest('hex');
 
+// les clés qui commencent par « _ » ne sont pas des pièces : `_ecarts-comportement` nomme les écarts de COMPORTEMENT au prototype (une décision, le
+// fichier qui le porte, sa marque dans ce fichier)
+const ecartsComportement = (man['_ecarts-comportement'] ?? {}) as unknown as Record<
+  string,
+  { decision: string; fichier: string; marque: string }
+>;
+describe('les écarts de comportement nommés', () => {
+  for (const [nom, { decision, fichier, marque }] of Object.entries(ecartsComportement))
+    it(`${nom} : sa décision écrite, et sa marque dans ${fichier}`, () => {
+      expect(decision.length).toBeGreaterThan(40);
+      expect(readFileSync(join(SRC, fichier), 'utf8')).toContain(marque);
+    });
+});
+
 describe('les pièces reprises du prototype', () => {
-  for (const [copie, { source, sha256, ecart }] of Object.entries(man)) {
+  for (const [copie, { source, sha256, ecart }] of Object.entries(man).filter(([k]) => !k.startsWith('_'))) {
     it(`${copie} = ${source}, octet pour octet${ecart ? ' (écart nommé)' : ''}`, () => {
       if (existsSync(join(RACINE, source))) expect(sha(join(RACINE, source))).toBe(sha256);
       if (!ecart) {
