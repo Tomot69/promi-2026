@@ -9,6 +9,7 @@
  */
 import './compte.css';
 import { passageFlaques, masqueFlaques } from '../../animation/flaques/passage.ts';
+import { horloge } from '../../animation/horloge.ts';
 import { REF_L, REF_H } from '../../design/taille.ts';
 import type { Magasin } from '../../etat/magasin.ts';
 import type { Facade } from '../../moteur/facade.ts';
@@ -64,16 +65,23 @@ export function rectDe(dv: HTMLElement, e: HTMLElement, m: number): [number, num
   return [(r.left - D.left) / s - m, (r.top - D.top) / s - m, r.width / s + 2 * m, r.height / s + 2 * m];
 }
 
+/** le choix fait dans le panneau : un compte demandé, « Plus tard » (null), ou — dans « Avant d'acheter » — renoncer (`renonce`) */
+export type ChoixCompte = 'apple' | 'google' | null | 'renonce';
+
 /**
- * Le panneau, posé dans `hote` ; `apres` vient une fois le panneau reparti (le choix déjà noté). `z` : la couche du passage d'ouverture (30 dans
- * l'onboarding, où le bloc de fin part en même temps).
+ * Le panneau, posé dans `hote` ; `apres` vient une fois le panneau reparti (le choix déjà noté).
+ * Ses textes sont ceux de « Garder ta Toile », ou ceux d'une variante du prototype (`textes`) : « Avant d'acheter » (v159, C-170 — `achat` : sous
+ * « Acheter sans compte », un « Plus tard » qui RENONCE, et un toucher hors du panneau renonce aussi, C-190 ; rien n'est noté quand on renonce),
+ * « Garder ton achat » (v157).
  */
 export function panneauCompte(o: {
   dv: HTMLElement;
   facade: Facade;
   magasin: Magasin;
   hote: HTMLElement;
-  apres: () => void;
+  apres: (k: ChoixCompte) => void;
+  textes?: { lab: string; tx: string; tard: string };
+  achat?: boolean;
 }): void {
   const { dv, facade, magasin, hote } = o;
   const mk = (tag: string, cls: string, txt?: string): HTMLElement => {
@@ -102,17 +110,24 @@ export function panneauCompte(o: {
     b.append(txt);
     return b;
   };
-  const tard = mk('div', 'tard', T.tard);
+  const tard = mk('div', 'tard', o.textes?.tard ?? T.tard);
   tard.dataset['onb'] = 'plus-tard';
   tard.setAttribute('role', 'button');
+  // v163b (C-190) : « Avant d'acheter » a sa sortie qui n'achète pas (le même dessin, sous « Acheter sans compte »)
+  const non = o.achat ? mk('div', 'tard tard-non', T.tard) : null;
+  if (non) {
+    non.dataset['onb'] = 'renonce';
+    non.setAttribute('role', 'button');
+  }
   const legal = mk('div', 'legal');
   legal.append(T.legalAvant, mk('u', '', T.conditions), T.legalEt, mk('u', '', T.politique), T.legalFin);
   p.append(
-    mk('div', 'lab', T.compteLab),
-    mk('div', 'tx', T.compteTx),
+    mk('div', 'lab', o.textes?.lab ?? T.compteLab),
+    mk('div', 'tx', o.textes?.tx ?? T.compteTx),
     pil('apple', T.apple, true),
     pil('google', T.google, false),
     tard,
+    ...(non ? [non] : []),
     legal,
   );
   hote.append(p);
@@ -120,10 +135,11 @@ export function panneauCompte(o: {
   if (im && !reduit())
     passageFlaques(hote, { mode: 'ouvre', devant: true, z: 30, rect: rectDe(dv, p, 4), image: im, duree: 800 });
   let clos = false;
-  const ferme = (k: 'apple' | 'google' | null): void => {
+  const ne = horloge().maintenant();
+  const ferme = (k: ChoixCompte): void => {
     if (clos) return;
     clos = true;
-    magasin.noterCompte(k);
+    if (k !== 'renonce') magasin.noterCompte(k);
     const imP = imageToile(dv, facade);
     if (imP && !reduit())
       passageFlaques(hote, {
@@ -136,17 +152,27 @@ export function panneauCompte(o: {
         fin: (c) => {
           p.remove();
           c.canevas.remove();
-          o.apres();
+          o.apres(k);
         },
       });
     else {
       p.remove();
-      o.apres();
+      o.apres(k);
     }
   };
   surToucher(tard, () => {
     ferme(null);
   });
+  if (non)
+    surToucher(non, () => {
+      ferme('renonce');
+    });
+  // C-190 : un toucher hors de l'encart d'achat le ferme sans acheter (après 400 ms : le toucher qui l'a ouvert ne compte pas)
+  if (o.achat)
+    surToucher(hote, (ev) => {
+      if (horloge().maintenant() - ne < 400 || p.contains(ev.target as Node)) return;
+      ferme('renonce');
+    });
   for (const b of p.querySelectorAll<HTMLElement>('.pil'))
     surToucher(b, () => {
       ferme(b.dataset['k'] === 'google' ? 'google' : 'apple');

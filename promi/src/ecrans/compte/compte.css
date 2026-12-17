@@ -90,3 +90,7 @@
   border-bottom: 1px solid currentColor;
   white-space: nowrap;
 }
+/* v163b (C-190) : « Plus tard » sous « Acheter sans compte », le même dessin, 4 pt dessous */
+:is(#onbV, #accRappelCompte) .onbv-compte .tard + .tard-non {
+  margin-top: 4px;
+}
