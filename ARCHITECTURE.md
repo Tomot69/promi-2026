@@ -220,6 +220,15 @@ Tom n'utilise pas Google Drive. Tant qu'aucune copie de Promi n'existe hors du M
 localement** : aucune suppression, aucune proposition de suppression, aucun nettoyage — ni dans le dépôt, ni dans `etats/`, ni dans les dossiers de Tom liés à
 Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-même n'est pas une destination tant que cette règle vaut.
 
+## g sexies) La porte complète : sa durée, et le levier qu'on ne tire pas encore (Tom, 17 déc. 2026, C-392)
+
+- **Décidé** : chaque sonde est bornée à 3 fois sa durée prévue, 15 min au plus ; à la borne, tout son groupe de processus est arrêté et la porte
+  ÉCHOUE en nommant la sonde dépassée — jamais en silence. Attendu : la porte complète tient en ≈ 5 h 40 (relevé du 16 déc. : 932 min, dont
+  582 pour la seule sonde `app-erreur`, lancée sans limite).
+- **Le levier B, NON ACTIVÉ** : un échantillon tournant des cotes et des mondes (socle-2, tailles : un tiers chaque nuit, la matrice entière le
+  dimanche ; ≈ 4 h la semaine). **Seuil : on ne le tire que si la porte complète repasse au-dessus de 7 h**, et sur décision de Tom — on ne troque
+  pas de la couverture contre un temps dont on n'a pas besoin.
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme
