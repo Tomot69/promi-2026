@@ -104,11 +104,13 @@ function rejoue(s: Sonde): Promise<{ status: number | null; sortie: string; hors
     };
     const t1 = setTimeout(
       () => {
+        // d'abord SIGINT : Playwright range lui-même ses serveurs (`webServer`, dans leurs propres groupes) ; 10 s plus tard, ce qui reste du
+        // groupe est tué (un premier essai à SIGTERM laissait vite preview et http.server orphelins)
         horsTemps = true;
-        groupe('SIGTERM');
+        groupe('SIGINT');
         setTimeout(() => {
           groupe('SIGKILL');
-        }, 5000).unref();
+        }, 10000).unref();
       },
       borne(s) * 1000,
     );

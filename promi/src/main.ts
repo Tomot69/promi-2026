@@ -32,6 +32,7 @@ import { monterReglages, type Reglages } from './ecrans/reglages/reglages.ts';
 import { monterCompte } from './ecrans/compte/compte.ts';
 import { monterSoutien } from './ecrans/reglages/soutien.ts';
 import { monterMaParole } from './ecrans/ma-parole/ma-parole.ts';
+import { composerCapitales } from './ecrans/liste/ecran-liste.ts';
 import { achatsLocaux } from './natif/achats.ts';
 import { monterToileVente } from './ecrans/ma-parole/toile-vente.ts';
 import { creerNavigation } from './navigation/navigation.ts';
@@ -326,6 +327,8 @@ if (q.get('banc') != null) {
     partager: () => partager,
     studio: () => studio,
     demarrer,
+    // le banc des capitales accentuées (lot 8) : le composant lui-même
+    capitales: composerCapitales,
     chargerTrace,
     chargerFlaques,
   };

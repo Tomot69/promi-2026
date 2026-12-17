@@ -1,0 +1,7 @@
+[
+  {
+    "nom": "capitale-accent",
+    "test": "les capitales accentuées É et À, comme le prototype, huit tailles — clair",
+    "defaut": "l'accent 0,05 em plus haut dans l'app"
+  }
+]

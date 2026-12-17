@@ -222,3 +222,9 @@
     animation: none;
   }
 }
+/* le titre de l'encart est rogné à sa boîte (le prototype : `.enh .enh-t{overflow:hidden}`, l. 25913, qui ne vaut que pour cet écran — les Réglages
+   et Soutenir le rendent visible) : le « ! », que PromiLate n'a pas, tombe sur Gilbert et dépasse le haut de la boîte de 2 pt */
+.ecran-maparole .enh-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

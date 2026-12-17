@@ -22,6 +22,11 @@ const TEINTES: Record<string, [Jeton, number]> = {
   'blanc100-16': ['blanc100', 0.16],
   'noir00-3-5': ['noir00', 0.035],
   'noir00-6': ['noir00', 0.06],
+  // les Réglages (lot 8) : l'ombre du visage (`.prof-ava`), le filet de l'appareil photo (`.prof-cam`) ; le voile du panneau du compte
+  // (`#accRappelCompte`)
+  'noir00-35': ['noir00', 0.35],
+  'blanc100-12': ['blanc100', 0.12],
+  'noir012-50': ['noir012', 0.5],
   // l'Aura : l'ombre de la Pelote (lot-V139-OMBRE-css), le filet des pastilles de la légende
   'creme95-10-6': ['creme95', 0.106],
   'creme95-0': ['creme95', 0],

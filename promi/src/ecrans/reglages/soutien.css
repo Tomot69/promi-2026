@@ -25,7 +25,8 @@
 .ecran-soutien.so-sans .v16-corps.so-corps {
   top: calc(var(--ancre-haut) + 72px);
 }
-.ecran-soutien .so-tx {
+/* (le corps des pages pose `p{margin:0 0 14px}` : la règle de Soutenir doit la battre) */
+.ecran-soutien .v16-corps .so-tx {
   font: 400 18px/1.45 var(--f-texte);
   margin: 0 0 24px;
 }

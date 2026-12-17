@@ -4,7 +4,7 @@
   position: absolute;
   inset: 0;
   z-index: 320;
-  background: color-mix(in srgb, var(--c-noir01-2) 50%, transparent);
+  background: var(--tr-noir012-50);
   --onb-ink: var(--c-creme95);
   --onb-inv: var(--c-brun09);
   --onb-fond: var(--c-brun03);

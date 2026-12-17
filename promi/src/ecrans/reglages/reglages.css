@@ -8,6 +8,11 @@
 .device.light .ecran-liste.ecran-reglages {
   color: var(--c-brun08-2);
 }
+/* le titre des Réglages est une boîte FLEX (le prototype : `#device #settingsScreen .scr-ti{display:flex!important}`, l. 16877) — chaque morceau
+   de texte devient un élément flexible ; le É composé y tombe au 1/64 de pixel où le prototype le pose (en bloc, son E se décalait de 1/64) */
+.ecran-reglages .enh-t {
+  display: flex;
+}
 /* le « s » de RÉGLAGES : le bleu exact de la palette de base, qui clignote (C-281) */
 .ecran-reglages .enh-t .ti-x {
   color: var(--c-bleu45);
@@ -59,12 +64,13 @@
   height: 78px;
 }
 .ecran-reglages .prof-ava {
-  position: absolute;
-  inset: 0;
+  position: relative; /* le prototype (l. 1832) : dans le flux de son enveloppe, pas posé en absolu */
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
-  overflow: hidden;
+  /* (pas d'`overflow: hidden` : le grain est rogné par son seul rayon, comme le `::after` du prototype — rogné deux fois, son bord se lissait autrement) */
   /* le prototype (`.prof-ava`) : une ombre portée sous le visage — gardée telle quelle (« identique au prototype ») */
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--c-noir00) 35%, transparent);
+  box-shadow: 0 6px 20px var(--tr-noir00-35);
 }
 .ecran-reglages .prof-grain {
   position: absolute;
@@ -88,7 +94,7 @@
   border: 2px solid var(--c-brun12-2);
   border-radius: 50%;
   background: var(--c-brun12-2);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-blanc100) 12%, transparent);
+  box-shadow: 0 0 0 1px var(--tr-blanc100-12);
   pointer-events: none;
 }
 .device.light .ecran-reglages .prof-cam {
@@ -218,6 +224,7 @@
   border-radius: 32px;
 }
 .ecran-reglages .scard .k {
+  translate: 0 1.49px; /* le prototype (l. 40345) : le libellé descend de 1,49, rien d'autre ne bouge */
   font: 500 13px/13px var(--f-texte);
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -239,6 +246,8 @@
   font: 700 18px/1.1 var(--f-libelle);
   letter-spacing: -0.01em;
   white-space: nowrap;
+  overflow: hidden; /* le prototype (relevé au rendu) : la valeur est rognée à sa boîte, avec « … » — la queue du « j » de « rejouer » s'y arrête */
+  text-overflow: ellipsis;
   color: var(--c-creme95);
 }
 .device.light .ecran-reglages .scard .v {

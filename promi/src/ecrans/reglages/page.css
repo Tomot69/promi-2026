@@ -1,7 +1,7 @@
 /* LA PAGE D'UNE RANGÉE DES RÉGLAGES (le prototype : lot-V16, `.v16-page`, `.v16-corps` l. 37811–37832 ; les cotes moins les 16 du `.screen` qui déborde
    l'appareil) : le corps 24 / 124, jusqu'en bas, qui défile ; le fond et l'encre de l'écran de la page (Soutenir : v174). */
 .ecran-liste.v16-page {
-  background: var(--c-brun09);
+  background: var(--c-seiche10); /* le prototype : `--c-brun09` y vaut la seiche en sombre (#050302) */
   color: var(--c-creme95);
 }
 .device.light .ecran-liste.v16-page {
@@ -27,4 +27,11 @@
 }
 .v16-page .v16-corps p {
   margin: 0 0 14px;
+}
+/* le titre d'une page (le prototype, relevé au rendu sur Soutenir : `h2.scr-t`) — Gilbert 700, 29,5 px, interlettre −0,035 em, sans capitales ; son
+   centrage sur l'encart se calcule sur cette police (`centrerTitre`) */
+.ecran-liste.v16-page .enh-t.v16-titre {
+  font: 700 29.5px/1.06em var(--f-libelle);
+  letter-spacing: -0.035em;
+  text-transform: none;
 }
