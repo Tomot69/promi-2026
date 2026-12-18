@@ -195,7 +195,13 @@ test('le mode au vrai doigt : le disque du Studio, puis Partager et ses trois su
         await tap('#shcPile .sujets .sh-p', k, `le sujet ${s}`);
         await tap('#shcPeaufiner', 0, 'Peaufiner');
         await pg.waitForTimeout(2200);
-        const f = await fond(pg, s);
+        // C-411 (CI de 45188d3 : « clair, toile : aperçu 0,0,0 · image 0,0,0 », rouge puis vert) — un canevas pas encore peint se lit 0,0,0 (transparent) ;
+        // aucun fond de l'app n'est 0,0,0 (le sombre est 5,3,2) : on relit tant qu'un des deux n'est pas peint, 6 s au plus, puis on juge
+        let f = await fond(pg, s);
+        for (let i = 0; i < 12 && / 0,0,0( |$)/.test(f); i++) {
+          await pg.waitForTimeout(500);
+          f = await fond(pg, s);
+        }
         const vu = f.split(' · ').map((x) => x.split(' ')[1]!);
         // Mon Folio et Ma Pelote : le fond de l'app, exact (#EAD9B9 en clair, #050302 en sombre), dans l'aperçu et dans l'image ; Ma Toile : sa
         // couleur dominante claire en clair, sombre en sombre, dans l'aperçu et dans l'image
