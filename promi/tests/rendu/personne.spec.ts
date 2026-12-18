@@ -107,6 +107,22 @@ test("un nom touché dans la phrase d'une fiche ouvre la fiche de sa personne ; 
       });
     expect(await ouverte(A), 'la fiche de Rachel').toBe('Rachel');
     expect(await ouverte(P), 'le prototype aussi').toBe('Rachel');
+    // C-405 (CI de 41558eb, 18 déc. 2026, rouge deux fois) : le PROTOTYPE capturé avant que ses cartes aient leur taille finale (« à Rachel »
+    // plus petit, y 512–544 ; l'app à sa taille, la même qu'au Mac) — on attend que les cartes ne changent plus, des deux côtés (10 s au plus)
+    const posee = async (pg: Page): Promise<void> => {
+      let a = '';
+      for (let i = 0; i < 20; i++) {
+        const b = (await pg.evaluate(() =>
+          [...document.querySelectorAll('#personSheet .s4-carte *')]
+            .map((e) => `${getComputedStyle(e).fontSize}/${e.getBoundingClientRect().height.toFixed(1)}`)
+            .join(','),
+        )) as string;
+        if (b === a && b) return;
+        a = b;
+        await pg.waitForTimeout(500);
+      }
+    };
+    await Promise.all([posee(P), posee(A)]);
     await juger(P, A, 'depuis-la-fiche');
     // « + Planter un Promi » : la page + d'un Promi, Rachel déjà choisie
     await toucherDeux(P, A, '#personSheet .ps-bt[data-geste="promi"]');

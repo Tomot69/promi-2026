@@ -1180,6 +1180,8 @@ for (const quart of [0, 1, 2, 3, 4, 5, 6, 7] as const)
   test(`enchaîner deux écrans : le second est lui-même — mêmes classes, rien en trop, rien de perdu (redteam_enchaine)${quart ? `, partie ${String(quart + 1)} sur 8` : ''}`, async ({
     browser,
   }) => {
+    // 72 couples par partie : 10 à 13 min sur la CI, la cinquième au-delà de 15 (CI de 41558eb) — 25 min sur la CI, comme les juges lourds
+    if (process.env['CI']) test.setTimeout(25 * 60 * 1000);
     const ref = await references(browser, ['sombre']);
     const fautes: string[] = [];
     const m = Math.ceil(ECRANS_PORTES.length / 8);
