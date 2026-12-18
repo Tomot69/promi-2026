@@ -32,6 +32,8 @@ while pgrep -x SimMetalHost >/dev/null 2>&1; do
 done
 caffeinate -i -w $$ &
 dire "porte · $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' + modifs') · $(date '+%d/%m %H:%M') · charge $(charge)"
+# chef de chantier, 18 déc. 2026 : chaque rapport de porte dit qu'aucun simulateur ne tournait au départ (C-392)
+dire "aucun simulateur iOS détecté au départ (SimMetalHost absent$([ "$attendu" -gt 0 ] && echo ", après $attendu s d'attente"))"
 T0=$(date +%s)
 rouge=0
 etape() {
@@ -82,7 +84,7 @@ for k in 1 2 3 4; do tail -1 "$J.sondes-$k" >> "$J.detail"; done
 # le groupe entier : npx et son enfant
 kill -TERM -- -"$SV1" -"$SV2" 2>/dev/null
 [ $s = 0 ] && v=VERT || { v=ROUGE; rouge=1; }
-dire "sondes, toutes (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées, $(cat "$J".sondes-* | grep -c '^HORS-TEMPS') hors temps$(cat "$J".sondes-* | grep '^HORS-TEMPS' | awk '{printf " : %s", $2}'))"
+dire "sondes, toutes (4 parts) : $v ($(( ($(date +%s) - t) / 60 )) min, $(cat "$J".sondes-* | grep -c '^PRISE') prises, $(cat "$J".sondes-* | grep -cE 'RATÉE') ratées, $(cat "$J".sondes-* | grep -c '^NON JUGÉE') non jugées, $(cat "$J".sondes-* | grep -c '^HORS-TEMPS') hors temps$(cat "$J".sondes-* | grep '^HORS-TEMPS' | awk '{printf " : %s", $2}'))"
 [ -f "$D/.etat-embarque-avant.json" ] && mv "$D/.etat-embarque-avant.json" "$E"
 dire "PORTE $([ $rouge = 0 ] && echo VERTE || echo ROUGE) — $(( ($(date +%s) - T0) / 60 )) min"
 exit $rouge

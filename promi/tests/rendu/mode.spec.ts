@@ -22,7 +22,10 @@ function memeFond(a: string, b: string): boolean {
   const B = n(b);
   return A.length === B.length && A.every((v, i) => Math.abs(v - B[i]!) <= 16);
 }
-/** la couleur dominante d'une capture (réduite au pas de 4 pixels) */
+/** les deux couleurs dominantes d'une capture (réduite au pas de 4 pixels), « a / b ». L'accueil en sombre porte deux fonds presque à parts
+ *  égales — le fond de la Toile (5,3,2) et ses cellules vides (23,20,18) — et le premier des deux changeait d'une ouverture à l'autre
+ *  (CI de 19474fe, 18 déc. : « passé à chaud 5,3,2, ouvert en sombre 23,20,18 ») : deux fonds sont les mêmes si la première couleur de
+ *  l'un est l'une des deux de l'autre (`memeFondCroise`). Un écran resté dans l'ancien mode n'a aucune des deux. */
 function dominante(png: Buffer): string {
   const im = PNG.sync.read(png);
   const n = new Map<string, number>();
@@ -32,7 +35,13 @@ function dominante(png: Buffer): string {
       const k = `${String(im.data[i])},${String(im.data[i + 1])},${String(im.data[i + 2])}`;
       n.set(k, (n.get(k) ?? 0) + 1);
     }
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+  const t = [...n.entries()].sort((a, b) => b[1] - a[1]);
+  return `${t[0]![0]} / ${(t[1] ?? t[0]!)[0]}`;
+}
+function memeFondCroise(a: string, b: string): boolean {
+  const [a1, a2] = a.split(' / ');
+  const [b1, b2] = b.split(' / ');
+  return memeFond(a1!, b1!) || memeFond(a1!, b2!) || memeFond(b1!, a2!);
 }
 const ECRANS = [
   'accueil',
@@ -141,7 +150,7 @@ for (const depart of ['sombre', 'clair'] as const)
       } finally {
         await B.fermer();
       }
-      if (!memeFond(chaud, neuf))
+      if (!(chaud.includes(' / ') ? memeFondCroise(chaud, neuf) : memeFond(chaud, neuf)))
         fautes.push(
           `${e} : ouvert en ${depart} « ${avant} », passé à chaud « ${chaud} », ouvert en ${autre(depart)} « ${neuf} »`,
         );

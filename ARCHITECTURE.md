@@ -245,6 +245,14 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   sortie (le panneau « Avant d'acheter » refermé, la veille quittée), rend l'écran d'origine tel quel : le même écran, le même défilement, les mêmes
   choix ouverts, la même saisie — jamais l'accueil par défaut, jamais un écran rebâti (C-193, la pile de retour du prototype).
 
+## g nonies) On reprend le dessin du prototype, jamais ses bogues (chef de chantier, 18 déc. 2026)
+
+- **Les défauts évidents du prototype ne se recopient pas.** « Identique au prototype » porte sur le DESSIN (la place, la taille, la couleur, le
+  mot, le mouvement), jamais sur un bogue : la page « À propos » du prototype affiche « Promi · [object Object] » ; l'app affiche « Promi · » et sa
+  version. **Chaque cas est un écart NOMMÉ** (`promi/src/repris.json`, la liste des écarts : son nom, ce que fait le prototype, ce que fait l'app,
+  pourquoi), et son test juge le texte juste, jamais celui du prototype. Ce qui n'est pas évident (un comportement qui pourrait être voulu) se
+  demande à Tom d'abord : la règle ne sert pas à corriger le prototype à sa place.
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme

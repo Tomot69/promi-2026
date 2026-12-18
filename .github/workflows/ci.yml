@@ -70,12 +70,55 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté|@dette|@duree"
+        run: npx playwright test --shard=${{ matrix.part }}/20 --grep-invert "banc_rendu porté|@dette|@duree|redteam_enchaine"
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
         uses: actions/upload-artifact@v4
         with: { name: 'resultats-rendu-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
+  # ENCHAÎNER DEUX ÉCRANS (redteam_enchaine) — 24 écrans, 576 couples, huit parts de 10 à 13 min chacune : contiguës, elles tombaient
+  # dans la même part du rendu, coupée à 60 min (CI de 18dfe82 et de 19474fe, 18 déc.). Ici, quatre machines, deux parts chacune.
+  enchaine:
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
+    # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            promi
+            app.html
+            promi-moteur.js
+            variantes
+            banc-etats
+            banc-rendu/ref/manifeste.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
+      - run: npm ci
+        working-directory: promi
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
+      - run: npx playwright install webkit
+        working-directory: promi
+      - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
+        run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
+        working-directory: promi
+      - run: npm run construire
+        working-directory: promi
+      - name: tests de rendu (WebKit) — la vraie app contre le prototype
+        run: npx playwright test --grep "redteam_enchaine" --grep-invert "@dette|@duree" --shard=${{ matrix.part }}/4
+        working-directory: promi
+        env: { CI: '1' }
+      - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
+        uses: actions/upload-artifact@v4
+        with: { name: 'resultats-enchaine-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
   # LA DETTE (Tom, 15 déc. 2026) — un test instable dont la cause n'est pas nommée quitte la CI bloquante et vient ici, marqué « @dette » :
   # il tourne à chaque passe, son rouge se lit et se rapporte en tête de chaque rapport, mais il ne bloque rien. Il en sort quand sa cause est nommée.
   dette:
@@ -114,7 +157,13 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: la dette — les instables sans cause nommée (non bloquants)
-        run: npx playwright test --grep "@dette|@duree" --pass-with-no-tests
+        run: npx playwright test --grep "@dette|@duree" --pass-with-no-tests --retries=0
+      # la quarantaine DÉCLARÉE (chef de chantier, 18 déc. 2026) : chaque instable compté et nommé dans le résumé de la passe, jamais rejoué
+      - if: always()
+        name: la dette, comptée et nommée
+        run: |
+          { echo "### La dette — instables en quarantaine (non bloquants, sans rejeu)"; npx playwright test --grep "@dette|@duree" --list | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+        working-directory: promi
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause

@@ -13,8 +13,11 @@ const IMAGE: Zone = [36, 111, 318, 564];
 /** le R : sa phase (pleine ou 0,5) dépend de l'instant où les animations se figent ; sa couleur, sa place, sa phase : partager.spec */
 const LE_R: Zone = [204, 50, 60, 40];
 
+// C-400 (18 déc. 2026) : rouge puis vert sur la CI (C-378 ; 18dfe82 en clair, 499 pixels du X, 312–336 × 59–81) — le X du PROTOTYPE,
+// reposé par sa veille de 400 ms (lot-V157-CROIX) : capturé avant qu'elle ne le repose, un pixel plus bas. Les deux thèmes en quarantaine
+// déclarée (@dette) : le défaut tombe dans l'un ou l'autre.
 for (const theme of ['clair', 'sombre'] as const)
-  test(`l’écran Partager, comme le prototype, les trois sujets — ${theme}`, async ({ browser }) => {
+  test(`l’écran Partager, comme le prototype, les trois sujets — ${theme}`, { tag: '@dette' }, async ({ browser }) => {
     test.setTimeout(300000);
     const { P, A, erreurs } = await deuxPilotes(browser, {
       ...stockageFiches(true),

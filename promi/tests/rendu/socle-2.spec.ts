@@ -907,55 +907,58 @@ async function encreLue(
 
 const TAILLE_X = 29.5; // px — v158 (C-173) : la taille du X de « INDEX » (`window._tailleX`) ; v211 (C-307) : la taille commune des titres, 29,5 ; Q623 (v212) : Tom garde le lien
 
-test('× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, la couleur du titre, 44 pt de zone (redteam_croix, C-173)', async ({
-  browser,
-}) => {
-  const fautes: string[] = [];
-  for (const vue of [REF, { width: 330, height: 714 }])
-    for (const ecran of ECRANS_PORTES)
-      for (const theme of THEMES) {
-        const E = await ouvrirEcran(browser, ecran, { theme, vue, dsf: 3 });
-        const pg = E.page;
-        if (sonde('croix-fermer'))
-          await pg.evaluate(() => {
-            const b = document.createElement('div');
-            b.className = 'closeb';
-            b.setAttribute('aria-label', 'Fermer');
-            b.setAttribute('role', 'button');
-            b.style.cssText =
-              'position:absolute;right:40px;top:58px;z-index:99;font:400 14px PromiLate;color:#F7F0DE;padding:14px';
-            b.textContent = '✕ FERMER';
-            document.getElementById('device')!.appendChild(b);
-          });
-        if (sonde('croix-taille'))
-          await pg.evaluate(() => {
-            const b = document.createElement('div');
-            b.setAttribute('aria-label', 'Fermer');
-            b.setAttribute('role', 'button');
-            b.style.cssText =
-              'position:absolute;right:40px;top:150px;z-index:99;font:400 42px PromiLate;color:#82AEF8;width:44px;height:44px;display:grid;place-items:center';
-            b.textContent = 'X';
-            document.getElementById('device')!.appendChild(b);
-          });
-        const ou = `${ecran.nom}, ${theme}, ${String(vue.width)} × ${String(vue.height)}`;
-        // lot 6 : l'encre d'une croix se lit par différence (peinte, puis effacée) — sur l'Aura, la Pelote tourne et respire sous le témoin : elle
-        // est figée et sa respiration posée (« Réduire les animations ») le temps de la lecture, sans quoi l'image change d'elle-même
-        // (et l'ombre de dalle de l'aide, qui dérive : immobile sous « Réduire les animations »)
-        if (ecran.nom === 'Aura' || ecran.nom === 'aide de l’Aura') {
-          await pg.emulateMedia({ reducedMotion: 'reduce' });
-          if (ecran.nom === 'Aura') await pg.evaluate('window.__promi.aura()?.pelote().fige(true)');
-          await pg.waitForTimeout(300);
-        }
-        // A · aucun « FERMER » visible
-        const mots =
-          (await pg.evaluate(`(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
+// C-402 (18 déc. 2026) : rouge puis vert sur la CI (18dfe82, 19474fe ; le message perdu : la part coupée à 60 min), vert deux fois sur deux au
+// Mac (7,9 min) — cause non nommée : en quarantaine déclarée (@dette, sans rejeu : son message se lira à la prochaine CI)
+test(
+  '× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, la couleur du titre, 44 pt de zone (redteam_croix, C-173)',
+  { tag: '@dette' },
+  async ({ browser }) => {
+    const fautes: string[] = [];
+    for (const vue of [REF, { width: 330, height: 714 }])
+      for (const ecran of ECRANS_PORTES)
+        for (const theme of THEMES) {
+          const E = await ouvrirEcran(browser, ecran, { theme, vue, dsf: 3 });
+          const pg = E.page;
+          if (sonde('croix-fermer'))
+            await pg.evaluate(() => {
+              const b = document.createElement('div');
+              b.className = 'closeb';
+              b.setAttribute('aria-label', 'Fermer');
+              b.setAttribute('role', 'button');
+              b.style.cssText =
+                'position:absolute;right:40px;top:58px;z-index:99;font:400 14px PromiLate;color:#F7F0DE;padding:14px';
+              b.textContent = '✕ FERMER';
+              document.getElementById('device')!.appendChild(b);
+            });
+          if (sonde('croix-taille'))
+            await pg.evaluate(() => {
+              const b = document.createElement('div');
+              b.setAttribute('aria-label', 'Fermer');
+              b.setAttribute('role', 'button');
+              b.style.cssText =
+                'position:absolute;right:40px;top:150px;z-index:99;font:400 42px PromiLate;color:#82AEF8;width:44px;height:44px;display:grid;place-items:center';
+              b.textContent = 'X';
+              document.getElementById('device')!.appendChild(b);
+            });
+          const ou = `${ecran.nom}, ${theme}, ${String(vue.width)} × ${String(vue.height)}`;
+          // lot 6 : l'encre d'une croix se lit par différence (peinte, puis effacée) — sur l'Aura, la Pelote tourne et respire sous le témoin : elle
+          // est figée et sa respiration posée (« Réduire les animations ») le temps de la lecture, sans quoi l'image change d'elle-même
+          // (et l'ombre de dalle de l'aide, qui dérive : immobile sous « Réduire les animations »)
+          if (ecran.nom === 'Aura' || ecran.nom === 'aide de l’Aura') {
+            await pg.emulateMedia({ reducedMotion: 'reduce' });
+            if (ecran.nom === 'Aura') await pg.evaluate('window.__promi.aura()?.pelote().fige(true)');
+            await pg.waitForTimeout(300);
+          }
+          // A · aucun « FERMER » visible
+          const mots =
+            (await pg.evaluate(`(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
           while ((t = w.nextNode())) { if (!/fermer/i.test(t.nodeValue)) continue; const e = t.parentElement; const rg = document.createRange(); rg.selectNodeContents(t);
             const r = rg.getBoundingClientRect(); if (r.width < 1 || r.bottom < 0 || r.top > innerHeight) continue;
             let v = true; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) v = false; }
             if (v) out.push(t.nodeValue.trim()); } return out; })()`)) as string[];
-        for (const m of mots) fautes.push(`${ou} : A · « ${m} » à l'écran`);
-        // B, C, D · chaque fermeture visible
-        const X = (await pg.evaluate(`(() => { const out = [];
+          for (const m of mots) fautes.push(`${ou} : A · « ${m} » à l'écran`);
+          // B, C, D · chaque fermeture visible
+          const X = (await pg.evaluate(`(() => { const out = [];
           for (const e of document.querySelectorAll('[aria-label="Fermer"], .closeb')) { const r = e.getBoundingClientRect();
             if (r.width < 1 || r.bottom < 0 || r.top > innerHeight) continue; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') continue;
             const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || !(h === e || e.contains(h))) continue;
@@ -969,121 +972,122 @@ test('× FERMER est un seul X : aucun « FERMER », le X en PromiLate 29,5 px, l
             out.push({ i: out.length, texte: (e.textContent || '').trim(), fam: c.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), fs: parseFloat(c.fontSize),
               couleur: c.color, titre, op, r: [r.left, r.top, r.width, r.height] }); }
           return out; })()`)) as Array<{
-          i: number;
-          texte: string;
-          fam: string;
-          fs: number;
-          couleur: string;
-          titre: string | null;
-          op: number;
-          r: [number, number, number, number];
-        }>;
-        // le X de référence : « X » en PromiLate 29,5 px (le X de « INDEX », v158), à la couleur de la fermeture, lu sur l'image de la même façon
-        // (posé à la même phase dans le pixel que le texte de la fermeture : le lissage d'un bord en dépend)
-        const refX = async (couleur: string, i: number): Promise<[number, number] | null> => {
-          // le témoin se lit sur l'écran POSÉ : l'aperçu de Partager qui se refait encore en douceur (une copie qui glisse, 15 déc. 2026) ou la Toile
-          // qui bouge passaient sous lui et entraient dans son encre (CI de fd82de8 : 42,6 × 43,6 pour un X de 24,7 × 21,3)
-          await pg
-            .waitForFunction(
-              () =>
-                !document.querySelector('canvas.sh-avant') &&
-                !(window as unknown as { Toile_state(): { running: boolean } }).Toile_state().running,
-              undefined,
-              {
-                timeout: 10000,
-                polling: 100,
+            i: number;
+            texte: string;
+            fam: string;
+            fs: number;
+            couleur: string;
+            titre: string | null;
+            op: number;
+            r: [number, number, number, number];
+          }>;
+          // le X de référence : « X » en PromiLate 29,5 px (le X de « INDEX », v158), à la couleur de la fermeture, lu sur l'image de la même façon
+          // (posé à la même phase dans le pixel que le texte de la fermeture : le lissage d'un bord en dépend)
+          const refX = async (couleur: string, i: number): Promise<[number, number] | null> => {
+            // le témoin se lit sur l'écran POSÉ : l'aperçu de Partager qui se refait encore en douceur (une copie qui glisse, 15 déc. 2026) ou la Toile
+            // qui bouge passaient sous lui et entraient dans son encre (CI de fd82de8 : 42,6 × 43,6 pour un X de 24,7 × 21,3)
+            await pg
+              .waitForFunction(
+                () =>
+                  !document.querySelector('canvas.sh-avant') &&
+                  !(window as unknown as { Toile_state(): { running: boolean } }).Toile_state().running,
+                undefined,
+                {
+                  timeout: 10000,
+                  polling: 100,
+                },
+              )
+              .catch(() => undefined);
+            await pg.evaluate(
+              ([c, t, i]) => {
+                const e = document.querySelector(`[data-croix="${String(i)}"]`)!;
+                const rg = document.createRange();
+                rg.selectNodeContents(e);
+                const q = rg.getBoundingClientRect();
+                const s = document.createElement('span');
+                s.id = 'croixTemoin';
+                s.textContent = 'X';
+                // ⚠ à la première place où RIEN ne le recouvre (vérifiée au point du doigt) : sur un monde de Ma Parole !, à 330 × 714, « Adopte ce design »
+                // passait au-dessus du témoin du Studio, et le juge ne lisait « aucune encre » (CI de 9d3af84) — le X, lui, était juste
+                (e.parentElement ?? document.body).appendChild(s);
+                const places: Array<[number, number]> = [
+                  [110, 290],
+                  [110, 200],
+                  [110, 400],
+                  [110, 120],
+                  [20, 290],
+                  [20, 480],
+                  [110, 520],
+                ];
+                for (const [dx, dy] of places) {
+                  s.style.cssText = `position:absolute;left:${String(dx + q.left - Math.floor(q.left))}px;top:${String(dy + q.top - Math.floor(q.top))}px;z-index:99;font:400 ${String(t)}px PromiLate;line-height:${String(q.height)}px;padding:10px;color:${String(c)}`;
+                  const b = s.getBoundingClientRect();
+                  const libre = [
+                    [0.5, 0.5],
+                    [0.15, 0.15],
+                    [0.85, 0.85],
+                    [0.15, 0.85],
+                    [0.85, 0.15],
+                  ].every(([u, v]) => document.elementFromPoint(b.left + b.width * u!, b.top + b.height * v!) === s);
+                  if (libre) break;
+                }
               },
-            )
-            .catch(() => undefined);
-          await pg.evaluate(
-            ([c, t, i]) => {
-              const e = document.querySelector(`[data-croix="${String(i)}"]`)!;
-              const rg = document.createRange();
-              rg.selectNodeContents(e);
-              const q = rg.getBoundingClientRect();
-              const s = document.createElement('span');
-              s.id = 'croixTemoin';
-              s.textContent = 'X';
-              // ⚠ à la première place où RIEN ne le recouvre (vérifiée au point du doigt) : sur un monde de Ma Parole !, à 330 × 714, « Adopte ce design »
-              // passait au-dessus du témoin du Studio, et le juge ne lisait « aucune encre » (CI de 9d3af84) — le X, lui, était juste
-              (e.parentElement ?? document.body).appendChild(s);
-              const places: Array<[number, number]> = [
-                [110, 290],
-                [110, 200],
-                [110, 400],
-                [110, 120],
-                [20, 290],
-                [20, 480],
-                [110, 520],
-              ];
-              for (const [dx, dy] of places) {
-                s.style.cssText = `position:absolute;left:${String(dx + q.left - Math.floor(q.left))}px;top:${String(dy + q.top - Math.floor(q.top))}px;z-index:99;font:400 ${String(t)}px PromiLate;line-height:${String(q.height)}px;padding:10px;color:${String(c)}`;
-                const b = s.getBoundingClientRect();
-                const libre = [
-                  [0.5, 0.5],
-                  [0.15, 0.15],
-                  [0.85, 0.85],
-                  [0.15, 0.85],
-                  [0.85, 0.15],
-                ].every(([u, v]) => document.elementFromPoint(b.left + b.width * u!, b.top + b.height * v!) === s);
-                if (libre) break;
-              }
-            },
-            [couleur, TAILLE_X, i] as const,
-          );
-          const e = await encreLue(pg, '#croixTemoin');
-          await pg.evaluate(() => document.getElementById('croixTemoin')!.remove());
-          return e ? e.encre : null;
-        };
-        for (const x of X) {
-          const q = `${ou} · fermeture ${String(x.i)}`;
-          if (x.texte !== 'X' || x.fam !== 'promilate' || Math.abs(x.fs - TAILLE_X) > 0.25)
-            fautes.push(
-              `${q} : B · « ${x.texte} » en ${x.fam} ${String(x.fs)} px (X, PromiLate ${String(TAILLE_X)} px)`,
+              [couleur, TAILLE_X, i] as const,
             );
-          if (x.titre && x.couleur !== x.titre) fautes.push(`${q} : C · ${x.couleur} ≠ le titre ${x.titre}`);
-          if (x.op < 0.999) fautes.push(`${q} : C · opacité ${x.op.toFixed(2)}`);
-          // l'encre, lue sur l'image : la croix peinte, puis effacée — contre le X de référence, lu de la même façon
-          const [l, t, w, h] = x.r;
-          const lu = await encreLue(pg, `[data-croix="${String(x.i)}"]`);
-          const ref = await refX(x.couleur, x.i);
-          if (!lu || !ref) {
-            fautes.push(`${q} : B · aucune encre lue`);
-            continue;
+            const e = await encreLue(pg, '#croixTemoin');
+            await pg.evaluate(() => document.getElementById('croixTemoin')!.remove());
+            return e ? e.encre : null;
+          };
+          for (const x of X) {
+            const q = `${ou} · fermeture ${String(x.i)}`;
+            if (x.texte !== 'X' || x.fam !== 'promilate' || Math.abs(x.fs - TAILLE_X) > 0.25)
+              fautes.push(
+                `${q} : B · « ${x.texte} » en ${x.fam} ${String(x.fs)} px (X, PromiLate ${String(TAILLE_X)} px)`,
+              );
+            if (x.titre && x.couleur !== x.titre) fautes.push(`${q} : C · ${x.couleur} ≠ le titre ${x.titre}`);
+            if (x.op < 0.999) fautes.push(`${q} : C · opacité ${x.op.toFixed(2)}`);
+            // l'encre, lue sur l'image : la croix peinte, puis effacée — contre le X de référence, lu de la même façon
+            const [l, t, w, h] = x.r;
+            const lu = await encreLue(pg, `[data-croix="${String(x.i)}"]`);
+            const ref = await refX(x.couleur, x.i);
+            if (!lu || !ref) {
+              fautes.push(`${q} : B · aucune encre lue`);
+              continue;
+            }
+            // EXCEPTION NOMMÉE (Tom, 25 nov. 2026) : le juge exact tourne sur macOS (le WebKit de l'iPhone) ; hors macOS, le rendu des polices de la
+            // machine (Linux) dessine le X de PromiLate 24,3 × 21,3 pour 25,0 × 21,7 — l'encre y est jugée à 1 pt près
+            const TOL_X = process.platform === 'darwin' ? 0.5 : 1;
+            if (Math.abs(lu.encre[0] - ref[0]) > TOL_X || Math.abs(lu.encre[1] - ref[1]) > TOL_X)
+              fautes.push(
+                `${q} : B · encre ${lu.encre.map((v) => v.toFixed(1)).join(' × ')} ≠ le X de PromiLate ${String(TAILLE_X)} px ${ref.map((v) => v.toFixed(1)).join(' × ')}`,
+              );
+            // D · la zone de toucher
+            const [cx, cy] = lu.centre;
+            if (w < 44 || h < 44) fautes.push(`${q} : D · zone ${w.toFixed(0)} × ${h.toFixed(0)} (≥ 44 × 44)`);
+            if (Math.abs(l + w / 2 - cx) > 1.5 || Math.abs(t + h / 2 - cy) > 1.5)
+              fautes.push(`${q} : D · zone décentrée de l'encre`);
+            const prise = (await pg.evaluate(
+              ([i, cx, cy]) => {
+                const e = document.querySelector(`[data-croix="${String(i)}"]`)!;
+                return [
+                  [-20, -20],
+                  [20, -20],
+                  [-20, 20],
+                  [20, 20],
+                ].every(([dx, dy]) => {
+                  const h = document.elementFromPoint(cx! + dx!, cy! + dy!);
+                  return !!h && (h === e || e.contains(h));
+                });
+              },
+              [x.i, cx, cy],
+            )) as boolean;
+            if (!prise) fautes.push(`${q} : D · le doigt ne la prend pas à ± 20 pt du centre`);
           }
-          // EXCEPTION NOMMÉE (Tom, 25 nov. 2026) : le juge exact tourne sur macOS (le WebKit de l'iPhone) ; hors macOS, le rendu des polices de la
-          // machine (Linux) dessine le X de PromiLate 24,3 × 21,3 pour 25,0 × 21,7 — l'encre y est jugée à 1 pt près
-          const TOL_X = process.platform === 'darwin' ? 0.5 : 1;
-          if (Math.abs(lu.encre[0] - ref[0]) > TOL_X || Math.abs(lu.encre[1] - ref[1]) > TOL_X)
-            fautes.push(
-              `${q} : B · encre ${lu.encre.map((v) => v.toFixed(1)).join(' × ')} ≠ le X de PromiLate ${String(TAILLE_X)} px ${ref.map((v) => v.toFixed(1)).join(' × ')}`,
-            );
-          // D · la zone de toucher
-          const [cx, cy] = lu.centre;
-          if (w < 44 || h < 44) fautes.push(`${q} : D · zone ${w.toFixed(0)} × ${h.toFixed(0)} (≥ 44 × 44)`);
-          if (Math.abs(l + w / 2 - cx) > 1.5 || Math.abs(t + h / 2 - cy) > 1.5)
-            fautes.push(`${q} : D · zone décentrée de l'encre`);
-          const prise = (await pg.evaluate(
-            ([i, cx, cy]) => {
-              const e = document.querySelector(`[data-croix="${String(i)}"]`)!;
-              return [
-                [-20, -20],
-                [20, -20],
-                [-20, 20],
-                [20, 20],
-              ].every(([dx, dy]) => {
-                const h = document.elementFromPoint(cx! + dx!, cy! + dy!);
-                return !!h && (h === e || e.contains(h));
-              });
-            },
-            [x.i, cx, cy],
-          )) as boolean;
-          if (!prise) fautes.push(`${q} : D · le doigt ne la prend pas à ± 20 pt du centre`);
+          await E.fermer();
         }
-        await E.fermer();
-      }
-  expect(fautes).toEqual([]);
-});
+    expect(fautes).toEqual([]);
+  },
+);
 
 // ───────────────────────────────────────────────────────── redteam_vide, redteam_enchaine ──
 

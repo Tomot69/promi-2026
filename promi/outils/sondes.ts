@@ -125,9 +125,15 @@ for (const s of choix) {
   const t0 = Date.now();
   const r = await rejoue(s);
   const aucun = /No tests found|0 passed/.test(r.sortie) && !/failed/.test(r.sortie);
-  const prise = !r.horsTemps && r.status !== 0 && !aucun;
+  // une sonde n'est PRISE que si son test a tourné et rougi (« 1 failed ») : sur la CI du 18 déc. (19474fe), après cinq HORS-TEMPS, toutes
+  // les sondes de la part 3 étaient « prises » en 5 s au lieu de 48 à 67 — leur test n'avait pas tourné. Une sortie sans test rougi est NON
+  // JUGÉE, et ses dernières lignes sont écrites (la cause se lit dans le journal)
+  const rougi = /\b\d+ failed\b/.test(r.sortie);
+  const nonJugee = !r.horsTemps && r.status !== 0 && !aucun && !rougi;
+  const prise = !r.horsTemps && r.status !== 0 && !aucun && rougi;
   if (!prise) ratees++;
-  const etat = r.horsTemps ? 'HORS-TEMPS' : prise ? 'PRISE ' : 'RATÉE ';
+  const etat = r.horsTemps ? 'HORS-TEMPS' : nonJugee ? 'NON JUGÉE' : prise ? 'PRISE ' : 'RATÉE ';
+  if (nonJugee) console.log(r.sortie.trim().split('\n').slice(-12).join('\n'));
   const borneTxt = r.horsTemps
     ? `  (arrêtée à ${String(borne(s))} s : 3 × ${String(duree(s))} s prévues, 15 min au plus)`
     : '';

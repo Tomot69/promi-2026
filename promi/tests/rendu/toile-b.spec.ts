@@ -1433,14 +1433,14 @@ test("la barre (C-106) : cinquante touchers sur ce qu'on voit de chaque entrée 
 /** le passage en flaques du symbole : chaque canevas `.passage-flaques` posé dans #accRecadre, son heure d'arrivée et de départ (dans la
  *  page), et, à chaque image de l'horloge, la part de ses pixels peints */
 const SUIVI_PASSAGE = `(() => { const r = document.getElementById('accRecadre'); const P = window.__pass = [];
-  new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.classList && n.classList.contains('passage-flaques')) P.push({ cv: n, mode: r.classList.contains('cache') && r.classList.contains('vu') ? (window.__etatRc ? window.__etatRc() : '?') : '?', t0: performance.now(), t1: null, parts: [] });
+  new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.classList && n.classList.contains('passage-flaques')) P.push({ cv: n, mode: r.classList.contains('cache') && r.classList.contains('vu') ? (window.__etatRc ? window.__etatRc() : '?') : '?', t0: performance.now(), t1: null, parts: [], ts: [] });
     for (const n of m.removedNodes) for (const p of P) if (p.cv === n && p.t1 == null) p.t1 = performance.now(); } }).observe(r, { childList: true });
-  const h = window.__promi.horloge; const b = () => { for (const p of P) if (p.t1 == null && p.cv.width) { try { const d = p.cv.getContext('2d').getImageData(0, 0, p.cv.width, p.cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++; p.parts.push(n); } catch (e) {} } h.image(b); }; h.image(b);
+  const h = window.__promi.horloge; const b = () => { for (const p of P) if (p.t1 == null && p.cv.width) { try { const d = p.cv.getContext('2d').getImageData(0, 0, p.cv.width, p.cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++; p.parts.push(n); p.ts.push(Math.round(performance.now() - p.t0)); } catch (e) {} } h.image(b); }; h.image(b);
   window.__etatRc = () => window.__promi.accueil().etatRecadre().etat; })()`;
-type Passage = { mode: string; t0: number; t1: number | null; parts: number[] };
+type Passage = { mode: string; t0: number; t1: number | null; parts: number[]; ts: number[] };
 const lirePassages = async (page: Page): Promise<Passage[]> =>
   (await page.evaluate(
-    'window.__pass.map((p) => ({ mode: p.mode, t0: p.t0, t1: p.t1, parts: p.parts }))',
+    'window.__pass.map((p) => ({ mode: p.mode, t0: p.t0, t1: p.t1, parts: p.parts, ts: p.ts }))',
   )) as Passage[];
 async function glisseVue(page: Page, de: [number, number], vers: [number, number]): Promise<void> {
   await page.mouse.move(de[0], de[1]);
@@ -1492,101 +1492,105 @@ async function encreRecadre(
   return { b: { x0: zb.x + x0 / k, y0: zb.y + y0 / k, x1: zb.x + (x1 + 1) / k, y1: zb.y + (y1 + 1) / k }, encre };
 }
 
+// C-401 (18 déc. 2026) : rouge puis vert sur la CI (18dfe82, sombre : « parts [996,996,996] », aucune image à mi-passage) — en quarantaine
+// déclarée (@dette) ; le relevé dit maintenant l'heure de chaque image du passage (la cause se lira à la prochaine CI)
 for (const th of ['clair', 'sombre'] as const)
-  test(`le symbole « recadrer » (C-188), ${th} : il naît et part en flaques, 22 pt d'encre seule à l'encre du mode, sur la marge, une zone de 44 pt`, async ({
-    browser,
-  }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
-    const page = await ctx.newPage();
-    await ouvrir(page, { ...etatBanc(10), promi_theme: th === 'clair' ? 'light' : 'dark' });
-    await page.evaluate(SUIVI_PASSAGE);
-    if (sonde('recadre-rond'))
-      // la version d'avant C-188 : un rond plein sous le symbole
-      await page.addStyleTag({ content: '#accRecadre{background:#7A4E35!important;border-radius:50%!important}' });
-    // A · au repos, rien
-    expect(
-      await page.evaluate("document.getElementById('accRecadre').classList.contains('vu')"),
-      'A · au repos, rien',
-    ).toBe(false);
-    // B · un glissé : il naît par un passage en flaques (« couvre »), puis le symbole est là, net
-    await glisseVue(page, [200, 420], [150, 390]);
-    await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, { timeout: 15000 });
-    const nait = (await lirePassages(page))[0];
-    expect(nait, 'B · il naît par un passage en flaques').toBeTruthy();
-    expect(nait!.t1, 'B · le passage est fini, le symbole est là').not.toBeNull();
-    if (calme())
+  test(
+    `le symbole « recadrer » (C-188), ${th} : il naît et part en flaques, 22 pt d'encre seule à l'encre du mode, sur la marge, une zone de 44 pt`,
+    { tag: '@dette' },
+    async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+      const page = await ctx.newPage();
+      await ouvrir(page, { ...etatBanc(10), promi_theme: th === 'clair' ? 'light' : 'dark' });
+      await page.evaluate(SUIVI_PASSAGE);
+      if (sonde('recadre-rond'))
+        // la version d'avant C-188 : un rond plein sous le symbole
+        await page.addStyleTag({ content: '#accRecadre{background:#7A4E35!important;border-radius:50%!important}' });
+      // A · au repos, rien
       expect(
-        Math.abs(nait!.t1! - nait!.t0 - 300),
-        `B · le passage dure 300 ms (± 60) : ${String(Math.round(nait!.t1! - nait!.t0))} ms`,
-      ).toBeLessThanOrEqual(60);
-    else nonJuge('B · la durée du passage (300 ms) — machine chargée ou hors du Mac');
-    // C · le symbole lu sur l'IMAGE
-    const { b: bb, encre } = await encreRecadre(page);
-    expect(bb, "C · le symbole est à l'image").not.toBeNull();
-    const b = bb!;
-    const ENCRE = th === 'clair' ? [32, 25, 8] : [247, 240, 222]; // #201908 · #F7F0DE (C-188 : « à l'encre du mode »)
-    expect(
-      { large: b.x1 - b.x0 >= 20 && b.x1 - b.x0 <= 24, haut: b.y1 - b.y0 >= 20 && b.y1 - b.y0 <= 24 },
-      `C · l'encre fait 20 à 24 pt (${(b.x1 - b.x0).toFixed(1)} × ${(b.y1 - b.y0).toFixed(1)})`,
-    ).toEqual({ large: true, haut: true });
-    // (son bas à 12 pt de la barre : le test suivant, rouge — un défaut de la vraie app)
-    expect(
-      Math.abs(390 - b.x1 - 24),
-      `C · son bord droit à 24 pt du bord (± 1,5 : ${(390 - b.x1).toFixed(1)})`,
-    ).toBeLessThanOrEqual(1.5);
-    expect(
-      Math.max(...ENCRE.map((v, i) => Math.abs(v - encre[i]!))),
-      `C · à l'encre du mode (${JSON.stringify(encre)})`,
-    ).toBeLessThanOrEqual(6);
-    // D · la zone de 44 pt : ses quatre coins (à 3 pt du bord) recadrent
-    const coins: string[] = [];
-    for (const [fx, fy] of [
-      [3, 3],
-      [41, 3],
-      [3, 41],
-      [41, 41],
-    ] as const) {
-      if (!(await page.evaluate("document.getElementById('accRecadre').classList.contains('vu')"))) {
-        await glisseVue(page, [200, 420], [150 + fx, 390]);
-        await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, {
+        await page.evaluate("document.getElementById('accRecadre').classList.contains('vu')"),
+        'A · au repos, rien',
+      ).toBe(false);
+      // B · un glissé : il naît par un passage en flaques (« couvre »), puis le symbole est là, net
+      await glisseVue(page, [200, 420], [150, 390]);
+      await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, { timeout: 15000 });
+      const nait = (await lirePassages(page))[0];
+      expect(nait, 'B · il naît par un passage en flaques').toBeTruthy();
+      expect(nait!.t1, 'B · le passage est fini, le symbole est là').not.toBeNull();
+      if (calme())
+        expect(
+          Math.abs(nait!.t1! - nait!.t0 - 300),
+          `B · le passage dure 300 ms (± 60) : ${String(Math.round(nait!.t1! - nait!.t0))} ms`,
+        ).toBeLessThanOrEqual(60);
+      else nonJuge('B · la durée du passage (300 ms) — machine chargée ou hors du Mac');
+      // C · le symbole lu sur l'IMAGE
+      const { b: bb, encre } = await encreRecadre(page);
+      expect(bb, "C · le symbole est à l'image").not.toBeNull();
+      const b = bb!;
+      const ENCRE = th === 'clair' ? [32, 25, 8] : [247, 240, 222]; // #201908 · #F7F0DE (C-188 : « à l'encre du mode »)
+      expect(
+        { large: b.x1 - b.x0 >= 20 && b.x1 - b.x0 <= 24, haut: b.y1 - b.y0 >= 20 && b.y1 - b.y0 <= 24 },
+        `C · l'encre fait 20 à 24 pt (${(b.x1 - b.x0).toFixed(1)} × ${(b.y1 - b.y0).toFixed(1)})`,
+      ).toEqual({ large: true, haut: true });
+      // (son bas à 12 pt de la barre : le test suivant, rouge — un défaut de la vraie app)
+      expect(
+        Math.abs(390 - b.x1 - 24),
+        `C · son bord droit à 24 pt du bord (± 1,5 : ${(390 - b.x1).toFixed(1)})`,
+      ).toBeLessThanOrEqual(1.5);
+      expect(
+        Math.max(...ENCRE.map((v, i) => Math.abs(v - encre[i]!))),
+        `C · à l'encre du mode (${JSON.stringify(encre)})`,
+      ).toBeLessThanOrEqual(6);
+      // D · la zone de 44 pt : ses quatre coins (à 3 pt du bord) recadrent
+      const coins: string[] = [];
+      for (const [fx, fy] of [
+        [3, 3],
+        [41, 3],
+        [3, 41],
+        [41, 41],
+      ] as const) {
+        if (!(await page.evaluate("document.getElementById('accRecadre').classList.contains('vu')"))) {
+          await glisseVue(page, [200, 420], [150 + fx, 390]);
+          await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, {
+            timeout: 15000,
+          });
+        }
+        const q = (await page.evaluate(
+          "(() => { const q = document.getElementById('accRecadre').getBoundingClientRect(); return [q.left, q.top, q.width]; })()",
+        )) as number[];
+        expect(q[2], 'D · une zone de 44 pt').toBe(44);
+        await page.mouse.click(q[0]! + fx, q[1]! + fy);
+        await page.waitForTimeout(300);
+        if (await page.evaluate('window.__promi.facade.vueALaMain()')) coins.push(`(${String(fx)}, ${String(fy)})`);
+        await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'absent'", undefined, {
           timeout: 15000,
         });
       }
-      const q = (await page.evaluate(
-        "(() => { const q = document.getElementById('accRecadre').getBoundingClientRect(); return [q.left, q.top, q.width]; })()",
-      )) as number[];
-      expect(q[2], 'D · une zone de 44 pt').toBe(44);
-      await page.mouse.click(q[0]! + fx, q[1]! + fy);
-      await page.waitForTimeout(300);
-      if (await page.evaluate('window.__promi.facade.vueALaMain()')) coins.push(`(${String(fx)}, ${String(fy)})`);
+      expect(coins, 'D · les quatre coins de la zone recadrent').toEqual([]);
+      // E · 4 s sans toucher : il PART par un passage en flaques (« ouvre »), jamais d'un coup — on lit la part peinte de son canevas à chaque image
+      await glisseVue(page, [200, 420], [250, 470]);
+      await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, { timeout: 15000 });
+      const n0 = (await lirePassages(page)).length;
       await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'absent'", undefined, {
-        timeout: 15000,
+        timeout: 120000,
       });
-    }
-    expect(coins, 'D · les quatre coins de la zone recadrent').toEqual([]);
-    // E · 4 s sans toucher : il PART par un passage en flaques (« ouvre »), jamais d'un coup — on lit la part peinte de son canevas à chaque image
-    await glisseVue(page, [200, 420], [250, 470]);
-    await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'la'", undefined, { timeout: 15000 });
-    const n0 = (await lirePassages(page)).length;
-    await page.waitForFunction("window.__promi.accueil().etatRecadre().etat === 'absent'", undefined, {
-      timeout: 120000,
-    });
-    const part = (await lirePassages(page)).slice(n0).at(-1);
-    expect(part, 'E · il part par un passage en flaques').toBeTruthy();
-    const pl = part!.parts.filter((n) => n > 0);
-    const max = Math.max(0, ...part!.parts);
-    if (part!.parts.length >= 3) {
-      expect(max, 'E · le passage peint le symbole').toBeGreaterThan(0);
-      expect(
-        pl.some((n) => n > 0.05 * max && n < 0.95 * max) || part!.parts.some((n) => n === 0),
-        `E · à mi-passage, il en reste une partie (parts ${JSON.stringify(part!.parts)})`,
-      ).toBe(true);
-    } else
-      nonJuge(
-        `E · « jamais d'un coup » : ${String(part!.parts.length)} image(s) pendant le passage (une image toutes les 0,7 s hors du Mac)`,
-      );
-    await ctx.close();
-  });
+      const part = (await lirePassages(page)).slice(n0).at(-1);
+      expect(part, 'E · il part par un passage en flaques').toBeTruthy();
+      const pl = part!.parts.filter((n) => n > 0);
+      const max = Math.max(0, ...part!.parts);
+      if (part!.parts.length >= 3) {
+        expect(max, 'E · le passage peint le symbole').toBeGreaterThan(0);
+        expect(
+          pl.some((n) => n > 0.05 * max && n < 0.95 * max) || part!.parts.some((n) => n === 0),
+          `E · à mi-passage, il en reste une partie (parts ${JSON.stringify(part!.parts)}, lues à ${JSON.stringify(part!.ts)} ms du début, retiré à ${String(Math.round((part!.t1 ?? 0) - part!.t0))} ms)`,
+        ).toBe(true);
+      } else
+        nonJuge(
+          `E · « jamais d'un coup » : ${String(part!.parts.length)} image(s) pendant le passage (une image toutes les 0,7 s hors du Mac)`,
+        );
+      await ctx.close();
+    },
+  );
 
 test('le symbole « recadrer » (C-188) : le bas de son encre est à 12 pt au-dessus de la barre (± 1,5)', async ({
   browser,

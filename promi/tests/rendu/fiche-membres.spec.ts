@@ -251,54 +251,59 @@ for (const [w, h] of [
       expect(await plus(page), 'immobile').toEqual(c);
     });
 
-test('D3 : une personne ajoutée puis retirée, le + change de taille et de place d’un seul mouvement, sans saut, même interrompu', async ({
-  page,
-}) => {
-  test.setTimeout(180000);
-  const id = (await seul(page, 'Promi', { ...stockageFiches(true), promi_prenom: 'Tom' } as Ls))!;
-  await ouvrir(page, 'Promi', id);
-  // la sonde : le « + » posé d'un coup
-  if (sonde('plus-saute')) await page.emulateMedia({ reducedMotion: 'reduce' });
-  const a = await plus(page);
-  await toucher(page, '.fi-plus-membres');
-  await page.waitForTimeout(1200);
-  await changer(page, 'Promi', id, ['Rachel']);
-  await page.waitForTimeout(200);
-  await toucher(page, BARRE);
-  const L = await page.evaluate(
-    async ([M]) => {
-      const R: Array<{ t: number; x: number; s: number }> = [];
-      const b = document.querySelector<HTMLElement>('.fi-plus-membres svg')!;
-      const t0 = performance.now();
-      let fait = false;
-      while (performance.now() - t0 < 2600) {
-        await new Promise((s) => requestAnimationFrame(s));
-        const r = b.getBoundingClientRect();
-        R.push({ t: performance.now(), x: r.left, s: r.height });
-        // interrompu : à mi-course, la personne est retirée (la fiche se repose)
-        const bouge = R.filter((q, i) => i && Math.abs(q.x - R[i - 1]!.x) > 0.05).length;
-        if (!fait && bouge >= 4) {
-          fait = true;
-          eval(M!);
+// C-399 (18 déc. 2026, chef de chantier : « un rouge qui passe au rejeu est un défaut ») : rouge puis vert sur la CI (c7fcb53, 18dfe82) —
+// une image de 22 ms où le + a bougé de 20,7 pt pour 16,0 admis. Cause probable, non prouvée : l'heure lue par le relevé (l'image de
+// l'horloge) et l'heure de la transition CSS ne coïncident pas quand la machine saute une image. En quarantaine déclarée (@dette).
+test(
+  'D3 : une personne ajoutée puis retirée, le + change de taille et de place d’un seul mouvement, sans saut, même interrompu',
+  { tag: '@dette' },
+  async ({ page }) => {
+    test.setTimeout(180000);
+    const id = (await seul(page, 'Promi', { ...stockageFiches(true), promi_prenom: 'Tom' } as Ls))!;
+    await ouvrir(page, 'Promi', id);
+    // la sonde : le « + » posé d'un coup
+    if (sonde('plus-saute')) await page.emulateMedia({ reducedMotion: 'reduce' });
+    const a = await plus(page);
+    await toucher(page, '.fi-plus-membres');
+    await page.waitForTimeout(1200);
+    await changer(page, 'Promi', id, ['Rachel']);
+    await page.waitForTimeout(200);
+    await toucher(page, BARRE);
+    const L = await page.evaluate(
+      async ([M]) => {
+        const R: Array<{ t: number; x: number; s: number }> = [];
+        const b = document.querySelector<HTMLElement>('.fi-plus-membres svg')!;
+        const t0 = performance.now();
+        let fait = false;
+        while (performance.now() - t0 < 2600) {
+          await new Promise((s) => requestAnimationFrame(s));
+          const r = b.getBoundingClientRect();
+          R.push({ t: performance.now(), x: r.left, s: r.height });
+          // interrompu : à mi-course, la personne est retirée (la fiche se repose)
+          const bouge = R.filter((q, i) => i && Math.abs(q.x - R[i - 1]!.x) > 0.05).length;
+          if (!fait && bouge >= 4) {
+            fait = true;
+            eval(M!);
+          }
         }
-      }
-      return R;
-    },
-    [`${P_}.magasin.peaufiner(${id},{qui:[]},Date.now())`],
-  );
-  expect(
-    L.filter((q, i) => i && Math.abs(q.s - L[i - 1]!.s) > 0.02).length,
-    'il change de taille en plusieurs images',
-  ).toBeGreaterThan(3);
-  // un saut : plus vite que la pointe de la courbe (deux fois la vitesse moyenne) sur l'écart parcouru, à la durée de l'image près
-  // (la course entière, de « Toi » à un petit disque : 66 pt et plus — interrompue, le relevé n'en voit qu'une part)
-  const course = Math.max(66, Math.max(...L.map((q) => q.x)) - Math.min(...L.map((q) => q.x)));
-  for (let i = 1; i < L.length; i++) {
-    const dt = L[i]!.t - L[i - 1]!.t;
-    const max = (course * 2 * 1.15 * Math.max(dt, 16.7) * 1.6) / 360 + 1;
-    expect(Math.abs(L[i]!.x - L[i - 1]!.x), `image ${String(i)} (${dt.toFixed(0)} ms)`).toBeLessThan(max);
-  }
-  await page.waitForTimeout(900);
-  const c = await plus(page);
-  for (const q of ['x', 'cy', 's', 'z'] as const) expect(Math.abs(c[q] - a[q]), `revenu : ${q}`).toBeLessThan(0.3);
-});
+        return R;
+      },
+      [`${P_}.magasin.peaufiner(${id},{qui:[]},Date.now())`],
+    );
+    expect(
+      L.filter((q, i) => i && Math.abs(q.s - L[i - 1]!.s) > 0.02).length,
+      'il change de taille en plusieurs images',
+    ).toBeGreaterThan(3);
+    // un saut : plus vite que la pointe de la courbe (deux fois la vitesse moyenne) sur l'écart parcouru, à la durée de l'image près
+    // (la course entière, de « Toi » à un petit disque : 66 pt et plus — interrompue, le relevé n'en voit qu'une part)
+    const course = Math.max(66, Math.max(...L.map((q) => q.x)) - Math.min(...L.map((q) => q.x)));
+    for (let i = 1; i < L.length; i++) {
+      const dt = L[i]!.t - L[i - 1]!.t;
+      const max = (course * 2 * 1.15 * Math.max(dt, 16.7) * 1.6) / 360 + 1;
+      expect(Math.abs(L[i]!.x - L[i - 1]!.x), `image ${String(i)} (${dt.toFixed(0)} ms)`).toBeLessThan(max);
+    }
+    await page.waitForTimeout(900);
+    const c = await plus(page);
+    for (const q of ['x', 'cy', 's', 'z'] as const) expect(Math.abs(c[q] - a[q]), `revenu : ${q}`).toBeLessThan(0.3);
+  },
+);
