@@ -5769,6 +5769,11 @@ les affirmations non vérifiées.
 
 ## 11. Dégradation adaptative — note de portage (Tom, 30 sept. 2026 — rien à implémenter)
 
+> **⚑ LA CIBLE DE LA VERSION 1 EST iOS 17.0 (chef de chantier, 19 déc. 2026, C-415).** Raison : iOS 26 est la cible du texte ci-dessous, mais
+> Capacitor écrit `Package.swift` sous `swift-tools-version: 5.9`, qui ne connaît pas iOS 26 (la construction casse à chaque synchronisation) ; iOS 17
+> est la plus haute cible qu'il sache écrire. Elle garde le plancher de 375 pt (l'iPhone SE de 2e génération) et élargit les appareils (XS, XR, 11).
+> **Elle se relève d'une ligne** (`IPHONEOS_DEPLOYMENT_TARGET`) quand les outils Swift de Capacitor suivront. Tous les iPhone d'iOS 17 ont WebGL 2.
+
 Dégradation adaptative — principe, à étalonner. Raison : iOS 26 fixe le plancher système à l'iPhone 11. Promi n'ajoute aucun plancher : l'app tourne sur tout appareil supporté et sa qualité s'adapte, pour que personne ne soit exclu et que personne ne subisse une Toile qui saccade. Ce qui fait tenir une parole ne se négocie jamais. Seul l'ornement se dégrade, du moins visible au plus visible.
 Ne se dégrade jamais : le geste (tous les coalescedTouches traités, le trait rendu dans la trame du toucher, en pleine résolution) · les couleurs (hex exacts, aucune quantification) · la lisibilité (texte natif, contrastes, tailles, Dynamic Type) · la composition de la Toile (toutes les dalles présentes, positions identiques) · VoiceOver.
 Peut se dégrader : le nombre de dalles animées, les transitions de navigation, la complexité des mondes, la densité de la Pelote (le régulateur actuel, de 110 000 à 75 000 poils, en est le modèle). L'ordre, les paliers et les seuils seront fixés par mesure Instruments sur appareil, au premier lot Toile du portage. Aucun chiffre n'est décidé à ce jour : n'en invente pas, n'en implémente pas.

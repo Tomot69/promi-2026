@@ -253,10 +253,11 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   pourquoi), et son test juge le texte juste, jamais celui du prototype. Ce qui n'est pas évident (un comportement qui pourrait être voulu) se
   demande à Tom d'abord : la règle ne sert pas à corriger le prototype à sa place.
 
-## g decies) La version 1 : iOS 26, plancher 375 pt ; la porte d'installation (chef de chantier, 18 déc. 2026)
+## g decies) La version 1 : iOS 17, plancher 375 pt ; la porte d'installation (chef de chantier, 18 déc. 2026)
 
-- **La cible est iOS 26.0** (CLAUDE.md §11) : iPhone 11 et suivants, iPhone SE de 2e et 3e génération. **Le plancher de largeur est 375 pt**
-  (l'iPhone SE, 375 × 667) ; 320, 330 et 360 ne sont pas jugés pour la version 1 (C-398, C-410).
+- **La cible est iOS 17.0** (C-415, 19 déc. 2026 ; iOS 26 d'abord, mais l'outil de Capacitor ne sait pas l'écrire) : iPhone XS, XR, 11 et suivants,
+  iPhone SE de 2e et 3e génération. **Le plancher de largeur est 375 pt** (l'iPhone SE, 375 × 667) ; 320, 330 et 360 ne sont pas jugés pour la
+  version 1 (C-398, C-410). Elle se relève d'une ligne quand les outils Swift suivront (CLAUDE.md §11).
 - **⚑ LA PORTE D'INSTALLATION (remplace C-391) : la porte rapide VERTE sur le commit exact + la CI Linux VERTE sur le même commit. Rien d'autre.**
   La CI de GitHub n'a AUCUNE part macOS : ses machines manquaient (des parts jamais servies) et, plus lentes, elles faisaient naître des instables ;
   le pixel, les gestes au doigt et « enchaîner deux écrans » sont jugés par la porte rapide, sur le Mac, dans le vrai WebKit. Aucune machine de
