@@ -61,7 +61,23 @@ test('lot 8, gestes : les Réglages — les pages des rangées, Soutenir, Ma Par
       });
     for (const [carte, page, h3] of pages) {
       await pg.evaluate((i) => document.getElementById(i)!.scrollIntoView({ block: 'center' }), carte);
-      await pg.waitForTimeout(250);
+      // la rangée POSÉE avant le doigt (CI de 3d40724 : « Politique » touchée, « Conditions » ouverte — les Réglages rendent leur défilement
+      // d'avant après la fermeture d'une page, la règle du retour exact ; s'il arrivait après le scrollIntoView, le doigt calculé tombait sur la
+      // rangée du dessus) : même place deux lectures de suite à 250 ms, et le point touché est bien elle (8 s au plus)
+      await pg.waitForFunction(
+        (i) => {
+          const e = document.getElementById(i)!;
+          const r = e.getBoundingClientRect();
+          const w = window as unknown as { __posee?: Record<string, string> };
+          const k = `${r.top.toFixed(1)}/${r.left.toFixed(1)}`;
+          const avant = (w.__posee ??= {})[i];
+          w.__posee[i] = k;
+          const sous = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return avant === k && !!sous && e.contains(sous) && r.top > 0 && r.bottom < innerHeight;
+        },
+        carte,
+        { timeout: 8000, polling: 250 },
+      );
       await tap(pg, `#${carte}`);
       await attendre(pg, `!!document.querySelector('#${page}.couvre')`);
       expect(await ouverts(pg), `la rangée ${carte} ouvre ${page}`).toEqual(['settingsScreen', page]);
