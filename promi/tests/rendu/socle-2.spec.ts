@@ -1206,7 +1206,16 @@ for (const quart of [0, 1, 2, 3, 4, 5, 6, 7] as const)
         expect(await retourAccueil(E.page), "retour à l'accueil").toBe(true);
         await b.ouvrir(E.page);
         await E.page.waitForTimeout(1000);
-        const e = (await E.page.evaluate(EMPREINTE)) as Empreinte;
+        // C-407 (CI de 1754d3d) : l'empreinte prise 1 s après l'ouverture, quelle que soit la machine — sur la CI le canevas de la fiche de Rachel
+        // n'avait encore que 142 points peints sur 200 (« PAS PEINT »), au Mac jamais. Tant que la SEULE différence est un canevas pas encore
+        // peint, on relit (toutes les 500 ms, 4 s au plus) : un canevas qui ne se peint jamais reste pris, comme tout le reste
+        let e = (await E.page.evaluate(EMPREINTE)) as Empreinte;
+        for (let k = 0; k < 8; k++) {
+          const d = comparerEmpreintes(ref[`sombre · ${b.nom}`]!, e);
+          if (!d.length || !d.every((f) => f.includes('PAS PEINT'))) break;
+          await E.page.waitForTimeout(500);
+          e = (await E.page.evaluate(EMPREINTE)) as Empreinte;
+        }
         for (const f of comparerEmpreintes(ref[`sombre · ${b.nom}`]!, e)) fautes.push(`${a.nom} → ${b.nom} : ${f}`);
         expect(E.erreurs).toEqual([]);
         await E.fermer();
