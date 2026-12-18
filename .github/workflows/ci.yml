@@ -70,7 +70,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/16 --grep-invert "banc_rendu porté|@dette|@duree|$(node outils/parts-linux.ts --titres)"
+        run: npx playwright test --shard=${{ matrix.part }}/16 --grep-invert "banc_rendu porté|@dette|@duree|redteam_enchaine|$(node outils/parts-linux.ts --titres)"
         working-directory: promi
         env: { CI: '1', PROMI_PART: mac }   # la CI séparée (18 déc. 2026) : les tests sans image tournent sous Linux (job « logique »)
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
@@ -84,7 +84,7 @@ jobs:
       matrix: { part: [1, 2, 3, 4] }
     # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
     # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
-    runs-on: ubuntu-24.04   # 18 déc. 2026 : des classes et des nœuds, aucune image — sous Linux
+    runs-on: macos-15   # essayé sous Linux (CI de 4e53117) : des canevas « pas peints » et le nom du monde du Studio absent sous le WebKit de Linux — rendu à macOS
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -104,8 +104,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ hashFiles('promi/package-lock.json') }}
-      - run: npx playwright install --with-deps webkit
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
+      - run: npx playwright install webkit
         working-directory: promi
       - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
         run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
@@ -157,7 +157,7 @@ jobs:
       - run: npm run construire
         working-directory: promi
       - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: if [ "${{ matrix.part }}" = 4 ]; then npx playwright test tests/rendu/socle-1.spec.ts tests/rendu/socle-2.spec.ts --grep "$(node outils/parts-linux.ts --titres | sed 's/redteam_enchaine|//')" --grep-invert "@dette|@duree"; else npx playwright test $(node outils/parts-linux.ts --fichiers) --grep-invert "@dette|@duree" --shard=${{ matrix.part }}/3; fi
+        run: if [ "${{ matrix.part }}" = 4 ]; then npx playwright test tests/rendu/socle-1.spec.ts tests/rendu/socle-2.spec.ts --grep "$(node outils/parts-linux.ts --titres)" --grep-invert "@dette|@duree"; else npx playwright test $(node outils/parts-linux.ts --fichiers) --grep-invert "@dette|@duree" --shard=${{ matrix.part }}/3; fi
         working-directory: promi
         env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause

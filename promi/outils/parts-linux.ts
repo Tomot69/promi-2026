@@ -6,34 +6,29 @@
  *   node outils/parts-linux.ts --titres     l'expression des tests pris dans les fichiers mêlés (le socle) et d'« enchaîner »
  * Un fichier n'entre ici que s'il ne lit aucun pixel (ni capture, ni getImageData, ni comparaison au prototype) — vérifié à la main au lot 8c.
  */
+// (la première passe sous Linux, CI de 4e53117 : six fichiers de gestes au doigt rouges sous Linux, verts sur macOS — rendus à macOS :
+// cercle-mot, cercle-peaufiner, creation, fiche-membres, fiche-peaufiner-juges, pelote-places)
 export const FICHIERS_LINUX = [
   'cercle-recents.spec.ts',
   'chauffe.spec.ts',
-  'pelote-places.spec.ts',
   'presentation.spec.ts',
   'socle.spec.ts',
   'tailles.spec.ts',
   'entrees.spec.ts',
   'page-plus-2c.spec.ts',
   'cercle-depliee.spec.ts',
-  'fiche-membres.spec.ts',
   'aura-aide-tot.spec.ts',
-  'cercle-peaufiner.spec.ts',
   'demarrage.spec.ts',
-  'fiche-peaufiner-juges.spec.ts',
   'lot8-gestes.spec.ts',
-  'creation.spec.ts',
   'cercle-disques.spec.ts',
   'langage.spec.ts',
   'fiche-noms.spec.ts',
   'listes-a3.spec.ts',
   'cercle-ligne.spec.ts',
-  'cercle-mot.spec.ts',
   'aura-avance.spec.ts',
   'peaufiner-tiroir.spec.ts',
 ];
 export const TITRES_LINUX = [
-  'redteam_enchaine',
   'volume : l’exception de l’Aura est bornée',
   'volume : aucun halo, ombre floue ni dégradé dans les sources',
   'les jetons font autorité',
