@@ -7,7 +7,7 @@
  * Un fichier n'entre ici que s'il ne lit aucun pixel (ni capture, ni getImageData, ni comparaison au prototype) — vérifié à la main au lot 8c.
  */
 // (la première passe sous Linux, CI de 4e53117 : six fichiers de gestes au doigt rouges sous Linux, verts sur macOS — rendus à macOS :
-// cercle-mot, cercle-peaufiner, creation, fiche-membres, fiche-peaufiner-juges, pelote-places ; puis cercle-depliee, CI de 6f6edc5)
+// cercle-mot, cercle-peaufiner, creation, fiche-membres, fiche-peaufiner-juges, pelote-places ; puis cercle-depliee, CI de 6f6edc5 ; langage, CI de e7c71bd — tous dans la porte rapide)
 export const FICHIERS_LINUX = [
   'cercle-recents.spec.ts',
   'chauffe.spec.ts',
@@ -20,7 +20,6 @@ export const FICHIERS_LINUX = [
   'demarrage.spec.ts',
   'lot8-gestes.spec.ts',
   'cercle-disques.spec.ts',
-  'langage.spec.ts',
   'fiche-noms.spec.ts',
   'listes-a3.spec.ts',
   'cercle-ligne.spec.ts',
