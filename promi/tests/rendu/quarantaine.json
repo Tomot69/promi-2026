@@ -1,0 +1,32 @@
+[
+  {
+    "numero": "C-378",
+    "test": "la phrase de la page + change de place par un seul mouvement continu",
+    "cause": "non prouvée : toute la phrase saute de 3 à 5 pt en une image, à la validation (le départ du mouvement du clavier, Q598) et au retour de l'exemple ; rouge 1 à 5 fois sur 6 au Mac, vert sur la CI",
+    "date": "2026-12-16"
+  },
+  {
+    "numero": "C-399",
+    "test": "D3 : une personne ajoutée puis retirée, le + change de taille et de place",
+    "cause": "probable, non prouvée : l'heure du relevé (l'image de l'horloge) et celle de la transition CSS divergent quand la machine saute une image (20,7 pt en 22 ms pour 16,0 admis)",
+    "date": "2026-12-18"
+  },
+  {
+    "numero": "C-400",
+    "test": "l’écran Partager, comme le prototype, les trois sujets",
+    "cause": "le X du PROTOTYPE, reposé par sa veille de 400 ms (lot-V157-CROIX), capturé avant qu'elle ne le repose, un pixel plus bas",
+    "date": "2026-12-18"
+  },
+  {
+    "numero": "C-401",
+    "test": "le symbole « recadrer » (C-188), ",
+    "cause": "non départagée : les images lues tombées avant la naissance des flaques puis une image longue, ou le relevé qui manque la dernière image peinte — l'heure de chaque image est maintenant relevée",
+    "date": "2026-12-18"
+  },
+  {
+    "numero": "C-402",
+    "test": "× FERMER est un seul X",
+    "cause": "non nommée : rouge puis vert sur deux CI, message perdu (la part coupée à 60 min), vert 2 fois sur 2 au Mac",
+    "date": "2026-12-18"
+  }
+]

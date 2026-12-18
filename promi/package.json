@@ -23,7 +23,7 @@
     "ios:bac": "BAC=1 APPAREIL=1 npm run construire && npx cap sync ios",
     "android": "APPAREIL=1 npm run construire && npx cap sync android",
     "storekit": "node outils/storekit-engendrer.ts",
-    "verifier": "npm run jetons:verifie && npm run types && npm run lint && npm run format:verifie && npm test",
+    "verifier": "npm run jetons:verifie && npm run types && npm run lint && npm run format:verifie && npm test && node outils/quarantaine.ts",
     "embarquer": "node outils/embarquer-etat.ts",
     "sondes": "node outils/sondes.ts",
     "porte": "sh outils/porte.sh",

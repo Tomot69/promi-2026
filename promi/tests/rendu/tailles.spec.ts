@@ -11,14 +11,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ECRANS_PORTES, pagePlusDeterministe, sonde, stockageFiches, vraieApp } from './aides.ts';
 
+// ⚑ VERSION 1 (chef de chantier, 18 déc. 2026, C-398) : le plancher est 375 pt — la cible est iOS 26 (CLAUDE.md §11), dont le plus étroit
+// des iPhone est l'iPhone SE de 2e génération (375 × 667). 320 × 568 (l'iPhone SE de 1re génération, iOS 15 au plus) et 360 × 800 (aucun
+// iPhone) sortent du périmètre, et leurs écarts datés avec eux.
 const TAILLES = [
-  [320, 568],
   [375, 667],
   [390, 844],
   [393, 852],
   [430, 932],
   [440, 956],
-  [360, 800],
   [412, 915],
 ] as const;
 
@@ -29,56 +30,27 @@ const TAILLES = [
 const ECARTS: Record<string, { date: string; lot: string; tailles: string }> = {
   // lot 8b (17 déc. 2026) — Ma Parole ! est posé aux cotes du prototype (390 × 844) et ne défile pas : sous 390 de large ou 800 de haut, le bas de
   // l'écran (le prix, l'essai, l'option, la mention légale) sort de l'appareil. Mesuré, dit au chef de chantier ; rien n'est réduit.
-  'Ma Parole ! · coupé : b': {
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568',
-  },
   'Ma Parole ! · coupé : div.mp-legal': {
     date: '2026-12-17',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568,360x800,375x667',
-  },
-  'Ma Parole ! · coupé : div.mp-sub': {
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568',
-  },
-  'Ma Parole ! · coupé : i': {
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568',
+    tailles: '375x667',
   },
   'Ma Parole ! · coupé : span': {
     date: '2026-12-17',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568,375x667',
-  },
-  'Ma Parole ! · coupé : span.mp-an': {
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568',
+    tailles: '375x667',
   },
   'Ma Parole ! · coupé : span.mp-go': {
     date: '2026-12-17',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568,375x667',
+    tailles: '375x667',
   },
   'Ma Parole ! · coupé : span.mp-lb': {
     date: '2026-12-17',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '320x568,375x667',
-  },
-  'Ma Parole ! · zone sûre : #mpOption': {
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-    tailles: '360x800',
+    tailles: '375x667',
   },
 
-  'Aura · coupé : #auPartage': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
-  'Aura · coupé : div.au-mot': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
-  'Aura · coupé : h3': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
-  'Aura · coupé : span': { date: '2026-12-03', lot: 'la reprise de l’Aura (C-352)', tailles: '320x568,360x800' },
   'fiche d’un Cercle · chevauchement : #nfAdd / b': {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
@@ -104,28 +76,6 @@ const ECARTS: Record<string, { date: string; lot: string; tailles: string }> = {
     lot: 'la reprise de la fiche (C-352)',
     tailles: '375x667',
   },
-  'fiche d’un Cercle · coupé : #dptQuand': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche d’un Cercle · coupé : #dptQui': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche d’un Cercle · coupé : #dptTitre': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche d’un Cercle · coupé : #nfAdd': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche d’un Cercle · coupé : b': { date: '2026-12-03', lot: 'la reprise de la fiche (C-352)', tailles: '320x568' },
-  'fiche d’un Cercle · coupé : em': { date: '2026-12-03', lot: 'la reprise de la fiche (C-352)', tailles: '320x568' },
   'fiche · chevauchement : #dptQuand / i': {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
@@ -135,52 +85,6 @@ const ECARTS: Record<string, { date: string; lot: string; tailles: string }> = {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
     tailles: '375x667',
-  },
-  'fiche · coupé : #dptQuand': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche · coupé : #dptQui': { date: '2026-12-03', lot: 'la reprise de la fiche (C-352)', tailles: '320x568,360x800' },
-  'fiche · coupé : #dptTitre': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'fiche · coupé : #dptTrace': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: '320x568,360x800',
-  },
-  'page +, chiche · chevauchement : em / span.cbb-lab': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
-  },
-  'page +, chiche · chevauchement : span.ph-m / div.pp-garder': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
-  },
-  'page +, chiche · chevauchement : span.ph-m / span.cbb-lab': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
-  },
-  'page +, nuee · chevauchement : em / span.pc-n': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
-  },
-  'page +, nuee · chevauchement : span.ph-m / span.pc-n': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
-  },
-  'page +, promi · chevauchement : span.ph-m / span.pc-n': {
-    date: '2026-12-03',
-    lot: 'la reprise de la page + (C-352)',
-    tailles: '320x568',
   },
 };
 

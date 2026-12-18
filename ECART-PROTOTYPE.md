@@ -148,6 +148,7 @@ Porté (lot 9) : `ecrans/onboarding/onboarding.ts` (prénom, parole, trait, « P
 | Élément | Où | Ce qu'il fait | Dans l'app | Coût | Moteur |
 |---|---|---|---|---|---|
 | 73 cotes figées 342 / 390 / 844 hors de `src/design/` | recompté aujourd'hui : **73 = le plafond**, dans 28 fichiers — fiche.css 13 ; page-plus.ts 5 ; dessin.css 5 ; facade.ts 4 ; metier/partage.ts 4 ; personne.ts 4 ; mots.ts, fiche.ts, onde.ts, naissance.ts, dessin.ts, aura.css, photo/entier.ts 3 chacun ; flaques/passage.ts, partager.ts 2 ; dix fichiers à 1 | le prototype n'a qu'une taille (390 × 844, réduit) ; l'app doit s'adapter (décision de Tom du 20 nov.) | le test ne fait que borner (le compte ne monte pas) ; rien ne descend depuis T0 | gros | en partie (facade.ts, onde, naissance) — compté « non » |
+| Le lot « toutes tailles » à 375 pt (18 déc., C-398) | `tailles.spec`, écran posé, état réel | **+ 7 défauts réels à 375 × 667**, mesurés écran posé : la fiche 2 (chevauchements `#dptQuand` / `i`, `#dptQuand` / `span.dpd-mot`), la fiche d'un Cercle 5 (`#nfAdd`, `#dpdTog` et la phrase) — **total du lot : 73 cotes + 7 défauts = 80**. Ma Parole ! (842 pt de haut) attend la décision du chef de chantier (C-398). L'Aura et la page + ne débordent qu'à 320 et 360 : hors du périmètre de la version 1, non touchées. | les 7 défauts restent dans les écarts datés de `tailles.spec` | moyen | non |
 
 ## 21. Les défauts moteur reportés (le moteur repris est le même ; « on n'y touche pas d'ici le lot moteur », PLAN-APP l. 459–466)
 

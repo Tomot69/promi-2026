@@ -253,6 +253,15 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   pourquoi), et son test juge le texte juste, jamais celui du prototype. Ce qui n'est pas évident (un comportement qui pourrait être voulu) se
   demande à Tom d'abord : la règle ne sert pas à corriger le prototype à sa place.
 
+## g decies) La version 1 : iOS 26, plancher 375 pt ; la CI séparée (chef de chantier, 18 déc. 2026)
+
+- **La cible est iOS 26.0** (CLAUDE.md §11) : iPhone 11 et suivants, iPhone SE de 2e et 3e génération. **Le plancher de largeur est 375 pt**
+  (l'iPhone SE, 375 × 667) ; 320, 330 et 360 ne sont pas jugés pour la version 1 (C-398, C-410).
+- **La CI est verte sur ses parts BLOQUANTES** ; la quarantaine déclarée (`@dette`, `tests/rendu/quarantaine.json`, 15 tests au plus, chacun
+  avec son numéro, sa cause et sa date) ne bloque pas, n'est jamais rejouée et reste un défaut à réparer (C-391 amendé, C-409).
+- **Ce qui ne compare aucune image tourne sous Linux** (`outils/parts-linux.ts`, une seule liste lue par la configuration et la CI) ; seules les
+  parts WebKit au pixel restent sur macOS. Un test neuf qui ne lit aucun pixel s'ajoute à cette liste.
+
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
 - **C-299 est ANNULÉ (Tom, 18 nov. : « tu as changé toute la mise en page ; ce n'était pas demandé »).** La mise en page est celle de b9f98bd, dans l'app comme
