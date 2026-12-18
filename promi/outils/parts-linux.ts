@@ -34,7 +34,6 @@ export const TITRES_LINUX = [
   'les jetons font autorité',
   'aucune graisse hors des cinq faces embarquées',
   'jamais de kaki : la source du moteur repris',
-  "l'inventaire des fonctions de l'accueil",
 ];
 const echappe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const TITRES_RE = TITRES_LINUX.map(echappe).join('|');

@@ -30,8 +30,13 @@ jobs:
         with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
       - run: npm ci
         working-directory: promi
-      - name: fichiers générés, typage, lint, format, tests unitaires
+      - name: fichiers générés, typage, lint, format, tests unitaires, la quarantaine inscrite
         run: npm run verifier
+        working-directory: promi
+      # LA QUARANTAINE (C-391 amendé) : ses tests tournent dans la porte, sur le Mac ; ici, son tableau (numéro, cause, date ; 15 au plus) dans le
+      # résumé de chaque passe — elle ne bloque rien, mais un test qui y entre sans inscription fait échouer « verifier »
+      - if: always()
+        run: node outils/quarantaine.ts --resume >> "$GITHUB_STEP_SUMMARY"
         working-directory: promi
       - name: construction
         run: npm run construire
@@ -80,21 +85,6 @@ jobs:
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
         uses: actions/upload-artifact@v4
         with: { name: 'resultats-logique-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
-  # LA QUARANTAINE (C-391 amendé) — ses tests tournent dans la porte, sur le Mac ; ici, seul son tableau (numéro, cause, date ; 15 au plus) est écrit
-  # dans le résumé de chaque passe — elle ne bloque rien, mais un test qui y entre sans inscription fait échouer « verifier »
-  quarantaine:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: promi, sparse-checkout-cone-mode: false }
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
-      - run: npm ci
-        working-directory: promi
-      - run: node outils/quarantaine.ts --resume >> "$GITHUB_STEP_SUMMARY"
-        working-directory: promi
-
   registre:
     # le registre des chantiers (redteam_registre) : aucun numéro perdu depuis les 30 derniers commits de CHANTIERS.md — sous Linux
     runs-on: ubuntu-24.04

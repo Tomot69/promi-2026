@@ -21,7 +21,7 @@ ECRANS="tests/rendu/reglages-lot8.spec.ts tests/rendu/lot8-gestes.spec.ts tests/
 # (18 déc. 2026, C-413 : la CI n'a plus de part macOS — les six fichiers de gestes au doigt qui rougissent sous le WebKit de Linux sont jugés ICI ;
 # « enchaîner deux écrans », 576 couples, par la porte complète de nuit)
 SONDES_DE="reglages-lot8 lot8-gestes presentation langage capitales aura onboarding accueil guide personne fiche mode"
-SOCLE="couleurs : chaque écran porté|joignable : chaque élément|écrans : chaque écran porté|flash : rien ne paraît|superposition : deux textes|aspect A : chaque morceau|changements secs : aucun texte|le contrôle qui touche|aucun bouton n’attend"
+SOCLE="l'inventaire des fonctions de l'accueil|couleurs : chaque écran porté|joignable : chaque élément|écrans : chaque écran porté|flash : rien ne paraît|superposition : deux textes|aspect A : chaque morceau|changements secs : aucun texte|le contrôle qui touche|aucun bouton n’attend"
 D=porte-resultats
 mkdir -p "$D"
 J="$D/porte-rapide-$(date +%Y-%m-%d-%H%M).log"
