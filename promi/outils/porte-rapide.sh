@@ -35,6 +35,8 @@ while [ "$(charge | awk -v s=$SEUIL '{print ($1 > s)}')" = 1 ]; do
   attendu=$((attendu + 30))
 done
 dire "porte rapide · $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' + modifs') · $(date '+%d/%m %H:%M') · charge $(charge)"
+# chef de chantier, 18 déc. 2026 : chaque rapport de porte dit qu'aucun simulateur ne tournait au départ (C-392)
+dire "$(pgrep -x SimMetalHost >/dev/null 2>&1 && echo "⚠ un simulateur iOS tourne au départ (SimMetalHost)" || echo "aucun simulateur iOS détecté au départ")"
 T0=$(date +%s)
 rouge=0
 nonjugee=""
