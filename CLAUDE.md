@@ -29,6 +29,11 @@
 > - **LA PORTE COMPLÈTE NE TOURNE JAMAIS PENDANT QU'ON CONSTRUIT.** Elle se lance la nuit qui SUIT la livraison d'un lot. (La nuit du 16 au 17 déc. a
 >   fait l'inverse : toute la session est passée en « écrit, non vérifié ».)
 
+> ## ⚑ LA PORTE D'INSTALLATION — RÈGLE PERMANENTE (chef de chantier, 18 déc. 2026 ; elle REMPLACE C-391).
+> - **On installe sur l'iPhone de Tom un commit dont la porte rapide est VERTE (sur ce commit exact) ET dont la CI de GitHub, Linux seulement, est
+>   VERTE (sur le même commit). Rien d'autre.** La CI n'a aucune part macOS ; le pixel et les gestes au doigt sont jugés par la porte rapide sur le Mac.
+>   Aucune machine de CI sur le Mac de Tom. La quarantaine (`@dette`, 15 tests au plus, inscrits) ne bloque pas et reste une dette. ARCHITECTURE.md g decies.
+
 > ## ⚑ QUATRE RÈGLES DE MÉTHODE — RÈGLE PERMANENTE (chef de chantier, 19 nov. 2026, v211). ELLES S'APPLIQUENT À CHAQUE LOT.
 > - **R1. Annuler une modification, c'est `git revert` des commits visés.** JAMAIS repartir d'un ancien fichier en réappliquant les corrections à la main : on perd ce qui a été validé entre-temps.
 > - **R2. Toute régression se cherche par bissection (`git bisect`), avec un juge qui la reproduit.** La cause est nommée dans le rapport, avec le commit fautif. (Une bissection se fait dans un

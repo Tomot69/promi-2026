@@ -1,6 +1,7 @@
 # L'intégration continue de la vraie app (promi/). À chaque commit : la construction, le typage strict, le lint, le format, les fichiers
-# générés (jetons, polices, pièces reprises, StoreKit) contre leur source, les tests unitaires, puis les tests de rendu en WebKit (le
-# moteur de l'iPhone) — la vraie app contre le prototype, au pixel. Pas de fusion si un test est rouge.
+# générés (jetons, polices, pièces reprises, StoreKit) contre leur source, les tests unitaires, puis, sous Linux, les tests sans image, le banc,
+# les sondes et le registre. ⚑ Aucune part macOS (chef de chantier, 18 déc. 2026) : le pixel et les gestes au doigt sont jugés par la porte rapide
+# sur le Mac. LA PORTE D'INSTALLATION : la porte rapide VERTE et cette CI VERTE, sur le même commit (ARCHITECTURE.md g decies).
 name: vraie app
 on:
   push:
@@ -35,93 +36,9 @@ jobs:
       - name: construction
         run: npm run construire
         working-directory: promi
-  rendu:
-    strategy:
-      fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }   # 18 déc. 2026 : seize — 539 tests au pixel restent sur macOS (151 + 14 sous Linux)   # C-326 : les juges devenus tests ; 3a : six parts — à quatre, la deuxième (la page +) dépassait ses 60 min ; 3b : huit — la quatrième (l'identité de la page + et les juges lourds du socle) touchait 58 à 60 min, coupée ; 6c : seize — celle du socle (le socle, plus long d'un écran porté) est coupée à 60 min ; 6d : vingt — la treizième (socle-1, socle-2) coupée deux fois à 60 min, ses tests encore en marche (CI du 2 déc.)
-    # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
-    # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            promi
-            app.html
-            promi-moteur.js
-            variantes
-            banc-etats
-            banc-rendu/ref/manifeste.json
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
-      - run: npm ci
-        working-directory: promi
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
-      - run: npx playwright install webkit
-        working-directory: promi
-      - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
-        run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
-        working-directory: promi
-      - run: npm run construire
-        working-directory: promi
-      - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --shard=${{ matrix.part }}/16 --grep-invert "banc_rendu porté|@dette|@duree|redteam_enchaine|$(node outils/parts-linux.ts --titres)"
-        working-directory: promi
-        env: { CI: '1', PROMI_PART: mac }   # la CI séparée (18 déc. 2026) : les tests sans image tournent sous Linux (job « logique »)
-      - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
-        uses: actions/upload-artifact@v4
-        with: { name: 'resultats-rendu-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
-  # ENCHAÎNER DEUX ÉCRANS (redteam_enchaine) — 24 écrans, 576 couples, huit parts de 10 à 13 min chacune : contiguës, elles tombaient
-  # dans la même part du rendu, coupée à 60 min (CI de 18dfe82 et de 19474fe, 18 déc.). Ici, quatre machines, deux parts chacune.
-  enchaine:
-    strategy:
-      fail-fast: false
-      matrix: { part: [1, 2, 3, 4] }
-    # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
-    # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
-    runs-on: macos-15   # essayé sous Linux (CI de 4e53117) : des canevas « pas peints » et le nom du monde du Studio absent sous le WebKit de Linux — rendu à macOS
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            promi
-            app.html
-            promi-moteur.js
-            variantes
-            banc-etats
-            banc-rendu/ref/manifeste.json
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
-      - run: npm ci
-        working-directory: promi
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
-      - run: npx playwright install webkit
-        working-directory: promi
-      - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
-        run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
-        working-directory: promi
-      - run: npm run construire
-        working-directory: promi
-      - name: tests de rendu (WebKit) — la vraie app contre le prototype
-        run: npx playwright test --grep "redteam_enchaine" --grep-invert "@dette|@duree" --shard=${{ matrix.part }}/4
-        working-directory: promi
-        env: { CI: '1' }
-      - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
-        uses: actions/upload-artifact@v4
-        with: { name: 'resultats-enchaine-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
-  # LA LOGIQUE (18 déc. 2026, chef de chantier : « sépare la CI ») — les tests qui ne comparent aucune image (outils/parts-linux.ts) : trois parts
-  # pour les fichiers entiers, une pour les tests du socle nommés. Ancien titre du bloc copié : ENCHAÎNER DEUX ÉCRANS (redteam_enchaine) — 24 écrans, 576 couples, huit parts de 10 à 13 min chacune : contiguës, elles tombaient
-  # dans la même part du rendu, coupée à 60 min (CI de 18dfe82 et de 19474fe, 18 déc.). Ici, quatre machines, deux parts chacune.
+  # LA LOGIQUE (18 déc. 2026, chef de chantier) — les tests qui ne comparent aucune image et tiennent sous le WebKit de Linux (outils/parts-linux.ts) :
+  # trois parts pour les fichiers entiers, une pour les tests du socle nommés. ⚑ AUCUNE PART macOS (chef de chantier, 18 déc. 2026) : le pixel, les
+  # gestes au doigt et « enchaîner deux écrans » sont jugés par la porte rapide, sur le Mac, dans le vrai WebKit (ARCHITECTURE.md g decies)
   logique:
     strategy:
       fail-fast: false
@@ -163,56 +80,20 @@ jobs:
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
         uses: actions/upload-artifact@v4
         with: { name: 'resultats-logique-${{ matrix.part }}', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
-  # LA DETTE (Tom, 15 déc. 2026) — un test instable dont la cause n'est pas nommée quitte la CI bloquante et vient ici, marqué « @dette » :
-  # il tourne à chaque passe, son rouge se lit et se rapporte en tête de chaque rapport, mais il ne bloque rien. Il en sort quand sa cause est nommée.
-  dette:
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix: { part: [1] }
-    # 3b (Tom, 25 nov. 2026) : l'identité au pixel tourne sur macOS — le WebKit de macOS, le moteur de l'iPhone (sous Linux, le rendu des polices de
-    # la machine dessinait le X de PromiLate à 1 pt de son encre). Le dépôt est public : les machines macOS de GitHub Actions y sont gratuites.
-    runs-on: macos-15
-    timeout-minutes: 60
+  # LA QUARANTAINE (C-391 amendé) — ses tests tournent dans la porte, sur le Mac ; ici, seul son tableau (numéro, cause, date ; 15 au plus) est écrit
+  # dans le résumé de chaque passe — elle ne bloque rien, mais un test qui y entre sans inscription fait échouer « verifier »
+  quarantaine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            promi
-            app.html
-            promi-moteur.js
-            variantes
-            banc-etats
-            banc-rendu/ref/manifeste.json
-          sparse-checkout-cone-mode: false
+        with: { sparse-checkout: promi, sparse-checkout-cone-mode: false }
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm, cache-dependency-path: promi/package-lock.json }
       - run: npm ci
         working-directory: promi
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('promi/package-lock.json') }}
-      - run: npx playwright install webkit
+      - run: node outils/quarantaine.ts --resume >> "$GITHUB_STEP_SUMMARY"
         working-directory: promi
-      - name: un état embarqué (celui du banc, jamais celui de Tom) — le test du démarrage l'exige
-        run: node outils/embarquer-etat.ts ../banc-etats/etat-25.json
-        working-directory: promi
-      - run: npm run construire
-        working-directory: promi
-      - name: la dette — les instables sans cause nommée (non bloquants)
-        run: npx playwright test --grep "@dette|@duree" --pass-with-no-tests --retries=0
-        working-directory: promi
-        env: { CI: '1' }
-      # la quarantaine DÉCLARÉE (chef de chantier, 18 déc. 2026) : chaque instable compté et nommé dans le résumé de la passe, jamais rejoué
-      - if: always()
-        name: la dette, comptée et nommée
-        run: |
-          node outils/quarantaine.ts --resume >> "$GITHUB_STEP_SUMMARY"
-        working-directory: promi
-      - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
-        uses: actions/upload-artifact@v4
-        with: { name: 'resultats-dette', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
 
   registre:
     # le registre des chantiers (redteam_registre) : aucun numéro perdu depuis les 30 derniers commits de CHANTIERS.md — sous Linux

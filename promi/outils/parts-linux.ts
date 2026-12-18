@@ -1,7 +1,7 @@
 /**
  * LA CI SÉPARÉE (chef de chantier, 18 déc. 2026) — tout tournait sur macOS (5 machines à la fois au plus chez GitHub : une passe de 1 h 30 à 2 h).
  * Ce qui ne compare AUCUNE IMAGE passe sous Linux (machines nombreuses) ; seules les parts WebKit au pixel restent sur macOS (le rendu des polices
- * de Linux dessine autrement : 3b, 25 nov.). Une seule liste, lue par la configuration (PROMI_PART=mac : ces tests y sont ignorés) et par la CI.
+ * de Linux dessine autrement : 3b, 25 nov.). ⚑ Depuis le 18 déc. au soir, AUCUNE part macOS : le reste est jugé par la porte rapide, sur le Mac.
  *   node outils/parts-linux.ts --fichiers   les fichiers entiers (chemins)
  *   node outils/parts-linux.ts --titres     l'expression des tests pris dans les fichiers mêlés (le socle) et d'« enchaîner »
  * Un fichier n'entre ici que s'il ne lit aucun pixel (ni capture, ni getImageData, ni comparaison au prototype) — vérifié à la main au lot 8c.

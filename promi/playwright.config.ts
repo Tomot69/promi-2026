@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import { FICHIERS_LINUX } from './outils/parts-linux.ts';
 
 /**
  * Les tests de rendu : la vraie app (construite, `vite preview`, port 5180) comparée au prototype (la racine du dépôt, servie telle
@@ -7,8 +6,6 @@ import { FICHIERS_LINUX } from './outils/parts-linux.ts';
  */
 export default defineConfig({
   testDir: 'tests/rendu',
-  // la CI séparée (18 déc. 2026) : sur macOS (PROMI_PART=mac), les fichiers sans image sont ignorés — ils tournent sous Linux (outils/parts-linux.ts)
-  ...(process.env['PROMI_PART'] === 'mac' ? { testIgnore: FICHIERS_LINUX.map((f) => `**/${f}`) } : {}),
   outputDir: 'test-results',
   timeout: 15 * 60 * 1000,
   fullyParallel: true,

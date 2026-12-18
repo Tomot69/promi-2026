@@ -253,14 +253,18 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   pourquoi), et son test juge le texte juste, jamais celui du prototype. Ce qui n'est pas évident (un comportement qui pourrait être voulu) se
   demande à Tom d'abord : la règle ne sert pas à corriger le prototype à sa place.
 
-## g decies) La version 1 : iOS 26, plancher 375 pt ; la CI séparée (chef de chantier, 18 déc. 2026)
+## g decies) La version 1 : iOS 26, plancher 375 pt ; la porte d'installation (chef de chantier, 18 déc. 2026)
 
 - **La cible est iOS 26.0** (CLAUDE.md §11) : iPhone 11 et suivants, iPhone SE de 2e et 3e génération. **Le plancher de largeur est 375 pt**
   (l'iPhone SE, 375 × 667) ; 320, 330 et 360 ne sont pas jugés pour la version 1 (C-398, C-410).
-- **La CI est verte sur ses parts BLOQUANTES** ; la quarantaine déclarée (`@dette`, `tests/rendu/quarantaine.json`, 15 tests au plus, chacun
-  avec son numéro, sa cause et sa date) ne bloque pas, n'est jamais rejouée et reste un défaut à réparer (C-391 amendé, C-409).
-- **Ce qui ne compare aucune image tourne sous Linux** (`outils/parts-linux.ts`, une seule liste lue par la configuration et la CI) ; seules les
-  parts WebKit au pixel restent sur macOS. Un test neuf qui ne lit aucun pixel s'ajoute à cette liste.
+- **⚑ LA PORTE D'INSTALLATION (remplace C-391) : la porte rapide VERTE sur le commit exact + la CI Linux VERTE sur le même commit. Rien d'autre.**
+  La CI de GitHub n'a AUCUNE part macOS : ses machines manquaient (des parts jamais servies) et, plus lentes, elles faisaient naître des instables ;
+  le pixel, les gestes au doigt et « enchaîner deux écrans » sont jugés par la porte rapide, sur le Mac, dans le vrai WebKit. Aucune machine de
+  CI sur le Mac de Tom (un accès au dépôt sur sa machine personnelle ; deux charges graphiques face à face l'ont déjà fait planter, C-392).
+- **La quarantaine déclarée** (`@dette`, `tests/rendu/quarantaine.json`, 15 tests au plus, chacun avec son numéro, sa cause et sa date) ne bloque
+  pas, n'est jamais rejouée, tourne dans la porte, et reste un défaut à réparer (C-391 amendé, C-409).
+- **Sous Linux** (`outils/parts-linux.ts`, une seule liste) : ce qui ne compare aucune image ET tient sous le WebKit de Linux (six fichiers de gestes au
+  doigt et « enchaîner » y rougissaient : ils restent dans la porte).
 
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 
