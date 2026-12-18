@@ -158,14 +158,14 @@ jobs:
         working-directory: promi
       - name: la dette — les instables sans cause nommée (non bloquants)
         run: npx playwright test --grep "@dette|@duree" --pass-with-no-tests --retries=0
+        working-directory: promi
+        env: { CI: '1' }
       # la quarantaine DÉCLARÉE (chef de chantier, 18 déc. 2026) : chaque instable compté et nommé dans le résumé de la passe, jamais rejoué
       - if: always()
         name: la dette, comptée et nommée
         run: |
           { echo "### La dette — instables en quarantaine (non bloquants, sans rejeu)"; npx playwright test --grep "@dette|@duree" --list | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
         working-directory: promi
-        working-directory: promi
-        env: { CI: '1' }
       - if: failure() || cancelled()   # coupée par sa limite de temps aussi : ses images disent la cause
         uses: actions/upload-artifact@v4
         with: { name: 'resultats-dette', path: 'promi/tests/rendu/resultats/', if-no-files-found: ignore }
