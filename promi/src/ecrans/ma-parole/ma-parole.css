@@ -3,6 +3,7 @@
    celui de `.ecran-liste`. Toutes les couleurs sont des jetons du prototype (`--pc-ink` brun08 / creme95, `--pc-sub` beige53 / beige65-2, `--pc-filet`
    creme85-3 / mauve17, le lilas du titre mauve12-txt, le bouton framboise54). */
 .ecran-maparole {
+  --ancre-haut-ecran: var(--ancre-haut);
   --mp-haut-titre: calc(var(--ancre-haut) + 296px);
   --mp-ink: var(--c-creme95);
   --mp-sub: var(--c-beige65-2);
@@ -15,10 +16,37 @@
   --mp-filet: var(--c-creme85-3);
   --mp-lb: var(--c-brun09);
 }
-.ecran-maparole > :not(.enh) {
+.ecran-maparole > :not(.enh),
+.ecran-maparole .mp-defile > * {
   position: absolute;
   margin: 0;
   box-sizing: border-box;
+}
+/* C-398 (19 déc. 2026) : le conteneur qui défile commence sous le plateau (comme `#stScroll` des Réglages) ; ses enfants gardent les cotes de
+   l'écran — `--ancre-haut` y vaut −60 px, l'écart entre le haut du conteneur et l'ancrage, et le titre s'y recalcule de même */
+.ecran-maparole .mp-defile {
+  --ancre-haut: -60px;
+  --mp-haut-titre: calc(var(--ancre-haut) + 296px);
+  top: calc(var(--ancre-haut-ecran) + 60px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ecran-maparole .mp-defile::-webkit-scrollbar {
+  display: none;
+}
+.ecran-maparole.mp-sans .mp-defile {
+  --mp-haut-titre: calc(var(--ancre-haut) + 58px);
+}
+.ecran-maparole .mp-defile .mp-fin {
+  top: calc(var(--ancre-haut) + 802px);
+  left: 0;
+  width: 1px;
+  height: env(safe-area-inset-bottom, 0px);
 }
 .ecran-maparole .mp-toile {
   left: calc(var(--marge-g) - 2px);

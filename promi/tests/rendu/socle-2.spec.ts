@@ -1277,21 +1277,15 @@ const ECARTS_APP: Array<{ vue: string; faute: string; date: string; lot: string 
   },
   {
     vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, sombre : D ["mpEssai › span.mp-lb","Essayer 14 jours",127,245,697]',
-    date: '2026-12-17',
+    faute: 'Ma Parole !, sombre : C ["maParoleScreen › i","soit 4,08 €/⁠mois","maParoleScreen › div.mp-defile"]',
+    date: '2026-12-19',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
   },
   {
     vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, sombre : D ["mpEssai › span.mp-go","›",255,263,694]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, sombre : C ["maParoleScreen › i","soit 4,08 €/⁠mois","div#maParoleScreen"]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    faute: 'Aura, sombre : D ["auCadre › div.au-mot","On ne dirait pas comme ça, mais c’est du",28,362,514]',
+    date: '2026-12-19',
+    lot: 'hors du périmètre de la version 1 (plancher 375 pt, C-398, 19 déc. 2026) — trouvé quand le juge a cessé d’excuser l’axe où un conteneur ne défile pas',
   },
   {
     vue: 'échelle 0,79, 330 × 714',
@@ -1301,45 +1295,15 @@ const ECARTS_APP: Array<{ vue: string; faute: string; date: string; lot: string 
   },
   {
     vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, clair : D ["mpEssai › span.mp-lb","Essayer 14 jours",127,245,697]',
-    date: '2026-12-17',
+    faute: 'Ma Parole !, clair : C ["maParoleScreen › i","soit 4,08 €/⁠mois","maParoleScreen › div.mp-defile"]',
+    date: '2026-12-19',
     lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
   },
   {
     vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, clair : D ["mpEssai › span.mp-go","›",255,263,694]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'échelle 0,79, 330 × 714',
-    faute: 'Ma Parole !, clair : C ["maParoleScreen › i","soit 4,08 €/⁠mois","div#maParoleScreen"]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'la fenêtre de Tom, 390 × 651',
-    faute: 'Ma Parole !, sombre : D ["maParoleScreen › i","soit 4,08 €/⁠mois",260,341,630]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'la fenêtre de Tom, 390 × 651',
-    faute: 'Ma Parole !, sombre : C ["maParoleScreen › i","soit 4,08 €/⁠mois","div#maParoleScreen"]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'la fenêtre de Tom, 390 × 651',
-    faute: 'Ma Parole !, clair : D ["maParoleScreen › i","soit 4,08 €/⁠mois",260,341,630]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
-  },
-  {
-    vue: 'la fenêtre de Tom, 390 × 651',
-    faute: 'Ma Parole !, clair : C ["maParoleScreen › i","soit 4,08 €/⁠mois","div#maParoleScreen"]',
-    date: '2026-12-17',
-    lot: 'la reprise de Ma Parole ! aux petites tailles (C-352 ; signalée au chef de chantier le 17 déc. 2026 : la police n’est pas réduite)',
+    faute: 'Aura, clair : D ["auCadre › div.au-mot","On ne dirait pas comme ça, mais c’est du",28,362,514]',
+    date: '2026-12-19',
+    lot: 'hors du périmètre de la version 1 (plancher 375 pt, C-398, 19 déc. 2026) — trouvé quand le juge a cessé d’excuser l’axe où un conteneur ne défile pas',
   },
 ];
 const RELEVE_APP = `(() => { const W = innerWidth, H = innerHeight, out = { D: [], C: [], R: [] };
@@ -1352,8 +1316,10 @@ const RELEVE_APP = `(() => { const W = innerWidth, H = innerHeight, out = { D: [
     const hit = document.elementFromPoint(Math.min(W - 1, Math.max(1, r.left + r.width / 2)), Math.min(H - 1, Math.max(1, r.top + r.height / 2)));
     if (!hit || !(hit === e || e.contains(hit) || hit.contains(e))) continue;
     if (!vis(e)) continue; const it = { e, v: v.slice(0, 40), r, rs }; T.push(it);
-    if ((r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) && !e.closest('[data-glisse]')) out.D.push([nom(e), it.v, Math.round(r.left), Math.round(r.right), Math.round(r.top)]);
-    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; if (x.hasAttribute('data-glisse') && (x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1)) break; const xr = x.getBoundingClientRect();
+    // (19 déc. 2026, C-398 : un conteneur qui défile n'excuse que l'AXE où il défile — une page qui défile en hauteur ne rattrape pas un texte coupé à droite)
+    const g = e.closest('[data-glisse]'), gs = g && getComputedStyle(g), gy = !!gs && /(auto|scroll)/.test(gs.overflowY), gx = !!gs && /(auto|scroll)/.test(gs.overflowX);
+    if (((r.left < -1 || r.right > W + 1) && !gx) || ((r.top < -1 || r.bottom > H + 1) && !gy)) out.D.push([nom(e), it.v, Math.round(r.left), Math.round(r.right), Math.round(r.top)]);
+    for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if ((s.overflow + s.overflowX + s.overflowY).indexOf('hidden') < 0) continue; const xr = x.getBoundingClientRect(); if (x.hasAttribute('data-glisse') && ((r.bottom > xr.bottom + 2 || r.top < xr.top - 2) ? /(auto|scroll)/.test(s.overflowY) && x.scrollHeight > x.clientHeight + 1 : true) && ((r.right > xr.right + 2 || r.left < xr.left - 2) ? /(auto|scroll)/.test(s.overflowX) && x.scrollWidth > x.clientWidth + 1 : true)) break;
       if (r.left >= xr.right || r.right <= xr.left || r.top >= xr.bottom || r.bottom <= xr.top) break;
       if (r.right > xr.right + 2 || r.left < xr.left - 2 || r.bottom > xr.bottom + 2 || r.top < xr.top - 2) { if (!/…$/.test(v) && s.textOverflow !== 'ellipsis') out.C.push([nom(e), it.v, nom(x)]); }
       break; } }

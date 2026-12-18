@@ -97,7 +97,13 @@ export function monterMaParole(
   const legal = el('div', { class: 'mp-legal' });
   legal.textContent = TXT.legal;
 
-  page.append(plateau, toile, h, sub, ...args, prix, essai, option, legal);
+  // C-398 (chef de chantier, 19 déc. 2026) : LA PAGE DÉFILE LÀ OÙ ELLE NE TIENT PAS — sous le plateau, à la manière de l'Index et des Réglages
+  // (`overflow: hidden auto`, ni barre, le rebond natif, arrêt net au bord). Là où elle tient, rien ne défile : la page reste posée, au pixel.
+  // `mp-fin` porte la hauteur de la zone sûre du bas sous la mention légale : défilée jusqu'au bout, elle passe au-dessus du trait d'accueil.
+  const defile = el('div', { class: 'mp-defile', 'data-glisse': '' });
+  const fin = el('div', { class: 'mp-fin', 'aria-hidden': 'true' });
+  defile.append(toile, h, sub, ...args, prix, essai, option, legal, fin);
+  page.append(plateau, defile);
   dv.appendChild(page);
 
   const G = glissiere(page, dv, false, () => {
@@ -132,6 +138,7 @@ export function monterMaParole(
   };
   // R3 : les images de l'ouverture et de la fermeture, relevées sur l'iPhone (comme Partager)
   const ouvrir = (): void => {
+    defile.scrollTop = 0;
     G.ouvrir();
     relever('Ma Parole ! : ouverture', 800);
   };
