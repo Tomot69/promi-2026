@@ -47,7 +47,9 @@ for (const [n, f] of lues) if (!noms.has(n)) fautes.push(`sonde lue par ${f} mai
 const part = /^--part=(\d+)\/(\d+)$/.exec(process.argv.find((a) => a.startsWith('--part=')) ?? '');
 const seules = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const durees = JSON.parse(readFileSync(join(ICI, 'sondes-durees.json'), 'utf8')) as Record<string, number>;
-const duree = (s: Sonde): number => durees[s.nom] ?? 120;
+// (18 déc. 2026, C-414 : une sonde comprend le démarrage du serveur et du navigateur, 10 à 20 s sous Linux — aucune durée prévue sous 20 s ;
+// la borne de Tom, 3 × la durée prévue, ne change pas)
+const duree = (s: Sonde): number => Math.max(20, durees[s.nom] ?? 120);
 const dans = new Map<string, number>();
 if (part) {
   const charge = Array<number>(+part[2]!).fill(0);
