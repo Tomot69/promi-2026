@@ -1170,18 +1170,21 @@ test("un écran n'est jamais vide : les écrans portés enchaînés sans recharg
  * Les couples du juge (page + → page +, fiche → fiche, Index → fiche, Fil → fiche…) : s'étendent aux lots 2 à 4 par ECRANS_PORTES.
  */
 // lot 6 : avec l'Aura, 121 couples — au-delà des 15 minutes d'un test ; des parts selon le PREMIER écran (aucun couple retiré). 6c : avec Partager,
-// une moitié dépassait de nouveau 15 min sur l'intégration continue : quatre quarts
-for (const quart of [0, 1, 2, 3] as const)
-  test(`enchaîner deux écrans : le second est lui-même — mêmes classes, rien en trop, rien de perdu (redteam_enchaine)${['', ', deuxième quart', ', troisième quart', ', dernier quart'][quart]!}`, async ({
+// une moitié dépassait de nouveau 15 min sur l'intégration continue : quatre quarts. Lot 8b (24 écrans, 576 couples) : chaque quart passait 15 min
+// sur l'intégration continue (CI de 18dfe82) — huit parts
+for (const quart of [0, 1, 2, 3, 4, 5, 6, 7] as const)
+  test(`enchaîner deux écrans : le second est lui-même — mêmes classes, rien en trop, rien de perdu (redteam_enchaine)${quart ? `, partie ${String(quart + 1)} sur 8` : ''}`, async ({
     browser,
   }) => {
     const ref = await references(browser, ['sombre']);
     const fautes: string[] = [];
-    const m = Math.ceil(ECRANS_PORTES.length / 4);
+    const m = Math.ceil(ECRANS_PORTES.length / 8);
     // la sonde (le menu du + qui laisse une classe à la barre) ne vise que les couples partis de l'accueil et de son menu du + : sur 24 écrans (lot 8b), tous les couples
     // passaient la borne de 15 min d'une sonde
     const premiers = sonde('enchaine-classe')
-      ? ECRANS_PORTES.filter((e) => e.nom.startsWith('accueil'))
+      ? quart === 0
+        ? ECRANS_PORTES.filter((e) => e.nom.startsWith('accueil'))
+        : []
       : ECRANS_PORTES.slice(quart * m, (quart + 1) * m);
     for (const a of premiers)
       for (const b of ECRANS_PORTES) {
