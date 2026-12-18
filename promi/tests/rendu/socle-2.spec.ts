@@ -1178,7 +1178,12 @@ for (const quart of [0, 1, 2, 3] as const)
     const ref = await references(browser, ['sombre']);
     const fautes: string[] = [];
     const m = Math.ceil(ECRANS_PORTES.length / 4);
-    for (const a of ECRANS_PORTES.slice(quart * m, (quart + 1) * m))
+    // la sonde (le menu du + qui laisse une classe à la barre) ne vise que les couples partis de l'accueil et de son menu du + : sur 24 écrans (lot 8b), tous les couples
+    // passaient la borne de 15 min d'une sonde
+    const premiers = sonde('enchaine-classe')
+      ? ECRANS_PORTES.filter((e) => e.nom.startsWith('accueil'))
+      : ECRANS_PORTES.slice(quart * m, (quart + 1) * m);
+    for (const a of premiers)
       for (const b of ECRANS_PORTES) {
         const E = await ouvrirEcran(browser, a, { theme: 'sombre', donnees: true });
         if (sonde('enchaine-classe'))
@@ -1682,7 +1687,12 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
   const vues = new Set<unknown>();
   // la sonde : un bouton sans action dans l'Aura (elle seule est touchée)
   const vide = sonde('bouton-sans-action');
-  for (const ecran of vide ? ECRANS_PORTES.filter((e) => e.nom === 'Aura') : ECRANS_PORTES) {
+  // (la sonde de la pastille morte ne vise que l'accueil — son bouton INDEX : sur 24 écrans, lot 8b, le juge entier passait la borne de 15 min)
+  for (const ecran of vide
+    ? ECRANS_PORTES.filter((e) => e.nom === 'Aura')
+    : sonde('pastille-morte')
+      ? ECRANS_PORTES.filter((e) => e.nom === 'accueil')
+      : ECRANS_PORTES) {
     let E = await ouvrirEcran(browser, ecran);
     const sondeMorte = async (pg: Page): Promise<void> => {
       if (vide)
@@ -1816,7 +1826,8 @@ test('le contrôle qui touche : chaque commande des écrans portés est atteigna
     }
     await E.fermer();
   }
-  if (!vide) for (const a of EN_ATTENTE) if (!vues.has(a)) fautes.push(`en attente, jamais vu : ${a[1]} (${a[2]})`);
+  if (!vide && !sonde('pastille-morte'))
+    for (const a of EN_ATTENTE) if (!vues.has(a)) fautes.push(`en attente, jamais vu : ${a[1]} (${a[2]})`);
   expect(touchees, 'des commandes touchées').toBeGreaterThan(8);
   expect(fautes).toEqual([]);
 });

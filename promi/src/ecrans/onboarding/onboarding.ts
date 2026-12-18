@@ -989,8 +989,11 @@ export function monterOnboarding(
     const pre = facade.dalleAvenir(id, w0 * E, 1e5, { chiche: false, title: titre, who: 'moi' });
     // v151 (Tom, C-159) : « dès que la Toile compte au moins une dalle avant cette plantation » (une parole, ou un Cercle nommé hors « soi »), le texte de
     // Tom, mot pour mot — au premier lancement la Toile est vide : le texte d'origine (le prototype, l. 39655–39661)
+    // (au premier lancement le prototype vide les données — `obResetData` — : la Toile est vide, le texte d'origine ; seul le rejeu compte)
     const e0 = magasin.etat();
-    const avant = e0.paroles.filter((p) => !p.draft).length + Object.keys(e0.cercles).filter((c) => c !== 'soi').length;
+    const avant = rejeu
+      ? e0.paroles.filter((p) => !p.draft).length + Object.keys(e0.cercles).filter((c) => c !== 'soi').length
+      : 0;
     if (avant > 0) {
       fTon.textContent = T.tonNouvelle;
       fTon.dataset['onbTon'] = 'nouvelle';
