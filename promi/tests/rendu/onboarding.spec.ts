@@ -1059,73 +1059,77 @@ const SOUS_TEXTES = `(() => { const cv = document.getElementById('toileCv'), v =
     R.push({ t: (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 32), p: Math.round((1000 * n) / Math.max(1, m)) / 10, n, m }); }
   return R; })()`;
 
+// C-412 (CI de 4e53117, 18 déc. 2026) : rouge puis vert sur la CI, en clair — `finPose` attend 20 s la fin de « Promi planté ! » et ne la voit pas ;
+// cause non nommée. En quarantaine déclarée (@dette) : les deux thèmes, le défaut tombe dans l'un ou l'autre
 for (const theme of ['clair', 'sombre'] as const)
-  test(`l’onboarding, la Toile visible : sous chaque texte, jamais plus de matière que dans le prototype, à chaque page (C-383), ${theme}`, async ({
-    browser,
-  }) => {
-    test.setTimeout(300_000);
-    const { A, P, fermer } = await deux(browser);
-    const fautes: string[] = [];
-    const releve: string[] = [];
-    try {
-      const lire = async (page: string): Promise<void> => {
-        // le repli des cellules est un mouvement : posé avant qu'on lise
-        await Promise.all([A.waitForTimeout(2500), P.waitForTimeout(2500)]);
-        type L = { t: string; p: number; n: number; m: number };
-        const [a, p] = (await Promise.all([A.evaluate(SOUS_TEXTES), P.evaluate(SOUS_TEXTES)])) as L[][];
-        for (const x of a!) {
-          const y = p!.find((z) => z.t === x.t);
-          releve.push(`${page} · « ${x.t} » : app ${String(x.p)} %, prototype ${y ? `${String(y.p)} %` : 'absent'}`);
-        }
-        const part = (L: L[]): number =>
-          (100 * L.reduce((s, x) => s + x.n, 0)) /
-          Math.max(
-            1,
-            L.reduce((s, x) => s + x.m, 0),
-          );
-        const [pa, pp] = [part(a!), part(p!)];
-        releve.push(`${page} · TOUS LES TEXTES : app ${pa.toFixed(1)} %, prototype ${pp.toFixed(1)} %`);
-        if (pa > pp + 5)
-          fautes.push(`${page} : ${pa.toFixed(1)} % de matière sous les textes (prototype ${pp.toFixed(1)} %)`);
-      };
-      if (sonde('onb-toile-visible'))
-        await A.addInitScript(() => {
-          const w = window as unknown as { Toile?: { ecarte?: unknown } };
-          const id = setInterval(() => {
-            if (w.Toile?.ecarte) {
-              w.Toile.ecarte = () => undefined;
-              clearInterval(id);
-            }
-          }, 5);
-        });
-      await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
-      await lire('le prénom');
-      await Promise.all([versParole(A, false), versParole(P, true)]);
-      await lire('la parole, à l’arrivée');
-      await Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]);
-      await lire('la parole écrite, l’invite');
-      const g0 = (await A.evaluate(() => {
-        const c = document.getElementById('onbTrait')!;
-        const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
-        const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
-        return { dx, dy, ax, ay };
-      })) as { dx: number; dy: number; ax: number; ay: number };
-      await Promise.all([tracerComme(A, g0, 1.05), tracerComme(P, g0, 1.05)]);
-      for (let pas = 0; pas <= 3; pas++) {
-        if (pas > 0)
-          for (const pg of [A, P]) {
-            const b = (await pg.evaluate(() => {
-              const r = document.getElementById('device')!.getBoundingClientRect();
-              return [r.left + r.width / 2, r.top + r.height * 0.3];
-            })) as [number, number];
-            await pg.touchscreen.tap(...b);
+  test(
+    `l’onboarding, la Toile visible : sous chaque texte, jamais plus de matière que dans le prototype, à chaque page (C-383), ${theme}`,
+    { tag: '@dette' },
+    async ({ browser }) => {
+      test.setTimeout(300_000);
+      const { A, P, fermer } = await deux(browser);
+      const fautes: string[] = [];
+      const releve: string[] = [];
+      try {
+        const lire = async (page: string): Promise<void> => {
+          // le repli des cellules est un mouvement : posé avant qu'on lise
+          await Promise.all([A.waitForTimeout(2500), P.waitForTimeout(2500)]);
+          type L = { t: string; p: number; n: number; m: number };
+          const [a, p] = (await Promise.all([A.evaluate(SOUS_TEXTES), P.evaluate(SOUS_TEXTES)])) as L[][];
+          for (const x of a!) {
+            const y = p!.find((z) => z.t === x.t);
+            releve.push(`${page} · « ${x.t} » : app ${String(x.p)} %, prototype ${y ? `${String(y.p)} %` : 'absent'}`);
           }
-        await Promise.all([finPose(A, false, pas), finPose(P, true, pas)]);
-        await lire(`« Promi planté ! », pas ${String(pas)}`);
+          const part = (L: L[]): number =>
+            (100 * L.reduce((s, x) => s + x.n, 0)) /
+            Math.max(
+              1,
+              L.reduce((s, x) => s + x.m, 0),
+            );
+          const [pa, pp] = [part(a!), part(p!)];
+          releve.push(`${page} · TOUS LES TEXTES : app ${pa.toFixed(1)} %, prototype ${pp.toFixed(1)} %`);
+          if (pa > pp + 5)
+            fautes.push(`${page} : ${pa.toFixed(1)} % de matière sous les textes (prototype ${pp.toFixed(1)} %)`);
+        };
+        if (sonde('onb-toile-visible'))
+          await A.addInitScript(() => {
+            const w = window as unknown as { Toile?: { ecarte?: unknown } };
+            const id = setInterval(() => {
+              if (w.Toile?.ecarte) {
+                w.Toile.ecarte = () => undefined;
+                clearInterval(id);
+              }
+            }, 5);
+          });
+        await Promise.all([appOnb(A, theme), prototypeOnb(P, theme)]);
+        await lire('le prénom');
+        await Promise.all([versParole(A, false), versParole(P, true)]);
+        await lire('la parole, à l’arrivée');
+        await Promise.all([ecrireParole(A, false, 'lire un livre'), ecrireParole(P, true, 'lire un livre')]);
+        await lire('la parole écrite, l’invite');
+        const g0 = (await A.evaluate(() => {
+          const c = document.getElementById('onbTrait')!;
+          const [dx, dy] = (c.dataset['depart'] ?? '0,0').split(',').map(Number);
+          const [ax, ay] = (c.dataset['arrivee'] ?? '0,0').split(',').map(Number);
+          return { dx, dy, ax, ay };
+        })) as { dx: number; dy: number; ax: number; ay: number };
+        await Promise.all([tracerComme(A, g0, 1.05), tracerComme(P, g0, 1.05)]);
+        for (let pas = 0; pas <= 3; pas++) {
+          if (pas > 0)
+            for (const pg of [A, P]) {
+              const b = (await pg.evaluate(() => {
+                const r = document.getElementById('device')!.getBoundingClientRect();
+                return [r.left + r.width / 2, r.top + r.height * 0.3];
+              })) as [number, number];
+              await pg.touchscreen.tap(...b);
+            }
+          await Promise.all([finPose(A, false, pas), finPose(P, true, pas)]);
+          await lire(`« Promi planté ! », pas ${String(pas)}`);
+        }
+        console.log(`C-383 Toile visible, ${theme}\n${releve.join('\n')}`);
+        expect(fautes).toEqual([]);
+      } finally {
+        await fermer();
       }
-      console.log(`C-383 Toile visible, ${theme}\n${releve.join('\n')}`);
-      expect(fautes).toEqual([]);
-    } finally {
-      await fermer();
-    }
-  });
+    },
+  );

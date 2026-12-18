@@ -28,5 +28,11 @@
     "test": "× FERMER est un seul X",
     "cause": "non nommée : rouge puis vert sur deux CI, message perdu (la part coupée à 60 min), vert 2 fois sur 2 au Mac",
     "date": "2026-12-18"
+  },
+  {
+    "numero": "C-412",
+    "test": "l’onboarding, la Toile visible : sous chaque texte, jamais plus de matière que dans le prototype",
+    "cause": "non nommée : sur la CI, `finPose` attend 20 s la fin de « Promi planté ! » sans la voir (en clair) ; vert au rejeu",
+    "date": "2026-12-18"
   }
 ]
