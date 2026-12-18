@@ -92,6 +92,24 @@ for (const theme of ['sombre', 'clair'] as const)
           await page.addStyleTag({ content: '#indexSheet .s4-ti{font-size:24px!important}' });
         await page.evaluate(E.ouvrir);
         await page.waitForTimeout(900);
+        // C-408 (CI de cb116e0 : « le Fil : le X n'est pas atteignable (rien) », rouge puis vert) — 900 ms ne suffisent pas toujours sur la CI à
+        // poser l'écran : on attend que son X ne bouge plus (deux lectures à 250 ms), 8 s au plus ; le relevé juge ensuite, X compris
+        await page
+          .waitForFunction(
+            (f) => {
+              const x = document.querySelector(`#${f} .closeb`);
+              if (!x) return false;
+              const q = x.getBoundingClientRect();
+              const w = window as unknown as { __xPose?: string };
+              const k = `${q.top.toFixed(1)}/${q.left.toFixed(1)}`;
+              const ok = w.__xPose === k;
+              w.__xPose = k;
+              return ok;
+            },
+            E.feuille,
+            { timeout: 8000, polling: 250 },
+          )
+          .catch(() => undefined);
         r.push(await relever(page, E.feuille));
       }
       for (const f of [...r[0]!.fautes, ...r[1]!.fautes]) fautes.push(`${E.nom} : ${f}`);
