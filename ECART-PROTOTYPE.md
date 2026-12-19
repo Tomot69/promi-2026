@@ -86,7 +86,7 @@ Porté : `ecrans/ma-parole/*` (Toile de vente, arguments, prix, « Essayer 14 jo
 | L'achat et l'état de membre | `setPremium` / `isPremium` l. 3525, boutons `#buyMonth` `#buyYear` l. 3541 | `setPremium(true)` pour la séance : `#device.premium`, murs levés, « Ce qu'on t'a tenu » net, mondes débloqués, « Tu es Membre Ma Parole ! », notifications « en l'air » et l'heure | **ÉCART NOMMÉ « achat-ma-parole »** (`repris.json` `_ecarts-comportement`, décision du 17 déc.) : le bouton s'enfonce, « Avant d'acheter » paraît, rien n'est acheté, aucun état de membre (`ma-parole.ts` l. 9, 115) | — (décision v1, lot 7b) | non |
 | C-396 — quitter Ma Parole ! ramène exactement d'où l'on vient (la veille comprise) | CHANTIERS l. 407 | — | OUVERT | moyen | non |
 | C-397 — 49 €/an | CHANTIERS ; `repris.json` « prix-ma-parole » | — | **FAIT (lot 8b, `a2a0808`), en attente de Tom** — écart voulu, nommé | — | non |
-| Ma Parole ! aux petites tailles [ajout, mesuré au lot 8b] | l'écran est posé aux cotes du prototype (390 × 844) et ne défile pas | le prototype se réduit tout entier (une seule taille) | à 320 × 568, 330 × 714, 360 × 800, 375 × 667 et dans la fenêtre de Tom (390 × 651), le bas sort de l'écran : « soit 4,08 €/mois » (bord droit à 341 sur 330), « Essayer 14 jours », la mention légale, « Bon, allez d'accord » ; écarts datés dans `tailles.spec` et `socle-2` ; **la police n'est pas réduite (consigne)** : décision à prendre (faire défiler l'écran ?) | moyen | non |
+| Ma Parole ! aux petites tailles [ajout, mesuré au lot 8b] — **FAIT (19 déc., C-398, `2acee0c`)** | l'écran est posé aux cotes du prototype (390 × 844) | le prototype se réduit tout entier (une seule taille) | **la page élastique** (ARCHITECTURE.md g undecies) : les quatre plus grands intervalles se resserrent jusqu'à 39 pt, au prorata (« Essayer » → « Bon, allez d'accord » jamais sous 13 pt) ; sur les 11 iPhone, ne défile plus que là où même le plancher ne tient pas (SE 136 pt, mini 31, XS 25) ; le 16e tient avec 4 pt de réserve, les 393 × 852 tiennent ; aucune police réduite | — | non |
 
 ## 12. Les Réglages (`#settingsScreen` l. 3109 ; lot-V16 l. 37882, lot-V109-NOTIFS, lot-V147-SANS-MAIN)
 
@@ -143,12 +143,13 @@ Porté (lot 9) : `ecrans/onboarding/onboarding.ts` (prénom, parole, trait, « P
 | La page des Réglages | § 12 | | | (§ 12) | |
 | « Mes paroles en l'air », « L'heure » (murs) | l. 40942–40944 | réservés au membre | **posés (lot 8b)**, floutés comme murs (aucun membre en v1) ; leur phrase : § 17 | — | non |
 
-## 20. Les cotes « toutes tailles » (C-352 EN COURS ; `promi/tests/unitaires/cotes.test.ts`, `PLAFOND = 73`)
+## 20. Les cotes « toutes tailles » (C-352 EN COURS ; `promi/tests/unitaires/cotes.test.ts`, `PLAFOND = 72`)
 
 | Élément | Où | Ce qu'il fait | Dans l'app | Coût | Moteur |
 |---|---|---|---|---|---|
-| 73 cotes figées 342 / 390 / 844 hors de `src/design/` | recompté aujourd'hui : **73 = le plafond**, dans 28 fichiers — fiche.css 13 ; page-plus.ts 5 ; dessin.css 5 ; facade.ts 4 ; metier/partage.ts 4 ; personne.ts 4 ; mots.ts, fiche.ts, onde.ts, naissance.ts, dessin.ts, aura.css, photo/entier.ts 3 chacun ; flaques/passage.ts, partager.ts 2 ; dix fichiers à 1 | le prototype n'a qu'une taille (390 × 844, réduit) ; l'app doit s'adapter (décision de Tom du 20 nov.) | le test ne fait que borner (le compte ne monte pas) ; rien ne descend depuis T0 | gros | en partie (facade.ts, onde, naissance) — compté « non » |
+| 72 cotes figées 342 / 390 / 844 hors de `src/design/` (73 jusqu'au 19 déc. : `mots.ts` lit la barre sur la page) | **72 = le plafond**, dans 28 fichiers — fiche.css 13 ; page-plus.ts 5 ; dessin.css 5 ; facade.ts 4 ; metier/partage.ts 4 ; personne.ts 4 ; mots.ts, fiche.ts, onde.ts, naissance.ts, dessin.ts, aura.css, photo/entier.ts 3 chacun ; flaques/passage.ts, partager.ts 2 ; dix fichiers à 1 | le prototype n'a qu'une taille (390 × 844, réduit) ; l'app doit s'adapter (décision de Tom du 20 nov.) | le test ne fait que borner (le compte ne monte pas) ; rien ne descend depuis T0 | gros | en partie (facade.ts, onde, naissance) — compté « non » |
 | Le lot « toutes tailles », zones sûres réelles (19 déc., C-416) | `tailles.spec`, écran posé, état réel | **19 défauts distincts sur les 11 iPhone supportés** (relevé avec les zones du haut et du trait d’accueil de chacun ; 7 avant, sans elles) : 12 « coupés » sur les 10 iPhone à trait d’accueil — un texte de la barre du bas qui y entre (Peaufiner de la page +, trois natures ; les deux boutons de Partager ; la ligne d’état et Peaufiner d’une fiche et d’une fiche de Cercle), posé là par le prototype ; 7 chevauchements à 375 × 667 et 375 × 812 (la fiche 2, la fiche d’un Cercle 5). **Total du lot : 73 cotes + 19 défauts = 92.** Ma Parole ! : 0 (elle défile, C-398) ; l’Aura et la page + à 320 et 360 : hors du périmètre. | les 7 défauts restent dans les écarts datés de `tailles.spec` | moyen | non |
+| Le lot « toutes tailles » après les barres et le crible (19 déc., C-416, `52cd096`) | `tailles.spec`, l'ENCRE vue (plus la boîte) | les 12 textes du bas remontés au-dessus du trait d'accueil (écart nommé « barres-trait-accueil ») ; la barre de la fiche grandie de la zone (+15 pt sur le 16e) ; le juge mesure l'encre rognée par la boîte de l'élément : 5 artefacts de boîte disparus, 2 vrais défauts apparus (vus à l'image, au SE : « garder de côté » sur les pastilles du pinceau d'un Chiche ; « Un mot… » qui coupe le titre d'un Cercle) | **restent 5 défauts distincts, tous à 375 pt** : SE 4 (la fiche 1, la fiche d'un Cercle 3 dont les 2 neufs, la page + 1), mini 1 et XS 1 (`#nfAdd`, « + Planter dans le Cercle ») ; les 8 autres iPhone : 0. Datés dans `tailles.spec`. **Total du lot : 72 cotes + 5 défauts = 77** (92 le matin) | moyen | non |
 
 ## 21. Les défauts moteur reportés (le moteur repris est le même ; « on n'y touche pas d'ici le lot moteur », PLAN-APP l. 459–466)
 
@@ -159,7 +160,9 @@ Porté (lot 9) : `ecrans/onboarding/onboarding.ts` (prénom, parole, trait, « P
 | C-381 | l. 392, REPORTÉ | sous Esquille, l'appui long attrape la dalle par sa cellule, pas par l'éclat visible | identique | moyen | oui |
 | C-338 | l. 349, REPORTÉ | le secours processeur de la Pelote n'a pas les couleurs exactes du rendu WebGL 2 (21,8 à 38,4 niveaux) | exception acceptée, bornée | gros | oui |
 | C-385 | l. 396, REPORTÉ | `glDispo` ouvre un second contexte WebGL d'essai jamais rendu | identique | petit | oui |
-| C-386 | l. 397, REPORTÉ | une même dalle pour tous les membres d'une parole dans un même monde : la forme change avec la taille d'écran et les voisines (37/40) | à tenir en 1.1 (la clé `p.cle` et la couleur figée voyagent) | gros | oui |
+| C-386 | l. 397, **EN COURS — voie retenue (19 déc.)** | une même dalle pour tous les membres d'une parole dans un même monde | **la forme engendrée par la clé** (mesure « d », 11 mondes sur 20 tiennent à ≥ 0,98) : rien de stocké, rien à synchroniser — C-386 ne bloque plus la 1.1 ; diff du moteur écrit (`c386-cle`, écart nommé), montré avant d'être posé | moyen | oui |
+| C-417 [ajout, 19 déc.] | OUVERT | les neuf mondes qui bâtissent leur dalle seule sur toute la Toile (Brouillamini, Chamade, Volubilis, Chantourné, Mascaret, Guingois, Ramage, Esquille, Madrure) : la forme fournie ne fait que rogner leur trame | identique au prototype ; avant que les Cercles soient synchronisés, un diff par monde (Ramage figé, C-375) | gros | oui |
+| C-418 [ajout, 19 déc.] | OUVERT | Madrure reconstruit tout son cache pour chaque dalle rendue seule (vingt minutes sans un résultat) | identique au prototype | moyen | oui |
 | C-241 | l. 252, REPORTÉ | la dalle d'avance ≠ la dalle peinte sous Esquille et Tesselle | identique | gros | oui |
 | C-262 | l. 273, OUVERT | la page figée après « tenir » (vue une fois dans Safari) | jamais reproduite ; la boîte noire du prototype (lot-V192-BOITE) n'est pas portée (§ 25) | gros (non reproduit) | oui |
 
@@ -230,3 +233,19 @@ Au relevé du 17 déc. : 36 manques. Faits au lot 8b : les six rangées des Rég
 | non | 12 |
 
 **Jusqu'à la parité complète, au rythme mesuré des 10 derniers jours (8–17 déc. : 5 installations, soit une étape installée tous les deux jours) : environ 15 étapes, soit une trentaine de nuits — dont les 8 défauts moteur, qui attendent l'ouverture du lot moteur par Tom.**
+
+## Compte (19 déc. 2026, après C-416, C-398 et la décision de C-386)
+
+Fait : Ma Parole ! aux petites tailles (la page élastique, `2acee0c`). Ajoutés : C-417 (gros, moteur), C-418 (moyen, moteur). C-386 passe de gros à moyen (la voie est
+choisie, le diff est écrit). Le lot « toutes tailles » : 72 cotes + 5 défauts (77 ; 92 le matin), compté une fois avec les cotes. **Restent 29.**
+
+| Coût | Nombre | Lesquels |
+|---|---|---|
+| petit | 6 | haptique (test et décision), écran allumé, designs gardés, C-377, C-385, C-382 |
+| moyen | 14 | la question du rappel, paiement de Soutenir, C-366, C-381, C-359, C-363, C-367, étape 3 du Studio, C-369, C-380/C-383, C-396, retour Android, C-386, C-418 |
+| gros | 9 | plan et envoi des notifications, la veille, la phrase des murs, l'adoption au Studio, les cotes et les 5 défauts « toutes tailles », C-338, C-241, C-262, C-417 |
+
+| Dépend d'un moteur repris | Nombre |
+|---|---|
+| oui | 18 (les 16 d'avant, moins rien, plus C-417 et C-418) |
+| non | 11 (Ma Parole ! aux petites tailles retirée) |
