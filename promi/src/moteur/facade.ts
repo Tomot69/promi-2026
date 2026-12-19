@@ -847,23 +847,28 @@ export function creerFacade(magasin: Magasin): Facade {
         return null;
       }
     },
-    poserDalle(g, id, x, y, l, h, o, themeAppareil) {
+    // C-386 (chef de chantier, sur délégation de Tom, 19 déc. 2026 ; ARCHITECTURE.md g ter) : partout où une dalle paraît SEULE, elle se rend dans la
+    // forme engendrée par la clé de sa parole (`cle`, écart nommé du moteur) — la même pour tous ses membres, sur tous les appareils, rien de stocké.
+    poserDalle(g, id, x, y, l, h, o0, themeAppareil) {
+      const o = { ...(o0 ?? {}), cle: true };
       const f = w['_poseDalle'] as
         ((...a: unknown[]) => { x: number; y: number; w: number; h: number } | null) | undefined;
       declarerMonde();
       const r = f ? (themeAppareil ? f(g, id, x, y, l, h, o) : enSombre(() => f(g, id, x, y, l, h, o))) : null;
       return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null;
     },
-    rendreDalle(id, tw, th, o) {
+    rendreDalle(id, tw, th, o0) {
       declarerMonde();
+      const o = { ...(o0 ?? {}), cle: true };
       const f = w['_rendDalle'] as
         ((...a: unknown[]) => (HTMLCanvasElement & { __dalleInfo?: { lum?: number } }) | null) | undefined;
-      const cv = f ? (o ? f(id, tw, th, o) : f(id, tw, th)) : null;
+      const cv = f ? f(id, tw, th, o) : null;
       if (!cv || !cv.width) return null;
       const L = cv.__dalleInfo?.lum;
       return { cv, lum: typeof L === 'number' ? L : null };
     },
-    clarteDalle(id, tw, th, o, themeAppareil) {
+    clarteDalle(id, tw, th, o0, themeAppareil) {
+      const o = { ...o0, cle: true };
       const f = w['_rendDalle'] as
         ((...a: unknown[]) => (HTMLCanvasElement & { __dalleInfo?: { lum?: number } }) | null) | undefined;
       const cv = f ? (themeAppareil ? f(id, tw, th, o) : enSombre(() => f(id, tw, th, o))) : null;

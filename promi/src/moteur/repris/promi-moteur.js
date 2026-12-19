@@ -7874,6 +7874,20 @@ window.Toile.vueVers=function(pid, fy){ var sd=null; for(var i=0;i<seeds.length;
    ses points, ses tesselles, ses hachures, ses ondes — et plus rien n'est découpé : le contour est celui de la matière.
    `redteam_decoupe` famille G (« fragment de Toile ») le juge : aucun élément d'une autre graine dans le canevas d'une dalle. */
 var _ENGENDRE={pixel:1,braille:1,mosaique:1,gravure:1,sillons:1};
+/* ⚑ C-386 — la forme engendrée par la clé de plantation : un hexagone irrégulier (rayon 0,50 à 0,65 de l'espacement), en unités d'espacement autour
+   de la graine, et la graine du tirage (`h`). La clé : `p.cle` (Q621), à défaut le titre — jamais l'id, ni `who`, ni rien qui dépende de l'appareil. */
+var _C417={brouillamini:1,chamade:1,volubilis:1,chantourne:1,mascaret:1,guingois:1,ramage:1,esquille:1,madrure:1};
+function _formeCle(pid){
+  var t=null; try{ for(var i=0;i<promises.length;i++){ if(promises[i].id===pid){ var p=promises[i]; t=String((p.cle!=null?p.cle:p.title)||''); break; } } }catch(e){}
+  if(t==null) return null;
+  var h0=2166136261; for(var j=0;j<t.length;j++){ h0^=t.charCodeAt(j); h0=Math.imul(h0,16777619)>>>0; }
+  var h=(Math.imul(h0,2654435761)>>>0)&0x7fffffff, h1=h, r=function(){ h=(h*1103515245+12345)&0x7fffffff; return h/0x7fffffff; };
+  var n=6, a0=r()*Math.PI, P=[];
+  for(var q=0;q<n;q++){ var a=a0+q*2*Math.PI/n+(r()-0.5)*0.5, R=0.5+r()*0.15; P.push([Math.round(R*Math.cos(a)*1000)/1000, Math.round(R*Math.sin(a)*1000)/1000]); }
+  return {p:P, h:h1};
+}
+window.Toile.formeCle=function(pid){ return _formeCle(pid); };
+window.Toile.c417=function(m){ return !!_C417[m]; };
 window.Toile.dalleTrame=function(dcv,pid,k,monde,opts){
   /* ⚑ v29 (Tom, 23 sept.) — DEUX AJOUTS AU MOTEUR, ET RIEN D'AUTRE.
      1 · `k` agrandit AUSSI les pas de trame (`UK`, voir plus haut) : une dalle se rend À SA TAILLE FINALE et se
@@ -7918,6 +7932,35 @@ window.Toile.dalleTrame=function(dcv,pid,k,monde,opts){
       if(monde.p&&PALS[monde.p])palKey=monde.p;
       if(monde.h!=null)hueShift=+monde.h||0;
       _palLit=null;
+    }
+    /* ⚑ C-386 (écart nommé « dalle-cle » ; chef de chantier, sur délégation de Tom, 19 déc. 2026) — LA FORME ENGENDRÉE PAR LA CLÉ. Avec `opts.cle`,
+       la dalle seule ne se découpe plus dans sa cellule du moment (qui change avec la taille de l'écran et les autres paroles) : elle se rend dans une
+       forme tirée de la CLÉ DE PLANTATION de la parole (`p.cle`, Q621 ; à défaut son titre) — la même sur tous les appareils, rien de stocké.
+       ① la graine au centre de la Toile ; pour chaque arête de la forme, une voisine NEUTRE (sans parole) posée au reflet de la graine, au même poids :
+       leur frontière est l'arête ; les autres graines au loin, leur nombre ne change pas (l'espacement, les marges et la matière restent ceux de la
+       Toile) ; ② le tirage propre de la graine (angle, phase, amplitude, nuance) vient de la même clé, et elle prend le rang 3. Les trois mondes libres
+       (`_MNLIB`) ne reçoivent que ②. Les neuf mondes qui bâtissent leur dalle seule sur toute la Toile (`_C417` : CHANTIERS.md, C-417) ne reçoivent rien.
+       SANS `opts.cle`, RIEN NE CHANGE (banc_rendu identique au pixel). */
+    var _fc=(opts&&opts.cle&&!_C417[theme])?_formeCle(pid):null;
+    if(_fc){
+      var _fi=-1; for(var _fq=0;_fq<_s.length;_fq++){ if(_s[_fq].pid===pid&&_s[_fq].kind!=='gray'){ _fi=_fq; break; } }
+      if(_fi>=0){
+        if(!(_MN&&_MNLIB[theme])){
+          var _fsp=Math.sqrt(_W*_H/Math.max(1,_s.length)), _fx=_W/2, _fy=_H/2, _fw=_s[_fi].w||0, _fn=_fc.p.length, _fj=0, _T0=_s[_fi];
+          var _fP=_fc.p.map(function(a){ return [_fx+a[0]*_fsp, _fy+a[1]*_fsp]; });
+          _s=_s.map(function(s,q){ var o={}, kk;
+            if(q===_fi){ for(kk in s) o[kk]=s[kk]; o.px=null; o.py=null; o.x=_fx; o.y=_fy; return o; }
+            if(_fj<_fn){ for(kk in _T0) o[kk]=_T0[kk]; o.pid=null; o.kind='gray'; o.px=null; o.py=null;
+              var A=_fP[_fj], B=_fP[(_fj+1)%_fn]; _fj++;
+              var ex=B[0]-A[0], ey=B[1]-A[1], L2=ex*ex+ey*ey||1, u=((_fx-A[0])*ex+(_fy-A[1])*ey)/L2;
+              o.x=2*(A[0]+u*ex)-_fx; o.y=2*(A[1]+u*ey)-_fy; o.w=_fw; return o; }
+            for(kk in s) o[kk]=s[kk]; o.px=null; o.py=null; o.x=-1e7; o.y=-1e7; return o; });
+        } else _s=_s.map(function(s){ var o={}; for(var kk in s) o[kk]=s[kk]; return o; });
+        var _xh=_fc.h, _xr=function(){ _xh=(_xh*1103515245+12345)&0x7fffffff; return _xh/0x7fffffff; }, _xt=_s[_fi];
+        _xt.ang=_xr()*Math.PI; _xt.ph=_xr()*6.28; _xt.am=0.6+_xr()*0.7; _xt.shade=0.96+_xr()*0.08;
+        if(_s.length>3&&_fi!==3){ _s[_fi]=_s[3]; _s[3]=_xt; }
+        seeds=_s;
+      }
     }
     var D=window.Toile.dalleAbs(pid); if(!D||!D.w||!D.h) throw 0;
     k=k||1;
@@ -8313,7 +8356,7 @@ setTimeout(size,60);
   function cle(id,tw,th,o){ var M={}, D=null, C=''; try{ M=Toile.mondeCourant()||{}; D=Toile.dalleAbs(id); C=String(Toile.colorOf?Toile.colorOf(id):''); }catch(_){}
     var clair=!!(document.getElementById('device')&&document.getElementById('device').classList.contains('light'));
     return [id,Math.round(tw/4),Math.round(th/4),JSON.stringify(o&&o.monde||null),JSON.stringify(o&&o.rampe||null),
-      JSON.stringify(o&&o.decale||null),o&&o.donnees?1:0,M.m,M.p,M.h,clair,
+      JSON.stringify(o&&o.decale||null),o&&o.cle?1:0,o&&o.donnees?1:0,M.m,M.p,M.h,clair,
       D?[D.minx,D.miny,D.w,D.h].map(function(v){return Math.round(v*2);}).join(','):'', C].join('|'); }   /* ⚑ v100 — la boîte au DEMI-PIXEL (§8 : une signature se prend à la précision que l'œil voit). Au dixième, le frémissement de la Toile cachée sous une fiche (0,1 px) changeait la clé de TOUTES les dalles : la petite Toile d'une Nuée se re-rendait en entier 1,5 s après son ouverture (mesuré : dalle 131, 269 × 535, rendue à 332 ms puis encore à 1 951 ms). */   /* la couleur : une dalle en transition (760 ms) n'est jamais figée à mi-chemin */
   function garde(k,cv){ if(!CACHE[k]){ ORDRE.push(k); if(ORDRE.length>60){ delete CACHE[ORDRE.shift()]; } } CACHE[k]=cv; return cv; }
   function frais(){}
@@ -8355,13 +8398,19 @@ setTimeout(size,60);
     frais(); var c0=cle(id,twDev,thDev,o); if(CACHE[c0]) return CACHE[c0];
     if(o.siPret) return null;   /* ⚑ v100 : « déjà prête ? » — un peintre sous budget demande sans faire rendre */
     var D=Toile.dalleAbs(id); if(!D||!D.w||!D.h) return null;
+    var wld=(o.monde&&o.monde.m)||((Toile.curWorld&&Toile.curWorld())||'');
+    /* ⚑ C-386 — avec `o.cle`, la taille se règle sur la boîte de la FORME (× l'espacement de la Toile), plus sur la cellule du moment : sinon la dalle
+       changerait de taille avec l'écran et les autres paroles. L'apprentissage de la taille (RHO) est tenu à part. */
+    var Fc=(o.cle&&!Toile.c417(wld))?Toile.formeCle(id):null;
+    if(Fc){ var Lc=window.Toile_cellules(), spc=Math.sqrt(Lc.W*Lc.H/Math.max(1,Lc.c.length)), xs=Fc.p.map(function(q){return q[0];}), ys=Fc.p.map(function(q){return q[1];});
+      D={minx:0,miny:0,w:(Math.max.apply(0,xs)-Math.min.apply(0,xs))*spc,h:(Math.max.apply(0,ys)-Math.min.apply(0,ys))*spc}; wld+='|cle'; }
     var E=(Toile.vue&&Toile.vue().dpr)||Math.min(2,window.devicePixelRatio||1);
-    var op={}; if(o.rampe) op.rampe=o.rampe; if(o.decale) op.decale=o.decale; if(o.donnees) op.donnees=true; if(o.courant) op.courant=1;
+    var op={}; if(Fc) op.cle=1; if(o.rampe) op.rampe=o.rampe; if(o.decale) op.decale=o.decale; if(o.donnees) op.donnees=true; if(o.courant) op.courant=1;
     /* L'ESTIMATION APPREND : le rapport entre la taille rendue et la boîte de la cellule dépend du monde (un monde
        libre déborde, une trame se recadre). On le retient par monde : la plupart des dalles se rendent en UN passage.
        Une seconde passe seulement si la dalle DÉPASSE sa boîte ou en remplit moins de 95 % — jamais une troisième.
        (Mesuré : trois passes pour la dalle qui dérive derrière la page +, 231 ms, et le toucher sur une tuile perdu.) */
-    var wld=(o.monde&&o.monde.m)||((Toile.curWorld&&Toile.curWorld())||''), rho=RHO[wld]||1;
+    var rho=RHO[wld]||1;
     var k=Math.min(twDev/(D.w*E*rho), thDev/(D.h*E*rho)), cv=null;
     for(var n=0;n<2;n++){
       var c=document.createElement('canvas');
