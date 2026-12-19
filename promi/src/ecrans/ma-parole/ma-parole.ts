@@ -108,14 +108,24 @@ export function monterMaParole(
 
   /**
    * C-398 (chef de chantier, 19 déc. 2026 ; ARCHITECTURE.md g undecies) : LA PAGE ÉLASTIQUE. `--mp-r` est ce qui manque de place : le bas de la page
-   * aux cotes du prototype, moins la hauteur visible — borné entre 0 (la composition du prototype, au pixel) et 35 pt (le plancher : la page
-   * resserrée). Les quatre plus grands intervalles entre les blocs le partagent au prorata (ma-parole.css) ; l'ancrage ne bouge jamais ; le
-   * défilement reste là où même le plancher ne tient pas. La page sans Toile (`mp-sans`) tient partout : elle ne change pas.
+   * aux cotes du prototype, moins la hauteur visible — borné entre 0 (la composition du prototype, au pixel) et 39 pt (le plancher, chef de
+   * chantier, 19 déc. : la page tient sur les 393 × 852 et garde 4 pt de réserve sur le 16e). Les quatre plus grands intervalles entre les blocs
+   * le partagent au prorata (ma-parole.css), sauf « Essayer » → « Bon, allez d'accord », qui ne descend jamais sous 13 pt (l'air entre deux
+   * arguments, 12,9, reste le plus petit intervalle de la page) : au-delà, sa part revient aux trois autres, toujours au prorata. L'ancrage ne
+   * bouge jamais ; le défilement reste là où même le plancher ne tient pas. La page sans Toile (`mp-sans`) tient partout : elle ne change pas.
    */
   const elastique = (): void => {
-    page.style.setProperty('--mp-r', '0px');
+    for (const v of ['--mp-r', '--mp-c1', '--mp-c2', '--mp-c3']) page.style.setProperty(v, '0px');
     if (page.classList.contains('mp-sans')) return;
-    const r = Math.max(0, Math.min(35, fin.offsetTop + fin.offsetHeight - defile.clientHeight));
+    const r = Math.max(0, Math.min(39, fin.offsetTop + fin.offsetHeight - defile.clientHeight));
+    const d3 = Math.min(r * 0.16085, 18 - 13);
+    const k = (r - d3) / 0.83915;
+    const c1 = k * 0.30383;
+    const c2 = c1 + k * 0.28506;
+    const c3 = c2 + d3;
+    page.style.setProperty('--mp-c1', `${c1.toFixed(2)}px`);
+    page.style.setProperty('--mp-c2', `${c2.toFixed(2)}px`);
+    page.style.setProperty('--mp-c3', `${c3.toFixed(2)}px`);
     page.style.setProperty('--mp-r', `${r.toFixed(2)}px`);
   };
   window.addEventListener('resize', () => {

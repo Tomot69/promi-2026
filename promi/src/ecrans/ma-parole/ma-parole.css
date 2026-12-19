@@ -258,31 +258,32 @@
 }
 
 /* ── C-398 (chef de chantier, 19 déc. 2026 ; ARCHITECTURE.md g undecies) — LA PAGE ÉLASTIQUE. `--mp-r` (ma-parole.ts, `elastique`) est le manque
-   de place, de 0 à 35 pt ; il se prend sur l'AIR ENTRE LES BLOCS, au prorata des quatre plus grands intervalles du découpage des 842 pt (CHANTIERS.md,
-   C-398) : Toile → titre 34 (30,38 %), sous-titre → argument 1 31,9 (28,51 %), « Essayer » → « Bon, allez d'accord » 18 (16,09 %), « Bon, allez
-   d'accord » → mention légale 28 (25,02 %). Chacun reste entre sa valeur resserrée (plancher) et celle du prototype (plafond) : là où la page tient,
+   de place, de 0 à 39 pt ; il se prend sur l'AIR ENTRE LES BLOCS, au prorata des quatre plus grands intervalles du découpage des 842 pt (CHANTIERS.md,
+   C-398) : Toile → titre 34 (30,38 %), sous-titre → argument 1 31,9 (28,51 %), « Essayer » → « Bon, allez d'accord » 18 (16,09 %, jamais sous
+   13 pt : au-delà sa part revient aux trois autres), « Bon, allez d'accord » → mention légale 28 (25,02 %). Les retraits cumulés : `--mp-c1`,
+   `--mp-c2`, `--mp-c3`, `--mp-r` (ma-parole.ts). Chacun reste entre sa valeur resserrée (plancher) et celle du prototype (plafond) : là où la page tient,
    c'est le prototype au pixel. L'ancrage de 40 au-dessus du plateau ne bouge sur aucun écran (le plateau est fixe, hors du défilement, tenu par la
    zone sûre). Aucune police, aucun bloc, aucun ordre ne change. ── */
 .ecran-maparole:not(.mp-sans) .mp-defile {
-  --mp-haut-titre: calc(var(--ancre-haut) + 296px - var(--mp-r, 0px) * 0.30383);
+  --mp-haut-titre: calc(var(--ancre-haut) + 296px - var(--mp-c1, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-a1 {
-  top: calc(var(--ancre-haut) + 394px - var(--mp-r, 0px) * 0.58889);
+  top: calc(var(--ancre-haut) + 394px - var(--mp-c2, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-a2 {
-  top: calc(var(--ancre-haut) + 448px - var(--mp-r, 0px) * 0.58889);
+  top: calc(var(--ancre-haut) + 448px - var(--mp-c2, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-a3 {
-  top: calc(var(--ancre-haut) + 502px - var(--mp-r, 0px) * 0.58889);
+  top: calc(var(--ancre-haut) + 502px - var(--mp-c2, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-prix {
-  top: calc(var(--ancre-haut) + 572px - var(--mp-r, 0px) * 0.58889);
+  top: calc(var(--ancre-haut) + 572px - var(--mp-c2, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-essai {
-  top: calc(var(--ancre-haut) + 640px - var(--mp-r, 0px) * 0.58889);
+  top: calc(var(--ancre-haut) + 640px - var(--mp-c2, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-option {
-  top: calc(var(--ancre-haut) + 716px - var(--mp-r, 0px) * 0.74974);
+  top: calc(var(--ancre-haut) + 716px - var(--mp-c3, 0px));
 }
 .ecran-maparole:not(.mp-sans) .mp-legal {
   top: calc(var(--ancre-haut) + 788px - var(--mp-r, 0px));
