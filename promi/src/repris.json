@@ -171,6 +171,11 @@
    "decision": "Lot 8b (17 déc. 2026) : la bascule « Mes paroles datées » de la page Notifications écrit `reglages.notifOn` et ne demande aucune permission. Le prototype appelle `Notification.requestPermission`, qui n'existe pas dans la WebView d'iOS : sur l'iPhone il ne demandait donc rien non plus. Les rappels eux-mêmes (R-020 à R-026 : la question « Je te le rappelle ? », la permission après un « oui », l'envoi) attendent leur lot (ECART-PROTOTYPE.md).",
    "fichier": "ecrans/reglages/pages.ts",
    "marque": "ÉCART NOMMÉ « notifs-permission »"
+  },
+  "barres-trait-accueil": {
+   "decision": "Chef de chantier, 19 déc. 2026 (C-416 ; ARCHITECTURE.md g nonies : on reprend le dessin du prototype, jamais ses bogues) : les barres du bas que le prototype pose contre le bord de l'écran — la barre Peaufiner de la fiche, de la fiche d'un Cercle et de la page + (trois natures), et le bas de Partager (« Inviter », « Partager », la ligne, le panneau, l'aide) — se tiennent au-dessus du trait d'accueil. Le prototype tournait dans Safari, dont la fenêtre s'arrête au-dessus du trait ; dans l'app en plein écran, 12 de ses textes tombaient dessous (tailles.spec, les zones d'Apple). La quantité est la zone elle-même (`--zone-bas`, env(safe-area-inset-bottom) : 0 dans Safari et au banc, rien n'y bouge) : la barre Peaufiner de la page + garde sa hauteur et son fond jusqu'au bord, son contenu se centre au-dessus du trait ; celle de la fiche et de la fiche d'un Cercle, qui porte le rond Partager (46 pt), ne grandit que de ce qu'il faut pour lui rendre ses 19 pt d'air d'avant (zone − 19 : 15 pt sur l'iPhone ; `--barre-plus`), et ce qui se pose sur elle la suit ; Partager remonte d'un bloc et son image se cale sur la hauteur qui reste — le rythme du prototype gardé. Fichiers : fiche.css, page-plus.css, partager.css, partager.ts.",
+   "fichier": "ecrans/partager/partager.ts",
+   "marque": "ÉCART NOMMÉ « barres-trait-accueil »"
   }
  }
 }

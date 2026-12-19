@@ -131,7 +131,14 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
   let boite: Boite = boiteApercu('story', false);
   const ecranL = (): number => sh.offsetWidth || dv.offsetWidth || 390;
   const ecranH = (): number => sh.offsetHeight || dv.offsetHeight || 844;
-  const placeDe = (o: boolean): Boite => boiteApercu(S.format, o, ecranL(), ecranH());
+  /**
+   * C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : le bas de l'écran posé par le prototype se tient au-dessus du trait
+   * d'accueil — les boutons, la ligne et le panneau remontent de la zone (`--zone-bas`, partager.css) ; l'image se cale sur la hauteur qui reste, le
+   * rythme du prototype gardé. La zone se lit sur la cote RENDUE d'« Inviter » (24 pt du bas, plus elle) : 0 dans Safari et au banc.
+   */
+  const zoneBas = (): number => Math.max(0, (parseFloat(getComputedStyle(bInviter).bottom) || 24) - 24);
+  const utileH = (): number => ecranH() - zoneBas();
+  const placeDe = (o: boolean): Boite => boiteApercu(S.format, o, ecranL(), utileH());
   let folio: Folio | null = null;
 
   const plantees = (): Parole[] => magasin.etat().paroles.filter((p) => !p.draft && !p.suite?.['req']);
@@ -452,7 +459,7 @@ export function monterPartager(facade: Facade, magasin: Magasin, nav: Navigation
     const p1 = o ? 1 : 0;
     const de = boite;
     const vers = placeDe(o);
-    const monte = LIGNE.haut - (ecranH() - LIGNE.bas);
+    const monte = LIGNE.haut - (utileH() - LIGNE.bas);
     relever(`Partager : réglages ${o ? 'ouverts' : 'fermés'}`, 460);
     arretePanneau = mouvementPlie(
       (e) => {

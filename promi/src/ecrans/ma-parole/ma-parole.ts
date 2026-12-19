@@ -106,9 +106,25 @@ export function monterMaParole(
   page.append(plateau, defile);
   dv.appendChild(page);
 
+  /**
+   * C-398 (chef de chantier, 19 déc. 2026 ; ARCHITECTURE.md g undecies) : LA PAGE ÉLASTIQUE. `--mp-r` est ce qui manque de place : le bas de la page
+   * aux cotes du prototype, moins la hauteur visible — borné entre 0 (la composition du prototype, au pixel) et 35 pt (le plancher : la page
+   * resserrée). Les quatre plus grands intervalles entre les blocs le partagent au prorata (ma-parole.css) ; l'ancrage ne bouge jamais ; le
+   * défilement reste là où même le plancher ne tient pas. La page sans Toile (`mp-sans`) tient partout : elle ne change pas.
+   */
+  const elastique = (): void => {
+    page.style.setProperty('--mp-r', '0px');
+    if (page.classList.contains('mp-sans')) return;
+    const r = Math.max(0, Math.min(35, fin.offsetTop + fin.offsetHeight - defile.clientHeight));
+    page.style.setProperty('--mp-r', `${r.toFixed(2)}px`);
+  };
+  window.addEventListener('resize', () => {
+    if (!page.hidden) elastique();
+  });
   const G = glissiere(page, dv, false, () => {
     const avec = !!o.toileVente?.sur(cv, toile);
     page.classList.toggle('mp-sans', !avec);
+    elastique();
     poserEncart();
     // le bouton principal se pose (le prototype : `pc-pose`, 520 ms)
     essai.classList.remove('mp-pose');

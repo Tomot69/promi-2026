@@ -14,7 +14,7 @@ import { ECRANS_PORTES, pagePlusDeterministe, sonde, stockageFiches, vraieApp } 
 // ⚑ VERSION 1 (chef de chantier, 18 déc. 2026, C-398) : le plancher est 375 pt — la cible est iOS 17 (C-415) ; 320 et 360 sortent du périmètre.
 // ⚑ 19 déc. 2026 (chef de chantier) : LES ZONES SÛRES RÉELLES DE CHAQUE iPHONE SUPPORTÉ — la matrice jugeait sans elles (le navigateur rend
 // `env(safe-area-inset-*)` à 0). Chaque appareil porte sa zone du haut (barre d'état, encoche, îlot) et du bas (trait d'accueil) : l'app les reçoit
-// comme sur le téléphone (`--ancre-haut`, `--ancre-bas`, les deux seules lectures de `env()` de l'app, jetons.css), un texte n'est visible
+// comme sur le téléphone (`--ancre-haut`, `--ancre-bas` et `--zone-bas`, les seules lectures de `env()` de l'app, jetons.css), un texte n'est visible
 // qu'entre elles, et les ancrages de la référence se décalent d'autant. Valeurs : celles d'Apple, en portrait.
 const APPAREILS = [
   { id: 'se', nom: 'SE 2e et 3e gén.', w: 375, h: 667, haut: 20, bas: 0 },
@@ -36,101 +36,35 @@ type Appareil = (typeof APPAREILS)[number];
  * « écran · défaut » ; valeur : la date, le lot qui le reprendra, les tailles où il paraît (`*` : toutes celles hors de la référence).
  */
 const ECARTS: Record<string, { date: string; lot: string; tailles: string }> = {
-  'Partager · coupé : #shInviteBtn': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'Partager · coupé : #shShareBtn': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
   'fiche d’un Cercle · chevauchement : #nfAdd / b': {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
-    tailles: 'mini,se,xs',
+    tailles: 'mini,xs',
   },
   'fiche d’un Cercle · chevauchement : #nfAdd / em': {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
     tailles: 'se',
   },
-  'fiche d’un Cercle · chevauchement : b / #dpdTog': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: 'se',
-  },
-  'fiche d’un Cercle · chevauchement : em / #dpdTog': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: 'se',
-  },
-  'fiche d’un Cercle · chevauchement : em / i': {
-    date: '2026-12-03',
-    lot: 'la reprise de la fiche (C-352)',
-    tailles: 'se',
-  },
-  'fiche d’un Cercle · coupé : #dpdTog': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'fiche d’un Cercle · coupé : i': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'fiche · chevauchement : #dptQuand / i': { date: '2026-12-03', lot: 'la reprise de la fiche (C-352)', tailles: 'se' },
   'fiche · chevauchement : #dptQuand / span.dpd-mot': {
     date: '2026-12-03',
     lot: 'la reprise de la fiche (C-352)',
     tailles: 'se',
   },
-  'fiche · coupé : i': {
+  'fiche d’un Cercle · chevauchement : #dptQuand / span.cm5-mot': {
     date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
+    lot: "le lot « toutes tailles » (C-352) — relevé le 19 déc. 2026 par le juge à l'encre (C-416), que la boîte ne voyait pas : « Un mot… » coupe le titre",
+    tailles: 'se',
   },
-  'fiche · coupé : span.dpd-mot': {
+  'page +, chiche · chevauchement : span.pc-n / div.pp-garder': {
     date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, chiche · coupé : span.cbb-chev': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, chiche · coupé : span.cbb-lab': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, nuee · coupé : span.cbb-chev': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, nuee · coupé : span.cbb-lab': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, promi · coupé : span.cbb-chev': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
-  },
-  'page +, promi · coupé : span.cbb-lab': {
-    date: '2026-12-19',
-    lot: 'le lot « toutes tailles » (C-352, C-398) — relevé avec les zones sûres réelles le 19 déc. 2026 : un texte de la barre du bas dans la zone du trait d’accueil, posé là par le prototype',
-    tailles: '16,16e,16pro,16promax,mini,plus,promax,xr,xs,xsmax',
+    lot: "le lot « toutes tailles » (C-352) — relevé le 19 déc. 2026 par le juge à l'encre (C-416), que la boîte ne voyait pas : « garder de côté » sur les pastilles du pinceau",
+    tailles: 'se',
   },
 };
 
 /** les défauts d'un écran ouvert, lus dans la page — chacun nommé « défaut : élément » */
-const DEFAUTS = `(([W, H, ancres, ZH, ZB]) => {
+const DEFAUTS = `(([W, H, ancres, ZH, ZB, boite]) => {
   const vis = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = getComputedStyle(x);
     if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
   // ce qui défile, par axe, lu sur le style calculé (data-glisse sert aux deux axes dans l'app : il ne dit pas lequel)
@@ -142,7 +76,25 @@ const DEFAUTS = `(([W, H, ancres, ZH, ZB]) => {
   for (const e of document.querySelectorAll('#device *')) {
     if (!Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     if (!vis(e)) continue;
-    const r = e.getBoundingClientRect();
+    // l'ENCRE du texte, jamais la boîte de l'élément (CLAUDE.md §8 : « on mesure toujours l'encre ») — les rectangles de ses propres nœuds de texte :
+    // un mot écrit à même une barre de 84 pt (la barre Peaufiner d'un Cercle, comme le prototype) n'a pas la hauteur de la barre (C-416)
+    // (« boite » : l'ancienne mesure, la boîte de l'élément — gardée pour le crible boîte contre encre, C-416 ; jamais un verdict)
+    let r = boite ? e.getBoundingClientRect() : null;
+    if (!boite) for (const n of e.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const g = document.createRange(); g.selectNodeContents(n); const q = g.getBoundingClientRect();
+      if (q.width < 0.5 || q.height < 0.5) continue;
+      r = r ? { left: Math.min(r.left, q.left), top: Math.min(r.top, q.top), right: Math.max(r.right, q.right), bottom: Math.max(r.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+    }
+    if (!r) continue;
+    if (!boite) {
+      // l'encre VUE : le texte que sa propre boîte coupe (« … », overflow) ne se voit pas au-delà d'elle — jamais les ancêtres (l'appareil rogne
+      // tout : on ne verrait plus rien de coupé)
+      const s = getComputedStyle(e), b = e.getBoundingClientRect();
+      if (s.overflowX !== 'visible') { r.left = Math.max(r.left, b.left); r.right = Math.min(r.right, b.right); }
+      if (s.overflowY !== 'visible') { r.top = Math.max(r.top, b.top); r.bottom = Math.min(r.bottom, b.bottom); }
+      r.width = r.right - r.left; r.height = r.bottom - r.top;
+    }
     if (r.width < 1 || r.height < 1) continue;
     const horsX = r.left < -0.5 || r.right > W + 0.5, horsY = r.top < ZH - 0.5 || r.bottom > H - ZB + 0.5, hors = horsX || horsY;
     if ((horsX && !defile(e, 'x')) || (horsY && !defile(e, 'y'))) d.add('coupé : ' + nom(e));
@@ -246,7 +198,7 @@ async function lire(
     // les zones sûres de l'appareil, comme les lit l'app (`--ancre-haut`, `--ancre-bas` : jetons.css, max(zone − 4, 40) et max(zone, 34))
     if (zs.haut || zs.bas)
       await page.addStyleTag({
-        content: `:root{--ancre-haut:${String(Math.max(zs.haut - 4, 40))}px!important;--ancre-bas:${String(Math.max(zs.bas, 34))}px!important}`,
+        content: `:root{--ancre-haut:${String(Math.max(zs.haut - 4, 40))}px!important;--ancre-bas:${String(Math.max(zs.bas, 34))}px!important;--zone-bas:${String(zs.bas)}px!important}`,
       });
     await e.ouvrir(page);
     await page.waitForTimeout(600);
@@ -256,8 +208,20 @@ async function lire(
         if (s.actif && s.ecran === e.nom) await page.addStyleTag({ content: s.css });
     const an = a ?? (await ancres(page));
     const d = (await page.evaluate(
-      `${DEFAUTS}([${String(vw)}, ${String(vh)}, [${String(an[0])}, ${String(an[1])}], ${String(zs.haut)}, ${String(zs.bas)}])`,
+      `${DEFAUTS}([${String(vw)}, ${String(vh)}, [${String(an[0])}, ${String(an[1])}], ${String(zs.haut)}, ${String(zs.bas)}, false])`,
     )) as string[];
+    // le crible (C-416) : la même page, l'ancienne mesure à la boîte — relevée, jamais jugée
+    if (process.env['PROMI_TAILLES_RELEVE'] && a)
+      console.log(
+        'BOITE',
+        `${String(vw)}x${String(vh)}`,
+        e.nom,
+        JSON.stringify(
+          await page.evaluate(
+            `${DEFAUTS}([${String(vw)}, ${String(vh)}, [${String(an[0])}, ${String(an[1])}], ${String(zs.haut)}, ${String(zs.bas)}, true])`,
+          ),
+        ),
+      );
     return { d, a: an };
   } finally {
     await ctx.close();

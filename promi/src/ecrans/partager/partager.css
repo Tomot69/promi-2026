@@ -45,7 +45,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 44px;
+  /* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil — la zone elle-même, 0 dans Safari et au banc */
+  bottom: calc(44px + var(--zone-bas));
   text-align: center;
   font: 400 13px/17px var(--f-texte);
   letter-spacing: 0.04em;
@@ -60,7 +61,8 @@
   position: absolute;
   left: 24px;
   right: 24px;
-  bottom: 96px;
+  /* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil — la zone elle-même, 0 dans Safari et au banc */
+  bottom: calc(96px + var(--zone-bas));
   height: 62px;
   box-sizing: border-box;
   display: flex;
@@ -84,7 +86,8 @@
 }
 .sh-bouton {
   position: absolute;
-  bottom: 24px;
+  /* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil — la zone elle-même, 0 dans Safari et au banc */
+  bottom: calc(24px + var(--zone-bas));
   left: 24px;
   width: calc((100% - 54px) / 2);
   height: 62px;
@@ -115,7 +118,8 @@
   left: 24px;
   top: 198px;
   right: 24px;
-  bottom: 144px;
+  /* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil — la zone elle-même, 0 dans Safari et au banc */
+  bottom: calc(144px + var(--zone-bas));
   box-sizing: border-box;
   padding: 22px 22px;
   border: 2px solid var(--sh-encre);

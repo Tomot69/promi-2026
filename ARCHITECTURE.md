@@ -207,6 +207,7 @@ n'est jamais régénérée sur un autre appareil** (`src/synchro/synchro.ts`). �
 normalisée, 20 mondes × Promi et Chiche) : **le moteur ne tient pas la règle pour la forme** — elle ne change ni avec le thème ni au rechargement, mais
 change avec la taille de l'écran et avec les autres paroles dans 37 cas sur 40 (sa cellule de Voronoï) ; seuls Chamade et Bobinette (Chiche) tiennent.
 Le moteur n'a pas été modifié : CHANTIERS.md, C-386 (lot moteur).
+**⚑ LA RÈGLE (décision du chef de chantier, validée par Tom, 19 déc. 2026) :** « La dalle d'une parole est identique pour tous ses membres partout où elle paraît seule — fiche, Index, Partager, et tout affichage à venir de la dalle seule. Sur la Toile, chaque cellule prend la forme que lui donnent ses voisines du moment : la Toile est un pavage vivant, et deux membres n'ont pas les mêmes paroles autour. Ce n'est pas un défaut, c'est la nature de la Toile. »
 
 ## g quater) Les fonds de l'image partagée (Tom, 17 déc. 2026 — tranché, ne se repose plus)
 
@@ -252,6 +253,11 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   version. **Chaque cas est un écart NOMMÉ** (`promi/src/repris.json`, la liste des écarts : son nom, ce que fait le prototype, ce que fait l'app,
   pourquoi), et son test juge le texte juste, jamais celui du prototype. Ce qui n'est pas évident (un comportement qui pourrait être voulu) se
   demande à Tom d'abord : la règle ne sert pas à corriger le prototype à sa place.
+- **Les barres du bas se tiennent au-dessus du trait d'accueil** (chef de chantier, 19 déc. 2026, C-416 ; écart nommé « barres-trait-accueil »).
+  Le prototype tournait dans Safari, dont la fenêtre s'arrête au-dessus du trait ; dans l'app en plein écran, 12 textes des barres du bas (Peaufiner
+  de la fiche, d'un Cercle, de la page + ; « Inviter » et « Partager ») tombaient dessous. Ils remontent de la zone elle-même (`--zone-bas` :
+  0 dans Safari et au banc) : la barre Peaufiner garde sa hauteur et son fond jusqu'au bord, son contenu se centre au-dessus du trait ; Partager
+  remonte d'un bloc, son image se cale sur la hauteur qui reste.
 
 ## g decies) La version 1 : iOS 17, plancher 375 pt ; la porte d'installation (chef de chantier, 18 déc. 2026)
 
@@ -266,6 +272,17 @@ Promi, ni dans l'archive (`~/Documents/Archives Promi/`). La corbeille elle-mêm
   pas, n'est jamais rejouée, tourne dans la porte, et reste un défaut à réparer (C-391 amendé, C-409).
 - **Sous Linux** (`outils/parts-linux.ts`, une seule liste) : ce qui ne compare aucune image ET tient sous le WebKit de Linux (six fichiers de gestes au
   doigt et « enchaîner » y rougissaient : ils restent dans la porte).
+
+## g undecies) Ma Parole ! : la page élastique (chef de chantier, sur délégation de Tom, 19 déc. 2026 — C-398)
+
+- **La page se resserre seulement là où elle ne tient pas.** Une page coupée d'un point se lit comme un accident, et un défilement de 35 pt est un
+  faux défilement ; mais resserrer partout ferait flotter la page en haut d'un grand écran. Une seule règle, pas des cas particuliers : les quatre
+  plus grands intervalles entre les blocs (Toile → titre 34, sous-titre → argument 1 31,9, « Bon, allez d'accord » → mention légale 28, « Essayer »
+  → « Bon, allez d'accord » 18) sont ÉLASTIQUES, entre leur valeur resserrée (plancher : 35 pt retirés au prorata) et celle du prototype (plafond,
+  jamais dépassé). Le manque de place (`--mp-r`, de 0 à 35 pt) se mesure à chaque ouverture : le bas de la page aux cotes du prototype, moins la
+  hauteur visible. **L'ancrage de 40 au-dessus du plateau ne bouge sur aucun écran** : ce n'est pas de l'air entre des blocs (le plateau est fixe,
+  hors du défilement, partagé par tous les écrans et tenu par la zone sûre du haut). Aucune police, aucun bloc, aucun ordre ne change. **Le
+  défilement reste en place** là où même le plancher ne tient pas.
 
 ## g bis) L'écran du téléphone (Tom, 18 nov. 2026 : C-299 annulé, C-300)
 

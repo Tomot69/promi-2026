@@ -488,12 +488,18 @@
 }
 
 /* ── la barre Peaufiner (fermée ; ouverte : lot 3b) et son rond Partager ── */
+/* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil, le rond Partager
+   garde la respiration d'avant — 19 pt d'air au-dessus de lui (84 − 46) / 2 ; la barre ne grandit que de ce qu'il faut pour cela (zone − 19 :
+   15 pt sur l'iPhone, 0 dans Safari et au banc), et tout ce qui se pose sur elle la suit (`--barre-plus`) */
+#detailPoster {
+  --barre-plus: max(0px, calc(var(--zone-bas) - 19px));
+}
 #detailPoster #dpDetails {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 84px;
+  height: calc(84px + var(--barre-plus));
   background: var(--c-seiche10);
   z-index: 20;
 }
@@ -504,7 +510,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 var(--marge-d) 0 var(--marge-g);
+  /* C-416 (chef de chantier, 19 déc. 2026 — ÉCART NOMMÉ « barres-trait-accueil », repris.json) : au-dessus du trait d'accueil — la zone elle-même, 0 dans Safari et au banc */
+  padding: 0 var(--marge-d) var(--barre-plus) var(--marge-g);
   z-index: 6;
   cursor: pointer;
 }
@@ -683,7 +690,7 @@
   left: 0;
   top: 0;
   width: var(--l-ecran);
-  height: 760px;
+  height: calc(760px - var(--barre-plus));
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -1130,7 +1137,7 @@
 #detailPoster .nf-tete {
   order: 9;
   position: sticky;
-  bottom: 96px;
+  bottom: calc(96px + var(--barre-plus));
   margin: 0 var(--marge-d) 0 var(--marge-g);
   width: 342px;
   z-index: 6;

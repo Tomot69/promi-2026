@@ -189,7 +189,10 @@ export function monterMots(h: HoteMots): Mots {
     const dv = document.getElementById('device');
     const R = dv?.getBoundingClientRect();
     const k = (R?.height ?? 844) / 844;
-    const bas = (844 - 760) * k + Math.max(0, innerHeight - (R?.bottom ?? innerHeight));
+    // (C-416 : la barre, grandie au-dessus du trait d'accueil — fiche.css, `--barre-plus`)
+    const bas =
+      Math.max(84, document.getElementById('dpDetails')?.offsetHeight ?? 84) * k +
+      Math.max(0, innerHeight - (R?.bottom ?? innerHeight));
     io = new IntersectionObserver(
       (E) => {
         for (const x of E) {

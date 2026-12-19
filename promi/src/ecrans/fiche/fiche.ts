@@ -165,6 +165,8 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
   const nbMots = el('span', { class: 'cm5-nb' });
   unMot.append(unMotTxt, nbMots);
   const barre = el('div', { id: 'dpDetails' });
+  /** C-416 : ce que la barre a grandi au-dessus du trait d'accueil (fiche.css, `--barre-plus` : 15 pt sur l'iPhone, 0 dans Safari et au banc) */
+  const barrePlus = (): number => Math.max(0, barre.offsetHeight - 84);
   const barreTog = el('div', { id: 'dpdTog', class: 'dpd-tog', role: 'button', 'aria-label': TXT.peaufiner });
   barre.appendChild(barreTog);
   const barreLab = el('span', { class: 'dpd-mot' });
@@ -505,7 +507,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
       // ou en modification, il ne bouge pas (la fiche défile)
       const fige = (titreDeplie || titreEdite || deplie || nomsDeplies) && vue?.k === cleVue;
       const dy = parseFloat(unMot.style.translate.split(' ')[1] ?? '0') || 0;
-      const base = fige ? vue.base : 748 + dy > 760 ? Math.max(196, T.base - Math.ceil(dy - 4)) : T.base;
+      const base = fige ? vue.base : 748 + dy > 760 - barrePlus() ? Math.max(196, T.base - Math.ceil(dy - 4)) : T.base;
       if (base !== T.base) {
         T = { ...T, base };
         coter(!!c);
@@ -674,7 +676,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
     nbMots.classList.toggle('cm5-neufs', !!neufs);
     if (listeCercle) mots.poser(ms, 0, listeCercle);
     else mots.retirer();
-    const bas = fil.offsetTop + fil.offsetHeight + 12 + 84;
+    const bas = fil.offsetTop + fil.offsetHeight + 12 + 84 + barrePlus();
     const hauteur = bas > 844 ? Math.ceil(bas) : defile.clientHeight || 844;
     espace.style.height = `${String(hauteur)}px`;
     jonction.poser({ base: T.base, amp: T.amp, champ: palette.mauve77, hauteur });
@@ -810,7 +812,7 @@ export function monterFiche(facade: Facade, magasin: Magasin, nav: Navigation): 
       if (r.height) bas = Math.max(bas, (r.bottom - R.top) / k + defile.scrollTop);
     }
     if (basMots != null) bas = Math.max(bas, basMots);
-    const hauteur = bas > 748 ? Math.ceil(bas + 12 + 84) : defile.clientHeight || 844;
+    const hauteur = bas > 748 - barrePlus() ? Math.ceil(bas + 12 + 84 + barrePlus()) : defile.clientHeight || 844;
     espace.style.height = `${String(hauteur)}px`;
     jonction.poser({ base: T.base, amp: T.amp, champ: CHAMP[nature(p)], hauteur });
   }

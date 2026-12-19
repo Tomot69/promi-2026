@@ -109,7 +109,10 @@ if M:   # L0 (§2) : la grille et les ancrages — calculés depuis les cotes du
     C += ['  --ref-largeur:%dpx;' % M['reference']['largeur'], '  --ref-hauteur:%dpx;' % M['reference']['hauteur'],
           '  --marge-g:calc(%dpx + env(safe-area-inset-left, 0px));' % M['marge_laterale'], '  --marge-d:calc(%dpx + env(safe-area-inset-right, 0px));' % M['marge_laterale'],
           '  --ancre-haut:max(calc(env(safe-area-inset-top, 0px) - %dpx), %dpx);' % (M['haut']['retrait_zone_sure'], M['haut']['cote_prototype']),
-          '  --ancre-bas:max(env(safe-area-inset-bottom, 0px), %dpx);' % M['bas']['marge_prototype']]
+          '  --ancre-bas:max(env(safe-area-inset-bottom, 0px), %dpx);' % M['bas']['marge_prototype'],
+          # C-416 (chef de chantier, 19 déc. 2026) : la zone du trait d'accueil elle-même (0 dans Safari et au banc) — ce que les barres du bas
+          # posées par le prototype contre le bord (Peaufiner, Partager) remontent pour se tenir au-dessus de lui
+          '  --zone-bas:env(safe-area-inset-bottom, 0px);']
     if M.get('largeur'):   # T0 (C-352) : l'écran et le contenu, à la largeur réelle
         C += ['  --l-ecran:%s;' % M['largeur']['ecran'], '  --l-contenu:calc(var(--l-ecran) - var(--marge-g) - var(--marge-d));']
 C += ['}', '[data-theme="sombre"]{'] + ['  --p-%s:%s;' % (k, v['sombre']) for k, v in J['roles'].items()] + ['}']

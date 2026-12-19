@@ -154,7 +154,8 @@ export function monterSaisieMot(o: {
     // le mot neuf doit se VOIR se poser : s'il tomberait sous la barre (760, le clavier, ou le bloc « Un mot… » d'un Cercle), la fiche glisse
     // d'autant ; au-dessus de 120, elle remonte ; jamais au-delà de ce qui défile, ni la vague à demi sous la bande (le prototype : `envoie`)
     const vv = window.visualViewport;
-    let bas = 760;
+    // (C-416 : la barre grandie au-dessus du trait d'accueil — fiche.css, `--barre-plus`)
+    let bas = 760 - Math.max(0, (document.getElementById('dpDetails')?.offsetHeight ?? 84) - 84);
     const hb = o.bloc?.();
     const rb = hb?.getBoundingClientRect();
     if (rb?.height) bas = Math.min(bas, (rb.top - R.top) / k);
